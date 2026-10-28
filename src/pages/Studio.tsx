@@ -34,6 +34,8 @@ export default function Studio() {
 
   const startIdea = useCallback((idea: string) => {
     dispatch({ type: "START", idea });
+    // On phones the workspace is a bottom sheet; keep the chat visible until the user opens it.
+    if (window.matchMedia("(max-width: 767px)").matches) dispatch({ type: "PANEL", open: false });
     log("Reading idea", `${idea.length} chars`);
     think({
       variant: "Steps",
@@ -54,7 +56,7 @@ export default function Studio() {
     const s = stateRef.current;
     dispatch({ type: "PHASE", phase: "building" });
     dispatch({ type: "SET_NODES", nodes: [] });
-    dispatch({ type: "PANEL", open: true });
+    if (!window.matchMedia("(max-width: 767px)").matches) dispatch({ type: "PANEL", open: true });
     log("Planning chain structure");
     think({
       variant: "Reasoning",

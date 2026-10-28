@@ -43,7 +43,7 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(6px)", transition: { duration: 0.16 } }}
           >
             {state.tab === "agent" && (
-              <AgentFeed activity={state.activity} startedAt={state.startedAt} working={working} lastThinking={state.lastThinking} />
+              <AgentFeed activity={state.activity} startedAt={state.startedAt} working={working} waiting={state.phase === "asking"} lastThinking={state.lastThinking} />
             )}
             {state.tab === "artifacts" && (
               <ChainView nodes={state.nodes} idea={state.idea} onChange={h.onNodes} onPatch={h.onPatch} />

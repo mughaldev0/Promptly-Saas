@@ -19,8 +19,10 @@ export function AgentFeed({
   activity,
   startedAt,
   working,
+  waiting,
   lastThinking,
 }: {
+  waiting?: boolean;
   activity: Activity[];
   startedAt: number | null;
   working: boolean;
@@ -52,7 +54,7 @@ export function AgentFeed({
             Working
           </span>
         ) : (
-          <span className="text-[13px] font-medium text-ink-2">Finished</span>
+          <span className="text-[13px] font-medium text-ink-2">{waiting ? "Waiting for your answers" : "Finished"}</span>
         )}
         <span className="font-mono text-[11.5px] tabular-nums text-ink-3">{elapsed}</span>
       </div>
