@@ -1,0 +1,134 @@
+import type { PromptNode, ChainAnswers } from "./chain";
+
+export type Phase = "idle" | "thinking" | "asking" | "building" | "done";
+
+export type ThinkingSpec = {
+  variant: "Steps" | "Reasoning" | "Coding";
+  speed?: number;
+  override?: { active?: string; done?: string; rows?: { primary: string; secondary?: string; mono?: boolean }[] };
+  next: "ask" | "write" | "mutate" | "finish-build";
+};
+
+export type Message =
+  | { id: string; kind: "user"; text: string }
+  | { id: string; kind: "user-voice"; seed: number; duration: number }
+  | { id: string; kind: "assistant"; text: string; voice?: { seed: number; duration: number }; actions?: boolean }
+  | { id: string; kind: "thinking"; spec: ThinkingSpec }
+  | { id: string; kind: "approval" };
+
+export type Activity = { id: string; label: string; detail?: string; status: "running" | "done"; at: number };
+export type VoiceNote = { id: string; seed: number; duration: number; transcript?: string };
+export type Upload = { id: string; name: string; url: string };
+
+export type StudioState = {
+  phase: Phase;
+  idea: string;
+  answers: ChainAnswers;
+  nodes: PromptNode[];
+  messages: Message[];
+  activity: Activity[];
+  voices: VoiceNote[];
+  uploads: Upload[];
+  startedAt: number | null;
+  edited: { idea?: boolean; answers?: string[] };
+  panelOpen: boolean;
+  panelStarted: boolean;
+  tab: "agent" | "artifacts" | "inputs";
+  lastThinking: ThinkingSpec | null;
+};
+
+export const initialState: StudioState = {
+  phase: "idle",
+  idea: "",
+  answers: {},
+  nodes: [],
+  messages: [],
+  activity: [],
+  voices: [],
+  uploads: [],
+  startedAt: null,
+  edited: {},
+  panelOpen: false,
+  panelStarted: false,
+  tab: "agent",
+  lastThinking: null,
+};
+
+let n = 0;
+export const mkId = (p = "id") => `${p}_${Date.now().toString(36)}${(n++).toString(36)}`;
+
+export type Action =
+  | { type: "START"; idea: string }
+  | { type: "PHASE"; phase: Phase }
+  | { type: "ADD_MESSAGE"; message: Message }
+  | { type: "REMOVE_MESSAGE"; id: string }
+  | { type: "SET_ANSWERS"; answers: ChainAnswers }
+  | { type: "SET_NODES"; nodes: PromptNode[] }
+  | { type: "PUSH_NODE"; node: PromptNode }
+  | { type: "UPDATE_NODE"; id: string; patch: Partial<PromptNode> }
+  | { type: "LOG"; activity: Activity }
+  | { type: "LOG_DONE"; id: string }
+  | { type: "ADD_VOICE"; voice: VoiceNote }
+  | { type: "ADD_UPLOAD"; upload: Upload }
+  | { type: "EDIT_IDEA"; idea: string }
+  | { type: "EDIT_ANSWER"; q: string; answers: string[] }
+  | { type: "CLEAR_EDITED" }
+  | { type: "PANEL"; open: boolean }
+  | { type: "TAB"; tab: StudioState["tab"] }
+  | { type: "THINKING"; spec: ThinkingSpec }
+  | { type: "RESET" };
+
+export function studioReducer(s: StudioState, a: Action): StudioState {
+  switch (a.type) {
+    case "START":
+      return {
+        ...s,
+        idea: a.idea,
+        phase: "thinking",
+        panelOpen: true,
+        panelStarted: true,
+        startedAt: s.startedAt ?? Date.now(),
+        tab: "agent",
+      };
+    case "PHASE":
+      return { ...s, phase: a.phase };
+    case "ADD_MESSAGE":
+      return { ...s, messages: [...s.messages, a.message] };
+    case "REMOVE_MESSAGE":
+      return { ...s, messages: s.messages.filter((m) => m.id !== a.id) };
+    case "SET_ANSWERS":
+      return { ...s, answers: a.answers };
+    case "SET_NODES":
+      return { ...s, nodes: a.nodes };
+    case "PUSH_NODE":
+      return { ...s, nodes: [...s.nodes, a.node] };
+    case "UPDATE_NODE":
+      return { ...s, nodes: s.nodes.map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)) };
+    case "LOG":
+      return { ...s, activity: [...s.activity.map((x) => ({ ...x, status: "done" as const })), a.activity] };
+    case "LOG_DONE":
+      return { ...s, activity: s.activity.map((x) => (x.id === a.id ? { ...x, status: "done" } : x)) };
+    case "ADD_VOICE":
+      return { ...s, voices: [...s.voices, a.voice] };
+    case "ADD_UPLOAD":
+      return { ...s, uploads: [...s.uploads, a.upload] };
+    case "EDIT_IDEA":
+      return { ...s, idea: a.idea, edited: { ...s.edited, idea: true } };
+    case "EDIT_ANSWER":
+      return {
+        ...s,
+        answers: { ...s.answers, [a.q]: a.answers },
+        edited: { ...s.edited, answers: Array.from(new Set([...(s.edited.answers ?? []), a.q])) },
+      };
+    case "CLEAR_EDITED":
+      return { ...s, edited: {} };
+    case "PANEL":
+      return { ...s, panelOpen: a.open };
+    case "TAB":
+      return { ...s, tab: a.tab };
+    case "THINKING":
+      return { ...s, lastThinking: a.spec };
+    case "RESET":
+      return initialState;
+  }
+}

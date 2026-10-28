@@ -1,4 +1,3 @@
 # Roadmap
-- [x] Restore original colours/fonts
-- [x] Restore login/signup/forgot/reset pages (browser-only)
-- [x] Restore original home page, navbar, footer design; change text only to prompt tool
+- [x] Restore original colours, login pages, home design
+- [x] Build the /studio chat + workspace (from your spec file)
