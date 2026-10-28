@@ -1,0 +1,19 @@
+import { useEffect, useRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { BlurReveal } from "@/components/ui/blur-reveal";
+import { BUILDERS, CATEGORIES, type IdeaFilters } from "@/lib/ideas";
+import { BlobSelect } from "./BlobSelect";
+import { ChipMultiSelect } from "./ChipMultiSelect";
+export function FilterPanel({ filters, update, reset, count, close }: { filters: IdeaFilters; update: (v: Partial<IdeaFilters>) => void; reset: () => void; count: number; close: () => void }) {
+  const root = useRef<HTMLDivElement>(null); const reduce = useReducedMotion();
+  useEffect(() => { const previous = document.activeElement as HTMLElement; root.current?.querySelector<HTMLElement>("button")?.focus(); const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); if (e.key === "Tab") { const els = Array.from(root.current?.querySelectorAll<HTMLElement>("button,input,[role=switch]") ?? []); const first = els[0], last = els[els.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); } } }; const outside = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) close(); }; document.addEventListener("keydown", key); document.addEventListener("pointerdown", outside); return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", outside); previous?.focus(); }; }, [close]);
+  return <motion.div ref={root} role="dialog" aria-modal="true" aria-label="Idea filters" className="idea-filter-panel z-40 max-h-[85dvh] overflow-y-auto rounded-control border border-line bg-st-surface p-5 shadow-elevated" initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }} exit={{ opacity: 0, y: reduce ? 0 : 8 }} transition={{ duration: 0.26 }} drag={innerWidth < 640 && !reduce ? "y" : false} dragConstraints={{ top: 0, bottom: 0 }} onDragEnd={(_, info) => { if (info.offset.y > 70) close(); }}><div className="mb-4 flex items-center justify-between text-sm font-semibold text-ink">Filters<Button variant="ghost" size="icon" aria-label="Close filters" onClick={close} className="size-8 text-ink-3"><X className="size-4" /></Button></div>{[
+    ["Category", <BlobSelect group="Category" options={CATEGORIES} value={filters.cat} fallback="All" onChange={cat => update({ cat })} />],
+    ["Chain length", <BlobSelect group="Length" options={["Any", "4", "6", "8"]} value={filters.len} fallback="Any" onChange={len => update({ len })} />],
+    ["Target builder", <ChipMultiSelect options={BUILDERS} values={filters.builders} onChange={builders => update({ builders })} />],
+    ["Difficulty", <BlobSelect group="Difficulty" options={["Any", "Beginner", "Intermediate", "Advanced"]} value={filters.level} fallback="Any" onChange={level => update({ level })} />],
+  ].map(([label, content], i) => <BlurReveal key={String(label)} delay={reduce ? 0 : i * 0.05} className="mb-5"><p className="mb-2 text-xs font-medium text-ink-3">{label}</p>{content}</BlurReveal>)}<div className="mb-5 flex items-center justify-between"><label htmlFor="saved-only" className="text-sm text-ink-2">Saved only</label><Switch id="saved-only" checked={filters.savedOnly} onCheckedChange={savedOnly => update({ savedOnly })} /></div><div className="flex justify-between border-t border-line pt-4"><Button variant="ghost" onClick={reset} className="text-ink-2">Reset</Button><Button onClick={close} className="bg-ink text-st-surface hover:bg-ink">Show {count} results</Button></div></motion.div>;
+}

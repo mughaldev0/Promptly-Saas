@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextRevealFaqs } from "@/components/ui/text-reveal-faqs";
+import { PageShell, PageHeading } from "@/components/layout/page-shell";
 
 const Page = ({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) => (
-  <div className="container mx-auto px-4 py-12 max-w-4xl">
-    <h1 className="text-3xl md:text-4xl font-bold">{title}</h1>
-    {intro && <p className="text-muted-foreground mt-3 text-lg">{intro}</p>}
+  <PageShell className="max-w-4xl">
+    <PageHeading title={title} subtitle={intro} eyebrow={title === "Frequently asked questions" ? "FAQ" : title} />
     <div className="mt-10">{children}</div>
-  </div>
+  </PageShell>
 );
 
 const plans = [
@@ -19,9 +19,8 @@ const plans = [
 
 export function Pricing() {
   return (
-    <div className="container mx-auto px-4 py-12">
-      <h1 className="text-3xl md:text-4xl font-bold text-center">Simple pricing</h1>
-      <p className="text-muted-foreground mt-3 text-center">Everything you need today is free.</p>
+    <PageShell>
+      <PageHeading title="Simple pricing" subtitle="Everything you need today is free." eyebrow="Pricing" centered />
       <div className="grid md:grid-cols-3 gap-6 mt-12 max-w-5xl mx-auto">
         {plans.map((p) => (
           <div key={p.name} className={`rounded-2xl border p-6 bg-card flex flex-col ${p.highlight ? "border-primary shadow-lg" : "border-border"}`}>
@@ -36,7 +35,7 @@ export function Pricing() {
           </div>
         ))}
       </div>
-    </div>
+    </PageShell>
   );
 }
 

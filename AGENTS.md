@@ -7,3 +7,4 @@
 - Hero social proof uses a reusable UI component, the existing blur-reveal helper, and isolated proof colour tokens. Why: the added pill must not alter the original site theme.
 - The landing Studio preview is DOM-only and isolated from real Studio state, with one demo reducer and a pausable scripted clock; copy lives in demo-script. Why: the self-playing preview must remain frontend-only and not affect the usable Studio.
 - Docs is a standalone reading shell with the shared Navbar, typed static content and ordered navigation in docs.ts. Why: documentation needs independent scrolling and must accurately describe the frontend-only demo without adding integrations.
+- Public content pages share PageShell for navbar clearance; Ideas metadata derives from the untouched original promptIdeas and browsing state syncs to URL/local storage. Why: consistent spacing and richer browsing must preserve existing content and frontend-only behavior.

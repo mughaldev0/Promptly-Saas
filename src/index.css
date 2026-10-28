@@ -12,6 +12,7 @@
   }
   
   :root {
+    --nav-height: 64px;
     /* Core Colors - Warm Nordic Palette */
     --background: 40 20% 99%;
     --foreground: 220 20% 14%;
@@ -142,6 +143,8 @@
 }
 
 @layer components {
+  .page-shell { padding-top: calc(var(--nav-height) + clamp(48px, 8vw, 96px)); padding-bottom: 96px; }
+  h1[id], h2[id], h3[id], h4[id] { scroll-margin-top: calc(var(--nav-height) + 24px); }
   /* Card Variants */
   .card-elevated {
     @apply bg-card rounded-xl border border-border;
