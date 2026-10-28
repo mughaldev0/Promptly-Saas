@@ -22,6 +22,8 @@
   .demo-cursor svg { width: 18px; height: 23px; }
   .demo-workspace-scroll { padding: 10px; }
 }
+.demo-workspace-scroll { overflow-y: auto; scrollbar-width: none; }
+.demo-workspace-scroll::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .live-demo *, .live-demo *::before, .live-demo *::after { animation: none !important; }
 }

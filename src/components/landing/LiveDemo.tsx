@@ -13,13 +13,21 @@ import "./live-demo.css";
 
 export function LiveDemo() {
   const root = useRef<HTMLDivElement>(null);
-  const reduce = Boolean(useReducedMotion());
+  const preferredReducedMotion = useReducedMotion();
+  const [reduce, setReduce] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [state, dispatch] = useReducer(demoReducer, INITIAL_DEMO);
   const [restart, setRestart] = useState(0);
   const [inView, setInView] = useState(false);
   const [visible, setVisible] = useState(!document.hidden);
   const rx = useSpring(0, { stiffness: 200, damping: 30 }), ry = useSpring(0, { stiffness: 200, damping: 30 });
   const active = inView && visible && !reduce;
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [preferredReducedMotion]);
   useEffect(() => {
     const element = root.current;
     if (!element) return;
