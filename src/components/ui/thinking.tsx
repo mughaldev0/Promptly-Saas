@@ -6,9 +6,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const STAGES = [800, 600, 1800, 2600, 1600];
 
-function useSequence(steps: number[]) {
+function useSequence(steps: number[], autoStart: boolean) {
   const [stage, setStage] = useState(0);
   useEffect(() => {
+    if (!autoStart) return;
     if (stage >= steps.length - 1) return;
     const t = setTimeout(() => setStage((s) => s + 1), steps[stage]);
     return () => clearTimeout(t);
@@ -16,7 +17,7 @@ function useSequence(steps: number[]) {
   return stage;
 }
 
-type Row = {
+export type ThinkingRow = {
   primary: string;
   secondary?: string;
   mono?: boolean;
@@ -27,7 +28,7 @@ type Row = {
 
 const VARIANTS: Record<
   string,
-  { active: string; done: string; rows: Row[]; query?: string }
+  { active: string; done: string; rows: ThinkingRow[]; query?: string }
 > = {
   Steps: {
     active: "Thinking",
@@ -112,17 +113,41 @@ function Dot({ tone }: { tone: string }) {
   );
 }
 
-const TONES = ["bg-accent", "bg-orange", "bg-green"];
+const TONES = ["bg-[var(--st-accent)]", "bg-orange", "bg-green"];
 
 export default function ThinkingState({
   variant = "Steps",
+  onComplete,
+  autoStart = true,
+  speed = 1,
+  defaultExpanded = null,
+  override,
 }: {
   variant?: string;
+  /** Fires once when the sequence settles. */
+  onComplete?: () => void;
+  autoStart?: boolean;
+  /** Multiplier for stage timings (0.5 = twice as fast). */
+  speed?: number;
+  /** Force collapsed (false) / expanded (true); null follows the auto sequence. */
+  defaultExpanded?: boolean | null;
+  override?: { active?: string; done?: string; rows?: ThinkingRow[] };
 }) {
-  const stage = useSequence(STAGES);
-  const [manualExpanded, setManualExpanded] = useState<boolean | null>(null);
+  const [steps] = useState(() => STAGES.map((ms) => Math.round(ms * speed)));
+  const stage = useSequence(steps, autoStart);
+  const [manualExpanded, setManualExpanded] = useState<boolean | null>(defaultExpanded);
   const [selectedTool, setSelectedTool] = useState<string | null>(null);
-  const v = VARIANTS[variant] ?? VARIANTS.Steps;
+  const base = VARIANTS[variant] ?? VARIANTS.Steps;
+  const v = { ...base, ...override, rows: override?.rows ?? base.rows };
+  const completeRef = useRef(onComplete);
+  completeRef.current = onComplete;
+  const firedRef = useRef(false);
+  useEffect(() => {
+    if (stage >= steps.length - 1 && !firedRef.current) {
+      firedRef.current = true;
+      completeRef.current?.();
+    }
+  }, [stage, steps.length]);
   const autoExpanded = stage >= 1 && stage < 4;
   const expanded = manualExpanded ?? autoExpanded;
   const working = stage < 3;
@@ -135,7 +160,7 @@ export default function ThinkingState({
   }, [visible, expanded, variant, stage]);
 
   return (
-    <div key={variant} className="flex min-h-[176px] w-full max-w-95 flex-col">
+    <div key={variant} className="flex min-h-[176px] w-full max-w-[380px] flex-col">
       {/* header — shared across variants */}
       <button
         type="button"
@@ -192,7 +217,7 @@ export default function ThinkingState({
 
       {/* expandable trace */}
       <div
-        className="grid transition-[grid-template-rows,opacity] duration-400"
+        className="grid transition-[grid-template-rows,opacity] duration-[400ms]"
         style={{
           gridTemplateRows: expanded ? "1fr" : "0fr",
           opacity: expanded ? 1 : 0,
@@ -240,7 +265,7 @@ export default function ThinkingState({
                 const content = (
                   <>
                     {variant === "Search" && <Dot tone={TONES[i % 3]} />}
-                    {variant === "Steps" &&
+                    {(variant === "Steps" || variant === "Coding") &&
                       (i < visible - 1 || !working ? (
                         <svg
                           width="14"
@@ -337,42 +362,6 @@ export default function ThinkingState({
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-
-demo.tsx
-"use client";
-
-import ThinkingState from "@/components/ui/thinking";
-import * as React from "react";
-
-const VARIANTS = ["Steps", "Reasoning", "Search", "Coding"];
-
-export default function ThinkingDemo() {
-  const [variant, setVariant] = React.useState("Steps");
-  return (
-    <div className="flex w-full max-w-md flex-col items-center gap-8 rounded-2xl bg-canvas p-8">
-      <div className="flex min-h-[176px] w-full items-center justify-center">
-        <ThinkingState key={variant} variant={variant} />
-      </div>
-      <div className="flex gap-1 rounded-full bg-inset p-1">
-        {VARIANTS.map((v) => (
-          <button
-            key={v}
-            type="button"
-            onClick={() => setVariant(v)}
-            className={`rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors ${
-              variant === v
-                ? "bg-surface text-ink"
-                : "text-ink-2 hover:text-ink"
-            }`}
-          >
-            {v}
-          </button>
-        ))}
       </div>
     </div>
   );

@@ -9,25 +9,23 @@ import { useState } from "react";
  * Choices, paging, and submission are directly controlled.
  * ───────────────────────────────────────────────────────── */
 
-const QUESTIONS = [
-  {
-    q: "How many flavors should we launch?",
-    type: "radio" as const,
-    options: ["Three (core line)", "Five (full case)", "Just one hero"],
-  },
-  {
-    q: "Which mix-ins should we stock?",
-    type: "check" as const,
-    options: ["Chocolate chips", "Waffle bits", "Sprinkles"],
-  },
-  {
-    q: "Which market do we enter first?",
-    type: "radio" as const,
-    options: ["Food trucks", "Grocery freezers", "Scoop shops"],
-  },
-];
+export type ApprovalQuestion = {
+  q: string;
+  type: "radio" | "check";
+  options: string[];
+};
 
-export default function ApprovalCard() {
+export type ApprovalAnswers = { q: string; answers: string[] }[];
+
+export default function ApprovalCard({
+  questions: QUESTIONS,
+  onSubmit,
+  onDismiss,
+}: {
+  questions: ApprovalQuestion[];
+  onSubmit?: (answers: ApprovalAnswers) => void;
+  onDismiss?: () => void;
+}) {
   const [qi, setQi] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number[]>>({});
   const [custom, setCustom] = useState<Record<number, string>>({});
@@ -51,12 +49,23 @@ export default function ApprovalCard() {
     });
     if (question.type === "radio") {
       setCustom((current) => ({ ...current, [qi]: "" }));
+      const snapshot = { ...answers, [qi]: [index] };
       // single-choice auto-advances
       window.setTimeout(() => {
-        if (qi === QUESTIONS.length - 1) setSent(true);
+        if (qi === QUESTIONS.length - 1) send(snapshot);
         else setQi((current) => Math.min(QUESTIONS.length - 1, current + 1));
       }, 480);
     }
+  };
+
+  const send = (finalAnswers = answers) => {
+    setSent(true);
+    const result: ApprovalAnswers = QUESTIONS.map((question, i) => {
+      const picked = (finalAnswers[i] ?? []).map((idx) => question.options[idx]);
+      const extra = custom[i]?.trim();
+      return { q: question.q, answers: extra ? [...picked, extra] : picked };
+    });
+    onSubmit?.(result);
   };
 
   const reset = () => {
@@ -72,7 +81,7 @@ export default function ApprovalCard() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-control bg-surface px-3 py-2 text-[12.5px] font-medium text-ink shadow-btn transition-colors duration-150 hover:bg-hover"
+        className="rounded-control bg-st-surface px-3 py-2 text-[12.5px] font-medium text-ink shadow-st-btn transition-colors duration-150 hover:bg-hover"
       >
         Open approval
       </button>
@@ -80,10 +89,10 @@ export default function ApprovalCard() {
   }
 
   return (
-    <div className="flex min-h-[196px] w-full max-w-80 flex-col items-stretch">
-      <div className="w-full self-start overflow-hidden rounded-card bg-surface shadow-card">
+    <div className="flex min-h-[196px] w-full max-w-[340px] flex-col items-stretch">
+      <div className="w-full self-start overflow-hidden rounded-card bg-st-surface shadow-st-card">
         {sent ? (
-          <div className="flex h-37 flex-col items-center justify-center gap-2">
+          <div className="flex h-[148px] flex-col items-center justify-center gap-2">
             <span
               className="flex size-6 items-center justify-center rounded-full bg-green text-white"
               style={{
@@ -135,7 +144,10 @@ export default function ApprovalCard() {
               <button
                 type="button"
                 aria-label="Dismiss"
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  setOpen(false);
+                  onDismiss?.();
+                }}
                 className="primitive-icon-button shrink-0
                   text-ink-3 transition-colors duration-100 hover:bg-hover hover:text-ink"
               >
@@ -297,15 +309,15 @@ export default function ApprovalCard() {
               aria-label={last ? "Send answers" : "Next question"}
               disabled={!hasAnswer}
               onClick={() =>
-                last ? setSent(true) : setQi((current) => current + 1)
+                last ? send() : setQi((current) => current + 1)
               }
               className="flex size-7 items-center justify-center rounded-[8px] transition-[background-color,color,transform] duration-200 enabled:active:scale-[0.96]"
               style={{
                 background: hasAnswer ? "var(--ink)" : "var(--field)",
-                color: hasAnswer ? "var(--surface)" : "var(--ink-3)",
+                color: hasAnswer ? "var(--st-surface)" : "var(--ink-3)",
                 boxShadow: hasAnswer
                   ? "inset 0 1px 0 rgba(255,255,255,0.14)"
-                  : "var(--shadow-btn)",
+                  : "var(--shadow-st-btn)",
               }}
             >
               <svg
@@ -324,18 +336,6 @@ export default function ApprovalCard() {
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-
-demo.tsx
-import ApprovalCard from "@/components/ui/approval-card";
-
-export default function Default() {
-  return (
-    <div className="flex min-h-[320px] w-full items-center justify-center rounded-window bg-canvas p-6">
-      <ApprovalCard />
     </div>
   );
 }
