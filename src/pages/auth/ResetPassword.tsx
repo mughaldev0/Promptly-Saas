@@ -153,7 +153,7 @@ export default function ResetPassword() {
             Almost there!
           </h2>
           <p className="text-muted-foreground">
-            Create a strong password to keep your files secure.
+            Create a strong password to keep your account secure.
           </p>
         </motion.div>
       </div>

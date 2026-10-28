@@ -13,10 +13,10 @@ const DEMO_EMAIL = "admin@example.com";
 const DEMO_PASSWORD = "12345678";
 
 const benefits = [
-  "5 GB free storage",
-  "Share files with anyone",
+  "Unlimited prompt generation",
+  "Chains, linked prompts & variations",
   "Access from any device",
-  "Bank-level encryption",
+  "AI stack suggestions",
 ];
 
 export default function Signup() {
@@ -75,7 +75,7 @@ export default function Signup() {
           className="relative max-w-md"
         >
           <h2 className="text-3xl font-bold text-primary-foreground mb-6">
-            Start storing your files safely today
+            Start writing better prompts today
           </h2>
           <ul className="space-y-4">
             {benefits.map((benefit, index) => (
@@ -150,7 +150,7 @@ export default function Signup() {
 
           <h1 className="text-2xl font-bold text-foreground mb-2">Create your account</h1>
           <p className="text-muted-foreground mb-8">
-            Get started with 5 GB of free storage. No credit card required.
+            Get started free. No credit card required.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-5">

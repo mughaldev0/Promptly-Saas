@@ -65,7 +65,7 @@ export default function Login() {
 
           <h1 className="text-2xl font-bold text-foreground mb-2">Welcome back</h1>
           <p className="text-muted-foreground mb-8">
-            Sign in to access your files and continue where you left off.
+            Sign in to access your prompts and continue where you left off.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -199,10 +199,10 @@ export default function Login() {
             <Cloud className="w-12 h-12 text-white" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-4">
-            Your files, always within reach
+            Better prompts, better AI answers
           </h2>
           <p className="text-muted-foreground">
-            Access your documents, photos, and files from any device, anywhere in the world.
+            Generate role, context and task prompts, chains and variations for any AI tool.
           </p>
           
           {/* Demo credentials */}

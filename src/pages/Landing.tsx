@@ -321,7 +321,7 @@ export default function Landing() {
                 Everything you need
               </h2>
               <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-                A complete toolkit for modern file management and team collaboration.
+                A complete toolkit for writing, chaining and testing AI prompts.
               </p>
             </motion.div>
             <motion.div initial={{
