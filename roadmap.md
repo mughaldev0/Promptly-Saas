@@ -6,6 +6,6 @@
 - [x] Verify loop, pause, replay, narrow-screen layout and reduced motion
 - [x] Add typed documentation pages, navigation and animated reading experience
 - [x] Verify docs search, pagination, copy, theme and mobile drawer
-- [ ] Upgrade Ideas search, filters, cards and saved state while keeping all 12 original ideas
-- [ ] Apply shared heading spacing to public content pages
-- [ ] Verify filters, sharing, saving, copy and Studio prefill
+- [x] Upgrade Ideas search, filters, cards and saved state while keeping all 12 original ideas
+- [x] Apply shared heading spacing to public content pages
+- [x] Verify filters, sharing, saving, copy and Studio prefill
