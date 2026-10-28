@@ -23,7 +23,7 @@
     --popover-foreground: 220 20% 14%;
 
     /* Primary - Black */
-    --primary: 252 75% 58%;
+    --primary: 165 80% 32%;
     --primary-foreground: 0 0% 100%;
 
     /* Secondary - Warm Light Gray */
@@ -35,15 +35,15 @@
     --muted-foreground: 220 10% 46%;
 
     /* Accent - Light Gray Tint */
-    --accent: 252 80% 96%;
-    --accent-foreground: 252 60% 40%;
+    --accent: 165 60% 94%;
+    --accent-foreground: 165 80% 22%;
 
     --destructive: 0 65% 55%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 40 10% 90%;
     --input: 40 10% 90%;
-    --ring: 252 75% 58%;
+    --ring: 165 80% 32%;
 
     --radius: 0.75rem;
 
@@ -90,7 +90,7 @@
     --popover: 220 18% 11%;
     --popover-foreground: 40 15% 95%;
 
-    --primary: 220 15% 20%;
+    --primary: 165 70% 45%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 15% 16%;
@@ -107,7 +107,7 @@
 
     --border: 220 15% 18%;
     --input: 220 15% 18%;
-    --ring: 220 15% 30%;
+    --ring: 165 70% 45%;
 
     --sidebar-background: 220 18% 10%;
     --sidebar-foreground: 40 10% 85%;
