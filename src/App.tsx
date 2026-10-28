@@ -8,8 +8,14 @@ import Ideas from "@/pages/Ideas";
 import Stacks from "@/pages/Stacks";
 import { Pricing, FAQ, Guide, About, Contact } from "@/pages/Info";
 import NotFound from "@/pages/NotFound";
+import Login from "@/pages/auth/Login";
+import Signup from "@/pages/auth/Signup";
+import ForgotPassword from "@/pages/auth/ForgotPassword";
+import ResetPassword from "@/pages/auth/ResetPassword";
+import { AuthProvider } from "@/contexts/AuthContext";
 
 const App = () => (
+  <AuthProvider>
   <TooltipProvider>
     <Sonner />
     <BrowserRouter>
@@ -25,10 +31,15 @@ const App = () => (
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
         </Route>
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   </TooltipProvider>
+  </AuthProvider>
 );
 
 export default App;
