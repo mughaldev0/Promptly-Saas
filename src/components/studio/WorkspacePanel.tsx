@@ -1,0 +1,59 @@
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import type { PromptNode } from "@/lib/chain";
+import type { StudioState } from "@/lib/studio-reducer";
+import { PillTabs } from "./primitives";
+import { ChainView } from "./ChainView";
+import { AgentFeed } from "./AgentFeed";
+import { InputsView } from "./InputsView";
+import { EASE_OUT } from "@/components/ui/blur-reveal";
+
+export type PanelHandlers = {
+  onTab: (t: StudioState["tab"]) => void;
+  onNodes: (nodes: PromptNode[]) => void;
+  onPatch: (id: string, patch: Partial<PromptNode>) => void;
+  onIdea: (v: string) => void;
+  onAnswer: (q: string, a: string[]) => void;
+  onRegenerate: () => void;
+};
+
+export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandlers }) {
+  const reduce = useReducedMotion();
+  const working = state.phase === "thinking" || state.phase === "building";
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-window bg-st-surface shadow-st-card">
+      <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+        <PillTabs
+          id="workspace"
+          value={state.tab}
+          onChange={h.onTab}
+          items={[
+            { value: "agent", label: "Agent" },
+            { value: "artifacts", label: `Artifacts${state.nodes.length ? ` · ${state.nodes.length}` : ""}` },
+            { value: "inputs", label: "Inputs" },
+          ]}
+        />
+      </div>
+      <div className="relative min-h-0 flex-1">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key={state.tab}
+            className="absolute inset-0"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.32, ease: EASE_OUT } }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(6px)", transition: { duration: 0.16 } }}
+          >
+            {state.tab === "agent" && (
+              <AgentFeed activity={state.activity} startedAt={state.startedAt} working={working} lastThinking={state.lastThinking} />
+            )}
+            {state.tab === "artifacts" && (
+              <ChainView nodes={state.nodes} idea={state.idea} onChange={h.onNodes} onPatch={h.onPatch} />
+            )}
+            {state.tab === "inputs" && (
+              <InputsView state={state} onIdea={h.onIdea} onAnswer={h.onAnswer} onRegenerate={h.onRegenerate} />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
