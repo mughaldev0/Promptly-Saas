@@ -11,6 +11,17 @@ import cloudlyCalendar from "@/assets/cloudly-calendar.png";
 import cloudlyTeam from "@/assets/cloudly-team.png";
 import heroDashboardFrame from "@/assets/hero-dashboard-frame.png";
 import heroCloudsBg from "@/assets/hero-clouds-bg.png";
+import { SocialProofPill } from "@/components/ui/social-proof-pill";
+import alexPortrait from "@/assets/social-proof-alex.asset.json";
+import jordanPortrait from "@/assets/social-proof-jordan.asset.json";
+import samPortrait from "@/assets/social-proof-sam.asset.json";
+import taylorPortrait from "@/assets/social-proof-taylor.asset.json";
+const socialProofAvatars = [
+  { src: alexPortrait.url, alt: "Alex portrait", fallback: "AL" },
+  { src: jordanPortrait.url, alt: "Jordan portrait", fallback: "JD" },
+  { src: samPortrait.url, alt: "Sam portrait", fallback: "SM" },
+  { src: taylorPortrait.url, alt: "Taylor portrait", fallback: "TY" },
+];
 const transitionVariants = {
   item: {
     hidden: {
@@ -210,6 +221,9 @@ export default function Landing() {
                       <span className="text-nowrap">Browse prompt ideas</span>
                     </Link>
                   </Button>
+                </div>
+                <div className="mt-7 flex justify-center">
+                  <SocialProofPill prefix="Trusted by" highlight="60K+" suffix="developers and vibe coders." avatars={socialProofAvatars} />
                 </div>
               </AnimatedGroup>
 
