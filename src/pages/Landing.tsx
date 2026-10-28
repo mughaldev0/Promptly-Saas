@@ -9,7 +9,7 @@ import { Testimonials } from "@/components/ui/testimonials-columns";
 import cloudlyFiles from "@/assets/cloudly-files.png";
 import cloudlyCalendar from "@/assets/cloudly-calendar.png";
 import cloudlyTeam from "@/assets/cloudly-team.png";
-import heroDashboardFrame from "@/assets/hero-dashboard-frame.png";
+import { LiveDemo } from "@/components/landing/LiveDemo";
 import heroCloudsBg from "@/assets/hero-clouds-bg.png";
 import { SocialProofPill } from "@/components/ui/social-proof-pill";
 import alexPortrait from "@/assets/social-proof-alex.asset.json";
@@ -241,12 +241,7 @@ export default function Landing() {
             }}>
                 {/* Exact uploaded screenshot */}
                 <div className="relative mx-auto mt-16 sm:mt-20 w-full max-w-5xl md:max-w-[92vw] lg:max-w-6xl xl:max-w-7xl">
-                  <img
-                    src={heroDashboardFrame}
-                    alt="Promptly studio in a browser frame"
-                    loading="lazy"
-                    className="h-auto w-full rounded-2xl border border-border/60 shadow-2xl shadow-foreground/5"
-                  />
+                  <LiveDemo />
                 </div>
               </AnimatedGroup>
             </div>
