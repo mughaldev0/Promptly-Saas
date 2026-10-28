@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { TextRevealFaqs } from "@/components/ui/text-reveal-faqs";
 
 const Page = ({ title, intro, children }: { title: string; intro?: string; children: React.ReactNode }) => (
   <div className="container mx-auto px-4 py-12 max-w-4xl">
@@ -56,14 +56,7 @@ const faqs = [
 export function FAQ() {
   return (
     <Page title="Frequently asked questions" intro="Everything you need to know about Promptly.">
-      <Accordion type="single" collapsible className="w-full">
-        {faqs.map(([q, a]) => (
-          <AccordionItem key={q} value={q}>
-            <AccordionTrigger className="text-left">{q}</AccordionTrigger>
-            <AccordionContent className="text-muted-foreground">{a}</AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
+      <TextRevealFaqs items={faqs.map(([q, a]) => ({ q, a }))} />
     </Page>
   );
 }
