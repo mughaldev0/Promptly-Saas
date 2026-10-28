@@ -52,7 +52,7 @@ export const docs: Doc[] = flattenDocs().map(item => {
     ...(content.example ? [{ type: "code" as const, language: "prompt", filename: `${slug}.md`, text: content.example }] : []),
     { type: "callout", tone: content.warning ? "warning" : "tip", text: content.note }, { type: "paragraph", text: content.paragraphs[2] },
     ...(slug === "introduction" ? [{ type: "image-placeholder" as const, labels: ["Idea", "Questions", "Prompt chain", "Your AI tool"] }] : []),
-    ...(slug === "chain-builder" ? [{ type: "table" as const, headers: ["Field", "Purpose"], rows: [["Role / context", "Perspective and relevant facts"], ["Objective / instructions", "Deliverable and method"], ["Boundaries / negative prompt", "Scope and prohibited behavior"], ["Inputs / output format", "Data contract"], ["Success criteria / tools / handoff", "Validation, execution and transfer"] }] : []),
+    ...(slug === "chain-builder" ? [{ type: "table" as const, headers: ["Field", "Purpose"], rows: [["Role / context", "Perspective and relevant facts"], ["Objective / instructions", "Deliverable and method"], ["Boundaries / negative prompt", "Scope and prohibited behavior"], ["Inputs / output format", "Data contract"], ["Success criteria / tools / handoff", "Validation, execution and transfer"]] }] : []),
     ...(slug === "keyboard-shortcuts" ? [{ type: "kbd" as const, items: ["Ctrl K", "←", "→", "Esc"] }] : []),
   ] };
 });
