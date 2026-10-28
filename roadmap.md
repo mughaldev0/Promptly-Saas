@@ -9,5 +9,5 @@
 - [x] Upgrade Ideas search, filters, cards and saved state while keeping all 12 original ideas
 - [x] Apply shared heading spacing to public content pages
 - [x] Verify filters, sharing, saving, copy and Studio prefill
-- [ ] Upgrade AI stacks advisor, browsing, saved stacks, compare and starter bundles
-- [ ] Verify stacks flows, original data, URL state, narrow screens and reduced motion
+- [x] Upgrade AI stacks advisor, browsing, saved stacks, compare and starter bundles
+- [x] Verify stacks flows, original data, URL state, narrow screens and reduced motion
