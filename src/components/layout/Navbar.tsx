@@ -5,9 +5,11 @@ import { Cloud, Menu, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const navLinks = [
-  { name: "Start Here", href: "/webinar" },
+  { name: "Studio", href: "/studio" },
+  { name: "Ideas", href: "/ideas" },
+  { name: "AI Stacks", href: "/stacks" },
   { name: "Pricing", href: "/pricing" },
-  { name: "Help", href: "/help" },
+  { name: "FAQ", href: "/faq" },
 ];
 
 export function Navbar() {
@@ -34,7 +36,7 @@ export function Navbar() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
             <Cloud className="w-8 h-8 text-foreground" />
-            <span className="text-xl font-semibold text-foreground">Cloudly</span>
+            <span className="text-xl font-semibold text-foreground">Promptly</span>
           </Link>
 
           {/* Desktop Navigation - Left aligned */}
@@ -56,7 +58,7 @@ export function Navbar() {
               <Link to="/login">Log in</Link>
             </Button>
             <Button size="sm" className="bg-black hover:bg-black/90" asChild>
-              <Link to="/signup">Get Cloudly free</Link>
+              <Link to="/signup">Start free</Link>
             </Button>
           </div>
 
@@ -97,7 +99,7 @@ export function Navbar() {
                   <Link to="/login">Log in</Link>
                 </Button>
                 <Button className="w-full bg-black hover:bg-black/90" asChild>
-                  <Link to="/signup">Get Cloudly free</Link>
+                  <Link to="/signup">Start free</Link>
                 </Button>
               </div>
             </div>

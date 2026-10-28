@@ -3,21 +3,18 @@ import { Cloud } from "lucide-react";
 
 const footerLinks = {
   product: [
-    { name: "Product", href: "/#features" },
-    { name: "Teams", href: "/#teams" },
-    { name: "Enterprise", href: "/enterprise" },
+    { name: "Prompt Studio", href: "/studio" },
+    { name: "Prompt Ideas", href: "/ideas" },
+    { name: "AI Stacks", href: "/stacks" },
     { name: "Pricing", href: "/pricing" },
   ],
   resources: [
-    { name: "Blog", href: "/blog" },
-    { name: "Guides", href: "/guides" },
-    { name: "Help center", href: "/help" },
-    { name: "API docs", href: "/api" },
+    { name: "Guide", href: "/guide" },
+    { name: "FAQ", href: "/faq" },
   ],
   company: [
     { name: "About", href: "/about" },
-    { name: "Careers", href: "/careers" },
-    { name: "Media kit", href: "/media" },
+    { name: "Contact", href: "/contact" },
   ],
 };
 
@@ -30,10 +27,10 @@ export function Footer() {
           <div className="col-span-2">
             <Link to="/" className="flex items-center gap-2 mb-4">
               <Cloud className="w-6 h-6 text-foreground" />
-              <span className="text-lg font-semibold text-foreground">Cloudly</span>
+              <span className="text-lg font-semibold text-foreground">Promptly</span>
             </Link>
             <p className="text-sm text-muted-foreground max-w-xs">
-              The connected workspace where better, faster work happens.
+              Generate better AI prompts — roles, chains, variations and more.
             </p>
           </div>
 
@@ -94,7 +91,7 @@ export function Footer() {
       <div className="border-t border-border">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-            <p>© {new Date().getFullYear()} Cloudly, Inc.</p>
+            <p>© {new Date().getFullYear()} Promptly</p>
             <div className="flex items-center gap-6">
               <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
               <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
