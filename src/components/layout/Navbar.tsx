@@ -10,6 +10,7 @@ const navLinks = [
   { name: "AI Stacks", href: "/stacks" },
   { name: "Pricing", href: "/pricing" },
   { name: "FAQ", href: "/faq" },
+  { name: "Docs", href: "/docs" },
 ];
 
 export function Navbar() {

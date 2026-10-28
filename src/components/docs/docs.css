@@ -1,0 +1,26 @@
+.docs-app { letter-spacing: 0; }
+.docs-sidebar { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.docs-sidebar:hover { scrollbar-color: var(--line-strong) transparent; }
+.docs-search:focus-visible, .docs-app a:focus-visible, .docs-app button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.docs-nav-row:hover { background: transparent; color: var(--ink); }
+.docs-nav-icon { transition: transform 150ms var(--ease-out-studio); }
+.docs-nav-row:hover .docs-nav-icon { transform: translateX(2px); }
+.docs-nav-row:active { transform: scale(.97); }
+.docs-icon { transition: transform 150ms var(--ease-out-studio), background-color 150ms; }
+.docs-icon:hover { transform: translateY(-1px); background: var(--hover); }
+.docs-icon:active { transform: scale(.92); }
+.docs-pagination { transition: transform 150ms var(--ease-out-studio), border-color 150ms; }
+.docs-pagination:hover { transform: translateY(-2px); border-color: var(--line-strong); background: var(--st-surface); }
+.docs-pagination:active { transform: scale(.98); }
+.docs-pagination-title { position: relative; }
+.docs-pagination-title::after { content: ''; position: absolute; bottom: -4px; left: 0; right: 0; height: 1px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform 150ms; }
+.docs-pagination:hover .docs-pagination-title { color: var(--ink); }
+.docs-pagination:hover .docs-pagination-title::after { transform: scaleX(1); }
+.docs-pagination svg { transition: transform 150ms; }
+.docs-pagination:hover svg { transform: translateX(4px); }
+.docs-callout:hover > svg { transform: rotate(-6deg); }
+.docs-warning > span { background: var(--orange); }
+.docs-reader { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; scroll-behavior: smooth; }
+.docs-title { min-height: 45px; }
+@media (max-width: 767px) { .docs-title { font-size: 30px; } .docs-app button, .docs-app a { min-height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .docs-app *, .docs-app *::before, .docs-app *::after { scroll-behavior: auto !important; transition-duration: 0ms !important; } .docs-app button:hover, .docs-app a:hover, .docs-app svg { transform: none !important; } }
