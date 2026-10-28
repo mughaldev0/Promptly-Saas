@@ -13,6 +13,7 @@ import Signup from "@/pages/auth/Signup";
 import ForgotPassword from "@/pages/auth/ForgotPassword";
 import ResetPassword from "@/pages/auth/ResetPassword";
 import { AuthProvider } from "@/contexts/AuthContext";
+import Docs from "@/pages/Docs";
 
 const App = () => (
   <AuthProvider>
@@ -31,6 +32,8 @@ const App = () => (
           <Route path="/contact" element={<Contact />} />
         </Route>
         <Route path="/studio" element={<Studio />} />
+        <Route path="/docs" element={<Docs />} />
+        <Route path="/docs/:slug" element={<Docs />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
