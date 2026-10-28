@@ -11,7 +11,7 @@ export type NavSection = { title: string; items: NavItem[]; collapsed?: boolean 
 export const docsNav: NavSection[] = [
   { title: "Getting started", items: [{ title: "Introduction", slug: "introduction" }, { title: "Quickstart", slug: "quickstart", icon: "download" }] },
   { title: "Foundations", collapsed: true, items: ["Prompt Chains", "Roles & Context", "Boundaries", "Negative Prompts", "Handoffs & Variables"].map(title => ({ title, slug: slugify(title) })) },
-  { title: "Base", items: ["Studio", "Chat & Questions", "Chain Builder", "Agent Tab", "Artifacts Tab", "Inputs Tab", "Voice Messages", "Chain Templates"].map(title => ({ title, slug: slugify(title), ...(title === "Chain Templates" ? { badge: "NEW" } : {}) })).concat([
+  { title: "Base", items: ["Studio", "Chat & Questions", "Chain Builder", "Agent Tab", "Artifacts Tab", "Inputs Tab", "Voice Messages", "Chain Templates"].map<NavItem>(title => ({ title, slug: slugify(title), ...(title === "Chain Templates" ? { badge: "NEW" } : {}) })).concat([
     { title: "Integrations", children: ["Lovable", "Cursor", "Bolt", "ChatGPT", "Claude"].map(title => ({ title, slug: slugify(title) })) },
     { title: "Export & Copy", slug: "export-copy" }, { title: "Keyboard Shortcuts", slug: "keyboard-shortcuts" },
   ] as NavItem[]) },
@@ -66,6 +66,6 @@ export function docMarkdown(doc: Doc): string {
     if (block.type === "callout") return `> ${block.text}`;
     if (block.type === "table") return [block.headers.join(" | "), block.headers.map(() => "---").join(" | "), ...block.rows.map(r => r.join(" | "))].join("\n");
     if (block.type === "image-placeholder") return block.labels.join(" → ");
-    return block.items.map((text, i) => `${block.type === "steps" ? `${i + 1}.` : "-"} ${text}`).join("\n");
+    return ("items" in block ? block.items : []).map((text, i) => `${block.type === "steps" ? `${i + 1}.` : "-"} ${text}`).join("\n");
   }).join("\n\n");
 }
