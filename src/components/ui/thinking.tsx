@@ -160,7 +160,7 @@ export default function ThinkingState({
   }, [visible, expanded, variant, stage]);
 
   return (
-    <div key={variant} className="flex min-h-[176px] w-full max-w-[380px] flex-col">
+    <div key={variant} className="flex w-full max-w-[380px] flex-col">
       {/* header — shared across variants */}
       <button
         type="button"

@@ -13,10 +13,6 @@ export default {
       },
     },
     extend: {
-      boxShadow: {
-        "st-btn": "var(--st-shadow-btn)",
-        "st-card": "var(--st-shadow-card)",
-      },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },
@@ -107,6 +103,8 @@ export default {
       boxShadow: {
         'card': 'var(--shadow-card)',
         'elevated': 'var(--shadow-elevated)',
+        'st-btn': 'var(--st-shadow-btn)',
+        'st-card': 'var(--st-shadow-card)',
       },
       keyframes: {
         "accordion-down": {
