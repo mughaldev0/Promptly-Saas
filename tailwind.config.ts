@@ -99,6 +99,10 @@ export default {
         sm: "calc(var(--radius) - 4px)",
         xl: "calc(var(--radius) + 4px)",
         "2xl": "calc(var(--radius) + 8px)",
+        chip: "6px",
+        control: "8px",
+        card: "10px",
+        window: "14px",
       },
       boxShadow: {
         'card': 'var(--shadow-card)',
