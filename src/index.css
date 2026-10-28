@@ -308,6 +308,15 @@
 /* ── Studio tokens (prefixed where names collide with the site theme) ── */
 :root {
   --st-accent: #0285ff;
+  --stack-mint: 152 30% 92%;
+  --stack-mint-ink: 155 45% 28%;
+  --stack-rose: 350 50% 95%;
+  --stack-rose-ink: 345 45% 40%;
+  --stack-sky: 200 50% 94%;
+  --stack-sky-ink: 200 60% 35%;
+  --stack-gold: 45 60% 93%;
+  --stack-gold-ink: 40 65% 30%;
+  --stack-border-glow: conic-gradient(from 0deg, var(--line), var(--accent-ink), var(--line), var(--green), var(--line));
   --page: #fafafb;
   --canvas: #f1f2f3;
   --st-surface: #ffffff;
@@ -330,6 +339,14 @@
 }
 .dark {
   --st-accent: #3d9aff;
+  --stack-mint: 152 20% 20%;
+  --stack-mint-ink: 155 45% 75%;
+  --stack-rose: 350 25% 22%;
+  --stack-rose-ink: 345 45% 80%;
+  --stack-sky: 200 30% 22%;
+  --stack-sky-ink: 200 60% 78%;
+  --stack-gold: 45 25% 22%;
+  --stack-gold-ink: 40 65% 75%;
   --page: #17181a;
   --canvas: #1c1d1f;
   --st-surface: #232427;

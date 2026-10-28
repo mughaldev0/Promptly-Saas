@@ -1,0 +1,198 @@
+.stacks-page {
+  color: var(--ink);
+}
+.tool-logo {
+  background: var(--tool-tint);
+  color: var(--tool-ink);
+}
+.tool-tone-0 {
+  --tool-tint: hsl(var(--stack-mint));
+  --tool-ink: hsl(var(--stack-mint-ink));
+}
+.tool-tone-1 {
+  --tool-tint: hsl(var(--stack-rose));
+  --tool-ink: hsl(var(--stack-rose-ink));
+}
+.tool-tone-2 {
+  --tool-tint: hsl(var(--stack-sky));
+  --tool-ink: hsl(var(--stack-sky-ink));
+}
+.tool-tone-3 {
+  --tool-tint: hsl(var(--stack-gold));
+  --tool-ink: hsl(var(--stack-gold-ink));
+}
+.advisor::before {
+  content: "";
+  position: absolute;
+  inset: -200%;
+  background: var(--stack-border-glow);
+  opacity: 0.5;
+  animation: spin 24s linear infinite;
+  pointer-events: none;
+}
+.advisor::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: var(--st-surface);
+  pointer-events: none;
+}
+.advisor-bulb {
+  animation: rec-pulse 4s ease-in-out infinite;
+}
+.advisor-results {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 400ms var(--ease-out-studio),
+    opacity 300ms;
+}
+.advisor-results.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.recommend-flow {
+  position: relative;
+}
+.recommend-flow::before {
+  content: "";
+  position: absolute;
+  left: 35px;
+  top: 15px;
+  bottom: 15px;
+  width: 1px;
+  background: var(--line-strong);
+  transform-origin: top;
+  animation: stack-line 600ms var(--ease-out-studio) both;
+}
+@keyframes stack-line {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.tool-card {
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+  isolation: isolate;
+}
+.tool-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    var(--hover-2),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 150ms;
+  pointer-events: none;
+}
+.tool-visit svg {
+  transition: transform 150ms;
+}
+.tool-visit:hover svg {
+  transform: translate(2px, -2px);
+}
+.tool-hidden-tag {
+  display: none;
+}
+.tool-card:hover .tool-hidden-tag {
+  display: inline-flex;
+}
+.tool-badge {
+  animation: fade-in 500ms ease-out both;
+}
+.tool-categories > div > div {
+  flex-wrap: nowrap;
+}
+.tool-categories {
+  scrollbar-width: none;
+}
+.tool-categories::-webkit-scrollbar {
+  display: none;
+}
+.starter-logo {
+  transition: transform 300ms var(--ease-out-studio);
+}
+.starter-card {
+  transition: box-shadow 150ms;
+}
+.stack-drawer {
+  overscroll-behavior: contain;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tool-card:hover {
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-elevated);
+  }
+  .tool-card:hover::before {
+    opacity: 1;
+  }
+  .tool-card:hover > div {
+    transform: perspective(900px) rotateX(var(--rx, 0deg))
+      rotateY(var(--ry, 0deg)) translateY(-3px);
+    transition: transform 150ms;
+  }
+  .starter-card:hover {
+    box-shadow: var(--shadow-md);
+  }
+  .starter-card:hover .starter-logo:nth-child(1) {
+    transform: translateX(-3px);
+  }
+  .starter-card:hover .starter-logo:nth-child(3) {
+    transform: translateX(3px);
+  }
+  .starter-card:hover .starter-logo:nth-child(4) {
+    transform: translateX(6px);
+  }
+}
+@media (max-width: 639px) {
+  .tool-filter-sheet.tool-filter-sheet {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    transform: none !important;
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+    animation-name: fade-in !important;
+  }
+  .tool-categories {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--ink) 8px,
+      var(--ink) calc(100% - 8px),
+      transparent
+    );
+  }
+  .stack-tray {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stacks-page *,
+  .stacks-page *::before,
+  .stacks-page *::after {
+    animation: none !important;
+    transition-duration: 200ms !important;
+  }
+  .advisor::before,
+  .tool-card::before {
+    display: none;
+  }
+  .tool-card > div,
+  .starter-logo {
+    transform: none !important;
+  }
+}
