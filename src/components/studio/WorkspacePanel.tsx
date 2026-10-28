@@ -25,7 +25,7 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
         <PillTabs
           id="workspace"
           value={state.tab}
-          onChange={h.onTab}
+          onChange={(v) => h.onTab(v as StudioState["tab"])}
           items={[
             { value: "agent", label: "Agent" },
             { value: "artifacts", label: `Artifacts${state.nodes.length ? ` · ${state.nodes.length}` : ""}` },
