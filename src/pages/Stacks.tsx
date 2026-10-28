@@ -1,68 +1,21 @@
-import { useMemo, useState } from "react";
-import { Search, ExternalLink, Lightbulb } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { aiStacks, searchStacks, suggestStacks } from "@/lib/prompts";
-import { PageShell, PageHeading } from "@/components/layout/page-shell";
-
-export default function Stacks() {
-  const [q, setQ] = useState("");
-  const [cat, setCat] = useState("All");
-  const [need, setNeed] = useState("");
-  const cats = ["All", ...Array.from(new Set(aiStacks.map((s) => s.category)))];
-  const list = useMemo(() => searchStacks(q, cat), [q, cat]);
-  const suggested = useMemo(() => suggestStacks(need, 4), [need]);
-
-  return (
-    <PageShell>
-      <div className="mb-8"><PageHeading title="AI stacks" subtitle="Search the best AI tools, or describe what you need and get suggestions." eyebrow="AI tools" /></div>
-
-      <div className="rounded-2xl border border-border bg-accent/50 p-5 mb-10">
-        <div className="flex items-center gap-2 mb-3 font-medium"><Lightbulb className="w-4 h-4 text-primary" /> Which AI should I use?</div>
-        <Input placeholder="e.g. I need voiceover for a podcast, or a poster with text" value={need} onChange={(e) => setNeed(e.target.value)} className="bg-background" />
-        {need && (
-          <div className="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {suggested.length ? suggested.map((s) => (
-              <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="rounded-lg bg-background border border-border p-3 hover:border-primary">
-                <p className="font-medium">{s.name}</p>
-                <p className="text-xs text-muted-foreground">{s.category}</p>
-              </a>
-            )) : <p className="text-sm text-muted-foreground">No match yet — try words like "image", "code", "video" or "research".</p>}
-          </div>
-        )}
-      </div>
-
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <div className="relative max-w-md flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Search tools, use cases, tags…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {cats.map((c) => (
-            <button key={c} onClick={() => setCat(c)} className={`text-sm px-3 py-1 rounded-full border ${cat === c ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-muted"}`}>{c}</button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {list.map((s) => (
-          <div key={s.name} className="rounded-xl border border-border bg-card p-5 flex flex-col">
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-semibold text-lg">{s.name}</h3>
-                <p className="text-xs text-muted-foreground">{s.category}</p>
-              </div>
-              <Badge variant="outline">{s.pricing}</Badge>
-            </div>
-            <p className="text-sm text-muted-foreground mt-3 flex-1">{s.description}</p>
-            <div className="flex flex-wrap gap-1 mt-3">
-              {s.bestFor.map((b) => <Badge key={b} variant="secondary" className="font-normal">{b}</Badge>)}
-            </div>
-            <a href={s.url} target="_blank" rel="noreferrer" className="text-sm text-primary mt-4 inline-flex items-center gap-1">Visit <ExternalLink className="w-3 h-3" /></a>
-          </div>
-        ))}
-        {list.length === 0 && <p className="text-muted-foreground">No tools found.</p>}
-      </div>
-    </PageShell>
-  );
-}
+import { useState } from "react";
+import { ArrowUpRight, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { BlurReveal, BlurRevealText } from "@/components/ui/blur-reveal";
+import { AnimatedLetters } from "@/components/ui/animated-letters";
+import { PageShell } from "@/components/layout/page-shell";
+import { defaultToolFilters } from "@/lib/tools";
+import { useToolFilters } from "@/hooks/use-tool-filters";
+import { useStack } from "@/hooks/use-stack";
+import { Recommender } from "@/components/stacks/Recommender";
+import { ToolFilters } from "@/components/stacks/ToolFilters";
+import { ToolGrid } from "@/components/stacks/ToolGrid";
+import { StackTray } from "@/components/stacks/StackTray";
+import { StackDrawer } from "@/components/stacks/StackDrawer";
+import { CompareModal } from "@/components/stacks/CompareModal";
+import { StarterStacks } from "@/components/stacks/StarterStacks";
+import { SuggestToolModal } from "@/components/stacks/SuggestToolModal";
+import { RollingNumber } from "@/components/stacks/ToolVisuals";
+import "@/components/ideas/ideas.css";
+import "@/components/stacks/stacks.css";
+export default function Stacks() {const {filters,update,list,pending}=useToolFilters();const stack=useStack();const [drawer,setDrawer]=useState(false);const [compare,setCompare]=useState(false);const [suggest,setSuggest]=useState(false);const focusAdvisor=()=>{document.getElementById("stack-goal")?.focus();document.getElementById("stack-goal")?.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});};return <PageShell className="stacks-page"><header className="mb-8"><BlurReveal className="mb-3 text-xs font-semibold uppercase text-ink-3">AI TOOLS</BlurReveal><div className="flex items-center justify-between gap-4"><AnimatedLetters text="AI stacks"/><span className="flex items-center gap-1.5 whitespace-nowrap text-sm text-ink-3"><RollingNumber value={list.length}/> tools</span></div><BlurRevealText as="p" text="Search the best AI tools, or describe what you need and get suggestions." className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-2" delay={.1} stagger={.025}/></header><Recommender add={stack.add} ids={stack.entries.map(e=>e.id)}/><ToolFilters filters={filters} update={update} pending={pending} count={list.length}/>{list.length?<ToolGrid tools={list} query={filters.q} stack={stack} search={q=>update({q})}/>:<BlurReveal className="flex min-h-80 flex-col items-center justify-center gap-3 text-center"><div className="relative mb-3 rounded-card border border-line bg-st-surface p-5 shadow-card"><Search className="size-8 text-ink-3"/></div><h2 className="text-xl font-semibold">No tools match that yet</h2><p className="text-sm text-ink-2">Try a different keyword or ask the advisor above.</p><div className="mt-2 flex flex-wrap justify-center gap-2"><Button variant="outline" onClick={()=>update(defaultToolFilters)}>Clear filters</Button><Button className="bg-ink text-st-surface hover:bg-ink-2" onClick={focusAdvisor}>Ask the advisor<ArrowUpRight/></Button></div></BlurReveal>}<StarterStacks add={stack.add}/><BlurReveal className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line py-8"><h2 className="text-xl font-semibold">Missing a tool?</h2><Button className="bg-ink text-st-surface hover:bg-ink-2" onClick={()=>setSuggest(true)}>Suggest a tool<ArrowUpRight/></Button></BlurReveal><p className="text-[11px] text-ink-3">Ratings, user counts, strengths and fit scores are illustrative demo data. Check each tool’s website for current details.</p><StackTray stack={stack} view={()=>setDrawer(true)} compare={()=>setCompare(true)}/><StackDrawer open={drawer} onOpenChange={setDrawer} stack={stack}/><CompareModal ids={stack.compare} open={compare} onOpenChange={setCompare}/><SuggestToolModal open={suggest} onOpenChange={setSuggest}/></PageShell>;}
