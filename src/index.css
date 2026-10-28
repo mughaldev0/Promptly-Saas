@@ -301,3 +301,65 @@
     background: var(--gradient-surface);
   }
 }
+
+/* ── Studio tokens (prefixed where names collide with the site theme) ── */
+:root {
+  --st-accent: #0285ff;
+  --page: #fafafb;
+  --canvas: #f1f2f3;
+  --st-surface: #ffffff;
+  --inset: #f7f8f9;
+  --hover: #f4f5f6;
+  --hover-2: #e7e9eb;
+  --ink: #1f2124;
+  --ink-2: #62656b;
+  --ink-3: #9a9da3;
+  --line: #ecedef;
+  --line-strong: #e0e2e5;
+  --field: #f2f2f3;
+  --accent-ink: #0170dd;
+  --green: #189a4d;
+  --orange: #ef720c;
+  --red: #e3474c;
+  --st-shadow-btn: 0 0 0 1px var(--line-strong), 0 1px 2px #1018280d;
+  --st-shadow-card: 0 0 0 1px var(--line), 0 1px 2px #1018280a, 0 2px 6px #10182808;
+  --ease-out-studio: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dark {
+  --st-accent: #3d9aff;
+  --page: #17181a;
+  --canvas: #1c1d1f;
+  --st-surface: #232427;
+  --inset: #1f2022;
+  --hover: #2a2b2e;
+  --hover-2: #313236;
+  --ink: #f2f3f4;
+  --ink-2: #a5a8ad;
+  --ink-3: #6c6f75;
+  --line: #2e3033;
+  --line-strong: #3a3c40;
+  --field: #2b2c2f;
+  --accent-ink: #7ec0ff;
+  --green: #3dbb72;
+  --orange: #f68f3c;
+  --red: #ee5c61;
+  --st-shadow-btn: 0 0 0 1px var(--line-strong), 0 1px 2px #0000004d;
+  --st-shadow-card: 0 0 0 1px var(--line), 0 1px 2px #0003, 0 2px 6px #0003;
+}
+
+@keyframes shimmer-text { 0% { background-position: 150%; } 100% { background-position: -50%; } }
+@keyframes fade-up { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes fade-in { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes spin { 100% { transform: rotate(1turn); } }
+@keyframes pop-in { 0% { opacity: 0; transform: scale(.95); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes rec-pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.8); } }
+
+.primitive-card-pad { padding: 12px 14px 10px; }
+.primitive-card-footer { padding: 8px 10px 10px 12px; border-top: 1px solid var(--line); }
+.primitive-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; }
+.animated-underline { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 250ms var(--ease-out-studio); }
+.animated-underline:hover { background-size: 100% 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

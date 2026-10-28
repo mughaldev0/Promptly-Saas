@@ -13,10 +13,26 @@ export default {
       },
     },
     extend: {
+      boxShadow: {
+        "st-btn": "var(--st-shadow-btn)",
+        "st-card": "var(--st-shadow-card)",
+      },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },
       colors: {
+        page: "var(--page)",
+        canvas: "var(--canvas)",
+        inset: "var(--inset)",
+        "st-surface": "var(--st-surface)",
+        hover: { DEFAULT: "var(--hover)", 2: "var(--hover-2)" },
+        ink: { DEFAULT: "var(--ink)", 2: "var(--ink-2)", 3: "var(--ink-3)" },
+        line: { DEFAULT: "var(--line)", strong: "var(--line-strong)" },
+        field: "var(--field)",
+        "accent-ink": "var(--accent-ink)",
+        green: { DEFAULT: "var(--green)" },
+        orange: { DEFAULT: "var(--orange)" },
+        red: { DEFAULT: "var(--red)" },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
