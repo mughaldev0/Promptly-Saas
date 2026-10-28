@@ -22,7 +22,6 @@ const App = () => (
       <Routes>
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />} />
-          <Route path="/studio" element={<Studio />} />
           <Route path="/ideas" element={<Ideas />} />
           <Route path="/stacks" element={<Stacks />} />
           <Route path="/pricing" element={<Pricing />} />
@@ -31,6 +30,7 @@ const App = () => (
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
         </Route>
+        <Route path="/studio" element={<Studio />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

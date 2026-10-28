@@ -1,104 +1,320 @@
-import { useMemo, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
-import { Wand2, Link2, GitBranch, Shuffle, LayoutList, ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PromptCard } from "@/components/PromptCard";
-import { generate, suggestStacks, type PromptInput, type PromptMode, type GeneratedPrompt } from "@/lib/prompts";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Cloud, PanelRightClose, PanelRightOpen, RotateCcw } from "lucide-react";
+import { ChatPane, type ChatHandlers } from "@/components/studio/ChatPane";
+import { WorkspacePanel, type PanelHandlers } from "@/components/studio/WorkspacePanel";
+import { initialState, mkId, studioReducer, type ThinkingSpec } from "@/lib/studio-reducer";
+import { addQAStep, generateChain, makeStricter, shorten, type ChainAnswers } from "@/lib/chain";
+import { EASE_OUT } from "@/components/ui/blur-reveal";
+import { useIsMobile } from "@/hooks/use-mobile";
 
-const modes: { id: PromptMode; label: string; icon: typeof Wand2 }[] = [
-  { id: "rtc", label: "Role · Context · Task", icon: LayoutList },
-  { id: "variations", label: "Variations", icon: Shuffle },
-  { id: "chain", label: "Chain", icon: GitBranch },
-  { id: "linked", label: "Linked", icon: Link2 },
-];
+const FAKE_TRANSCRIPT = "A habit tracker for remote teams with weekly AI check-ins";
 
 export default function Studio() {
-  const [params] = useSearchParams();
-  const [mode, setMode] = useState<PromptMode>((params.get("mode") as PromptMode) || "rtc");
-  const [input, setInput] = useState<PromptInput>({
-    role: params.get("role") ?? "",
-    context: params.get("context") ?? "",
-    task: params.get("task") ?? "",
-    audience: "",
-    tone: "",
-    format: "",
-    constraints: "",
-  });
-  const [count, setCount] = useState(4);
-  const [results, setResults] = useState<GeneratedPrompt[]>([]);
+  const [state, dispatch] = useReducer(studioReducer, initialState);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const timers = useRef<number[]>([]);
+  const pendingMutation = useRef<string | null>(null);
+  const isMobile = useIsMobile();
+  const reduce = useReducedMotion();
 
-  const set = (k: keyof PromptInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setInput((p) => ({ ...p, [k]: e.target.value }));
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  };
 
-  const suggestions = useMemo(() => suggestStacks(`${input.task} ${input.context} ${input.role}`), [input]);
+  const log = (label: string, detail?: string) => dispatch({ type: "LOG", activity: { id: mkId("a"), label, detail, status: "running", at: Date.now() } });
+
+  const think = (spec: ThinkingSpec) => {
+    dispatch({ type: "THINKING", spec });
+    dispatch({ type: "ADD_MESSAGE", message: { id: mkId("t"), kind: "thinking", spec } });
+  };
+
+  const startIdea = useCallback((idea: string) => {
+    dispatch({ type: "START", idea });
+    log("Reading idea", `${idea.length} chars`);
+    think({
+      variant: "Steps",
+      next: "ask",
+      override: {
+        done: "Thought for 6 seconds",
+        rows: [
+          { primary: "Reading idea" },
+          { primary: "Scanning similar products", secondary: "12 found" },
+          { primary: "Defining audience" },
+          { primary: "Drafting chain" },
+        ],
+      },
+    });
+  }, []);
+
+  const build = () => {
+    const s = stateRef.current;
+    dispatch({ type: "PHASE", phase: "building" });
+    dispatch({ type: "SET_NODES", nodes: [] });
+    dispatch({ type: "PANEL", open: true });
+    log("Planning chain structure");
+    think({
+      variant: "Reasoning",
+      next: "write",
+      override: {
+        rows: [
+          { primary: `"${s.idea.slice(0, 60)}${s.idea.length > 60 ? "…" : ""}" needs a discovery step before any UI decisions.` },
+          { primary: "Each agent should hand off named variables so the chain can run unattended." },
+        ],
+      },
+    });
+  };
+
+  const writeNodes = () => {
+    const s = stateRef.current;
+    const chain = generateChain(s.idea, s.answers);
+    dispatch({ type: "TAB", tab: "artifacts" });
+    think({
+      variant: "Coding",
+      next: "finish-build",
+      override: {
+        active: "Writing prompts",
+        done: `Wrote ${chain.length} prompts`,
+        rows: chain.slice(0, 3).map((n) => ({ primary: "Write", secondary: `${n.title.toLowerCase().replace(/[^a-z]+/g, "-")}.md`, mono: true })),
+      },
+    });
+    chain.forEach((node, i) => {
+      later(() => {
+        dispatch({ type: "PUSH_NODE", node });
+        log(`Writing node ${i + 1}`, node.title);
+      }, 900 * (i + 1));
+    });
+    later(() => finish(chain.length), 900 * (chain.length + 1));
+  };
+
+  const finish = (count: number) => {
+    const s = stateRef.current;
+    dispatch({ type: "PHASE", phase: "done" });
+    log("Chain ready", `${count} prompts`);
+    later(() => dispatch({ type: "LOG_DONE", id: stateRef.current.activity.at(-1)?.id ?? "" }), 400);
+    dispatch({
+      type: "ADD_MESSAGE",
+      message: {
+        id: mkId("m"),
+        kind: "assistant",
+        text: `Your ${count}-step chain is ready. Each prompt is a standalone agent spec with its own role, context, rules, boundaries and negative prompt, and hands named variables to the next step. Built for ${s.answers["Which AI builder will run these prompts?"]?.[0] ?? "Lovable"}.`,
+        voice: { seed: Math.floor(Math.random() * 9999) + 1, duration: 12 + count },
+        actions: true,
+      },
+    });
+  };
+
+  const onThinkingDone = (spec: ThinkingSpec) => {
+    if (spec.next === "ask") {
+      dispatch({ type: "PHASE", phase: "asking" });
+      log("Asking clarifying questions", "4 questions");
+      dispatch({ type: "ADD_MESSAGE", message: { id: mkId("q"), kind: "approval" } });
+    } else if (spec.next === "write") {
+      writeNodes();
+    } else if (spec.next === "mutate") {
+      const action = pendingMutation.current;
+      pendingMutation.current = null;
+      const s = stateRef.current;
+      const nodes = action === "Make it stricter" ? makeStricter(s.nodes) : action === "Add a QA step" ? addQAStep(s.nodes, s.idea) : shorten(s.nodes);
+      dispatch({ type: "SET_NODES", nodes });
+      dispatch({ type: "TAB", tab: "artifacts" });
+      log(`Applied: ${action}`, `${nodes.length} prompts`);
+      dispatch({ type: "PHASE", phase: "done" });
+      dispatch({
+        type: "ADD_MESSAGE",
+        message: {
+          id: mkId("m"),
+          kind: "assistant",
+          text:
+            action === "Make it stricter"
+              ? "Tightened every prompt: lower temperature, an explicit scope rule and a no-skipping rule in each negative prompt."
+              : action === "Add a QA step"
+                ? "Added a Regression QA Gate at the end that blocks release unless every success criterion passes."
+                : "Trimmed each prompt to its 3 most important instructions, boundaries and negatives.",
+          actions: true,
+        },
+      });
+    }
+  };
+
+  const chat: ChatHandlers = {
+    onSubmit: ({ message, image }) => {
+      if (image) dispatch({ type: "ADD_UPLOAD", upload: { id: mkId("u"), ...image } });
+      if (!message && !image) return;
+      dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "user", text: message || `Attached ${image?.name}` } });
+      const phase = stateRef.current.phase;
+      if (phase === "done" && message) {
+        // A new message after a finished chain starts a fresh idea.
+        dispatch({ type: "SET_ANSWERS", answers: {} });
+      }
+      startIdea(message || image?.name || "Untitled idea");
+    },
+    onVoice: (duration) => {
+      const seed = Math.floor(Math.random() * 9999) + 1;
+      dispatch({ type: "ADD_VOICE", voice: { id: mkId("v"), seed, duration, transcript: FAKE_TRANSCRIPT } });
+      dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "user-voice", seed, duration } });
+      later(() => {
+        dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "assistant", text: `Transcribed: “${FAKE_TRANSCRIPT}”` } });
+        startIdea(FAKE_TRANSCRIPT);
+      }, 1100);
+    },
+    onApproval: (result) => {
+      const answers: ChainAnswers = {};
+      result.forEach((r) => (answers[r.q] = r.answers));
+      dispatch({ type: "SET_ANSWERS", answers });
+      log("Answers received", `${result.filter((r) => r.answers.length).length}/4`);
+      later(() => {
+        const approval = stateRef.current.messages.find((m) => m.kind === "approval");
+        if (approval) dispatch({ type: "REMOVE_MESSAGE", id: approval.id });
+        build();
+      }, 1000);
+    },
+    onApprovalDismiss: (id) => {
+      dispatch({ type: "REMOVE_MESSAGE", id });
+      log("Questions skipped", "defaults");
+      build();
+    },
+    onThinkingDone,
+    onAction: (action) => {
+      dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "user", text: action } });
+      if (action === "Regenerate") {
+        build();
+        return;
+      }
+      pendingMutation.current = action;
+      dispatch({ type: "PHASE", phase: "building" });
+      log(action);
+      think({ variant: "Steps", next: "mutate", speed: 0.35, override: { done: "Updated the chain", rows: [{ primary: `Applying “${action}”` }, { primary: "Re-checking handoffs" }] } });
+    },
+    onOpenChain: () => {
+      dispatch({ type: "PANEL", open: true });
+      dispatch({ type: "TAB", tab: "artifacts" });
+    },
+  };
+
+  const panel: PanelHandlers = {
+    onTab: (tab) => dispatch({ type: "TAB", tab }),
+    onNodes: (nodes) => dispatch({ type: "SET_NODES", nodes }),
+    onPatch: (id, patch) => dispatch({ type: "UPDATE_NODE", id, patch }),
+    onIdea: (idea) => dispatch({ type: "EDIT_IDEA", idea }),
+    onAnswer: (q, a) => dispatch({ type: "EDIT_ANSWER", q, answers: a }),
+    onRegenerate: () => {
+      dispatch({ type: "CLEAR_EDITED" });
+      dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "user", text: "Regenerate the chain with my edited inputs" } });
+      build();
+    },
+  };
+
+  const [confirmReset, setConfirmReset] = useState(false);
 
   return (
-    <div className="container mx-auto px-4 py-10">
-      <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold">Prompt Studio</h1>
-        <p className="text-muted-foreground mt-2">Fill in the basics, pick a style and generate ready-to-paste prompts.</p>
-      </div>
-
-      <div className="grid lg:grid-cols-[420px_1fr] gap-8">
-        <div className="space-y-4 rounded-2xl border border-border bg-card p-5 h-fit">
-          <Tabs value={mode} onValueChange={(v) => setMode(v as PromptMode)}>
-            <TabsList className="grid grid-cols-2 h-auto gap-1">
-              {modes.map((m) => (
-                <TabsTrigger key={m.id} value={m.id} className="text-xs gap-1.5">
-                  <m.icon className="w-3.5 h-3.5" /> {m.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-          <div className="space-y-1.5"><Label>Role</Label><Input placeholder="e.g. a senior product marketer" value={input.role} onChange={set("role")} /></div>
-          <div className="space-y-1.5"><Label>Context</Label><Textarea rows={3} placeholder="Background, product, situation…" value={input.context} onChange={set("context")} /></div>
-          <div className="space-y-1.5"><Label>Task</Label><Textarea rows={3} placeholder="What should the AI do?" value={input.task} onChange={set("task")} /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5"><Label>Audience</Label><Input placeholder="optional" value={input.audience} onChange={set("audience")} /></div>
-            <div className="space-y-1.5"><Label>Tone</Label><Input placeholder="optional" value={input.tone} onChange={set("tone")} /></div>
-          </div>
-          <div className="space-y-1.5"><Label>Output format</Label><Input placeholder="e.g. table, bullet list, JSON" value={input.format} onChange={set("format")} /></div>
-          <div className="space-y-1.5"><Label>Constraints</Label><Input placeholder="e.g. under 200 words" value={input.constraints} onChange={set("constraints")} /></div>
-          {mode === "variations" && (
-            <div className="space-y-1.5">
-              <Label>Number of variations: {count}</Label>
-              <input type="range" min={2} max={6} value={count} onChange={(e) => setCount(+e.target.value)} className="w-full accent-[hsl(var(--primary))]" />
-            </div>
+    <div className="flex h-[100dvh] flex-col bg-background">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
+        <Link to="/" className="flex items-center gap-2">
+          <Cloud className="h-6 w-6 text-foreground" />
+          <span className="text-base font-semibold text-foreground">Promptly</span>
+          <span className="ml-1 hidden rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline">Studio</span>
+        </Link>
+        <div className="flex items-center gap-1">
+          {state.messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!confirmReset) {
+                  setConfirmReset(true);
+                  later(() => setConfirmReset(false), 2500);
+                  return;
+                }
+                timers.current.forEach(clearTimeout);
+                timers.current = [];
+                setConfirmReset(false);
+                dispatch({ type: "RESET" });
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.97]"
+            >
+              <RotateCcw className="size-3.5" /> {confirmReset ? "Click again to clear" : "New chat"}
+            </button>
           )}
-          <Button className="w-full" size="lg" onClick={() => setResults(generate(mode, input, count))} disabled={!input.task.trim()}>
-            <Wand2 className="w-4 h-4 mr-2" /> Generate prompts
-          </Button>
-        </div>
-
-        <div className="space-y-6">
-          {suggestions.length > 0 && (
-            <div className="rounded-2xl border border-border bg-accent/50 p-4">
-              <p className="text-sm font-medium mb-2">Suggested AI tools for this task</p>
-              <div className="flex flex-wrap gap-2">
-                {suggestions.map((s) => (
-                  <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm rounded-full bg-background border border-border px-3 py-1 hover:border-primary">
-                    {s.name} <ExternalLink className="w-3 h-3" />
-                  </a>
-                ))}
-                <Link to="/stacks" className="text-sm text-primary px-2 py-1">Browse all →</Link>
-              </div>
-            </div>
-          )}
-          {results.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
-              Your generated prompts will appear here. Need inspiration? <Link to="/ideas" className="text-primary">Try a prompt idea</Link>.
-            </div>
-          ) : (
-            results.map((r, i) => (
-              <PromptCard key={r.title} title={r.title} body={r.body} step={mode === "chain" || mode === "linked" ? i + 1 : undefined} />
-            ))
+          {state.panelStarted && (
+            <button
+              type="button"
+              aria-label={state.panelOpen ? "Collapse workspace" : "Expand workspace"}
+              onClick={() => dispatch({ type: "PANEL", open: !state.panelOpen })}
+              className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.97]"
+            >
+              {state.panelOpen ? <PanelRightClose className="size-4" /> : <PanelRightOpen className="size-4" />}
+            </button>
           )}
         </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        <motion.div layout transition={{ type: "spring", stiffness: 420, damping: 38 }} className="min-w-0 flex-1">
+          <ChatPane state={state} h={chat} />
+        </motion.div>
+
+        {/* Desktop workspace */}
+        {!isMobile && (
+          <AnimatePresence initial={false}>
+            {state.panelStarted && state.panelOpen && (
+              <motion.aside
+                key="panel"
+                initial={reduce ? { opacity: 0, width: 0 } : { opacity: 0, x: 40, filter: "blur(8px)", width: 0 }}
+                animate={{ opacity: 1, x: 0, filter: "blur(0px)", width: 496 }}
+                exit={reduce ? { opacity: 0, width: 0 } : { opacity: 0, x: 40, filter: "blur(8px)", width: 0 }}
+                transition={{ type: "spring", stiffness: 380, damping: 40, opacity: { duration: 0.3, ease: EASE_OUT } }}
+                className="shrink-0 overflow-hidden bg-canvas"
+              >
+                <div className="h-full w-[496px] p-2 pl-0">
+                  <WorkspacePanel state={state} h={panel} />
+                </div>
+              </motion.aside>
+            )}
+          </AnimatePresence>
+        )}
       </div>
+
+      {/* Mobile bottom sheet */}
+      {isMobile && (
+        <AnimatePresence>
+          {state.panelStarted && state.panelOpen && (
+            <>
+              <motion.div
+                key="scrim"
+                className="fixed inset-0 z-40 bg-foreground/20"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => dispatch({ type: "PANEL", open: false })}
+              />
+              <motion.div
+                key="sheet"
+                className="fixed inset-x-0 bottom-0 z-50 h-[82dvh] rounded-t-[18px] bg-canvas p-2 pt-0"
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", stiffness: 420, damping: 40 }}
+                drag="y"
+                dragConstraints={{ top: 0, bottom: 0 }}
+                dragElastic={{ top: 0, bottom: 0.6 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > 120 || info.velocity.y > 600) dispatch({ type: "PANEL", open: false });
+                }}
+              >
+                <div className="flex justify-center py-2">
+                  <span className="h-1 w-10 rounded-full bg-line-strong" />
+                </div>
+                <div className="h-[calc(100%-20px)]" onPointerDownCapture={(e) => e.stopPropagation()}>
+                  <WorkspacePanel state={state} h={panel} />
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      )}
     </div>
   );
 }
