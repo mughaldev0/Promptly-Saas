@@ -42,7 +42,7 @@ export default function ForgotPassword() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 mb-10">
             <Cloud className="w-8 h-8 text-foreground" />
-            <span className="text-xl font-semibold text-foreground">Cloudly</span>
+            <span className="text-xl font-semibold text-foreground">Promptly</span>
           </Link>
 
           {!emailSent ? (

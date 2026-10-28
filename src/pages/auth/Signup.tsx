@@ -60,7 +60,7 @@ export default function Signup() {
       setLoading(false);
     } else {
       toast.success("Account created successfully!");
-      navigate("/app");
+      navigate("/studio");
     }
   };
 
@@ -145,7 +145,7 @@ export default function Signup() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 mb-10">
             <Cloud className="w-8 h-8 text-foreground" />
-            <span className="text-xl font-semibold text-foreground">Cloudly</span>
+            <span className="text-xl font-semibold text-foreground">Promptly</span>
           </Link>
 
           <h1 className="text-2xl font-bold text-foreground mb-2">Create your account</h1>

@@ -69,7 +69,7 @@ export default function ResetPassword() {
             <div className="w-10 h-10 rounded-xl gradient-hero flex items-center justify-center">
               <Cloud className="w-5 h-5 text-primary-foreground" />
             </div>
-            <span className="text-2xl font-semibold text-foreground">Cloudly</span>
+            <span className="text-2xl font-semibold text-foreground">Promptly</span>
           </Link>
 
           {!success ? (
