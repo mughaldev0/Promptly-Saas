@@ -4,3 +4,4 @@
 - Keep the original Cloudly visual design (colours, hero, layout); only change text/content unless asked. Why: the user explicitly rejected redesigns.
 - /studio is a standalone full-height app (outside PublicLayout): chat flow driven by `src/lib/studio-reducer.ts`, mock chain content in `src/lib/chain.ts`, UI in `src/components/studio/`. Why: the spec requires a mock-only, single-reducer state machine.
 - Studio colour tokens that collide with site tokens are prefixed `st-` (`--st-surface`, `--st-accent`, `shadow-st-card`). Why: the site's HSL `--surface`/`--accent` must stay untouched.
+- Hero social proof uses a reusable UI component, the existing blur-reveal helper, and isolated proof colour tokens. Why: the added pill must not alter the original site theme.
