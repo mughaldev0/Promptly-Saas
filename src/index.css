@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -23,7 +23,7 @@
     --popover-foreground: 220 20% 14%;
 
     /* Primary - Black */
-    --primary: 220 20% 14%;
+    --primary: 165 80% 32%;
     --primary-foreground: 0 0% 100%;
 
     /* Secondary - Warm Light Gray */
@@ -35,15 +35,15 @@
     --muted-foreground: 220 10% 46%;
 
     /* Accent - Light Gray Tint */
-    --accent: 220 10% 96%;
-    --accent-foreground: 220 20% 14%;
+    --accent: 165 60% 94%;
+    --accent-foreground: 165 80% 22%;
 
     --destructive: 0 65% 55%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 40 10% 90%;
     --input: 40 10% 90%;
-    --ring: 220 20% 14%;
+    --ring: 165 80% 32%;
 
     --radius: 0.75rem;
 
@@ -90,7 +90,7 @@
     --popover: 220 18% 11%;
     --popover-foreground: 40 15% 95%;
 
-    --primary: 220 15% 20%;
+    --primary: 165 70% 45%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 15% 16%;
@@ -107,7 +107,7 @@
 
     --border: 220 15% 18%;
     --input: 220 15% 18%;
-    --ring: 220 15% 30%;
+    --ring: 165 70% 45%;
 
     --sidebar-background: 220 18% 10%;
     --sidebar-foreground: 40 10% 85%;
@@ -137,7 +137,7 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
   }
 }
 
@@ -300,4 +300,8 @@
   .gradient-surface {
     background: var(--gradient-surface);
   }
+}
+
+@layer base {
+  h1, h2, h3, h4 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -0.02em; }
 }
