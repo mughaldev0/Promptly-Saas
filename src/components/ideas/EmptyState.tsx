@@ -1,0 +1,4 @@
+import { Search } from "lucide-react";
+import { BlurReveal } from "@/components/ui/blur-reveal";
+import { Button } from "@/components/ui/button";
+export function EmptyState({ clear }: { clear: () => void }) { return <BlurReveal className="flex min-h-96 flex-col items-center justify-center text-center"><div className="relative mb-6 h-20 w-20"><span className="absolute inset-2 rotate-12 rounded-control border border-line bg-inset" /><span className="absolute inset-2 -rotate-6 rounded-control border border-line bg-st-surface" /><Search className="absolute bottom-0 right-0 size-8 text-ink-3" /></div><h2 className="text-xl font-semibold text-ink">No ideas match that yet</h2><p className="mt-2 text-sm text-ink-3">Try a different keyword or clear a filter.</p><Button variant="outline" onClick={clear} className="mt-5 border-line text-ink">Clear filters</Button></BlurReveal>; }

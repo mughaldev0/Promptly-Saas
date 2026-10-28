@@ -3,6 +3,7 @@ import { Search, ExternalLink, Lightbulb } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { aiStacks, searchStacks, suggestStacks } from "@/lib/prompts";
+import { PageShell, PageHeading } from "@/components/layout/page-shell";
 
 export default function Stacks() {
   const [q, setQ] = useState("");
@@ -13,9 +14,8 @@ export default function Stacks() {
   const suggested = useMemo(() => suggestStacks(need, 4), [need]);
 
   return (
-    <div className="container mx-auto px-4 py-10">
-      <h1 className="text-3xl md:text-4xl font-bold">AI stacks</h1>
-      <p className="text-muted-foreground mt-2 mb-8">Search the best AI tools, or describe what you need and get suggestions.</p>
+    <PageShell>
+      <div className="mb-8"><PageHeading title="AI stacks" subtitle="Search the best AI tools, or describe what you need and get suggestions." eyebrow="AI tools" /></div>
 
       <div className="rounded-2xl border border-border bg-accent/50 p-5 mb-10">
         <div className="flex items-center gap-2 mb-3 font-medium"><Lightbulb className="w-4 h-4 text-primary" /> Which AI should I use?</div>
@@ -63,6 +63,6 @@ export default function Stacks() {
         ))}
         {list.length === 0 && <p className="text-muted-foreground">No tools found.</p>}
       </div>
-    </div>
+    </PageShell>
   );
 }

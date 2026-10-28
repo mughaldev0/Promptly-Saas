@@ -1,0 +1,6 @@
+import { motion, useReducedMotion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+export function BlobSelect({ options, value, onChange, group, fallback }: { options: string[]; value: string; onChange: (value: string) => void; group: string; fallback: string }) {
+  const reduce = useReducedMotion();
+  return <div className="flex flex-wrap gap-1.5">{options.map(option => <Button key={option} variant="ghost" aria-pressed={option === value} onClick={() => onChange(option === value ? fallback : option)} className={`relative h-9 min-h-10 rounded-full border px-3 text-xs ${option === value ? "border-ink text-st-surface" : "border-line text-ink-2"}`}><span className="sr-only">{group}: </span>{option === value && <motion.span layoutId={`ideas-blob-${group}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34, duration: reduce ? 0 : undefined }} animate={reduce ? {} : { scaleX: [1, 1.08, 1] }} />}<span className="relative">{option}</span></Button>)}</div>;
+}

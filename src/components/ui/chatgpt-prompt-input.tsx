@@ -9,12 +9,13 @@ export interface PromptBoxProps extends Omit<React.FormHTMLAttributes<HTMLFormEl
   onMicClick?: () => void;
   placeholder?: string;
   disabled?: boolean;
+  initialValue?: string;
 }
 
 /** Rounded chat composer: attach (+), auto-growing textarea, mic and send. */
 export const PromptBox = React.forwardRef<HTMLTextAreaElement, PromptBoxProps>(
-  ({ className, onSubmit, onMicClick, placeholder = "Message…", disabled, ...props }, ref) => {
-    const [value, setValue] = React.useState("");
+  ({ className, onSubmit, onMicClick, placeholder = "Message…", disabled, initialValue = "", ...props }, ref) => {
+    const [value, setValue] = React.useState(initialValue);
     const [image, setImage] = React.useState<{ name: string; url: string } | null>(null);
     const innerRef = React.useRef<HTMLTextAreaElement>(null);
     const fileRef = React.useRef<HTMLInputElement>(null);
