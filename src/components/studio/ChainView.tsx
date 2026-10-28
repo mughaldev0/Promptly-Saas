@@ -62,7 +62,7 @@ export function ChainView({
           id="view"
           size="sm"
           value={view}
-          onChange={setView}
+          onChange={(v) => setView(v as View)}
           items={[
             { value: "cards", label: "Cards" },
             { value: "markdown", label: "Markdown" },
