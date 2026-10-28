@@ -26,7 +26,7 @@ export type ChatHandlers = {
   onOpenChain: () => void;
 };
 
-export function ChatPane({ state, h }: { state: StudioState; h: ChatHandlers }) {
+export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h: ChatHandlers; initialIdea?: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -113,6 +113,7 @@ export function ChatPane({ state, h }: { state: StudioState; h: ChatHandlers }) 
               ) : (
                 <motion.div key="box" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.18 }}>
                   <PromptBox
+                    initialValue={empty ? initialIdea : ""}
                     placeholder={busy ? "The agent is working…" : empty ? "Describe your product idea…" : "Ask for a change or a new idea…"}
                     disabled={busy}
                     onSubmit={(_e, data) => h.onSubmit(data)}

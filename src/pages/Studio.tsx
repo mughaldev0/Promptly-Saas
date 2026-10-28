@@ -12,6 +12,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 const FAKE_TRANSCRIPT = "A habit tracker for remote teams with weekly AI check-ins";
 
 export default function Studio() {
+  const [initialIdea] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return [params.get("role") ? `Role: ${params.get("role")}` : "", params.get("context") ? `Context: ${params.get("context")}` : "", params.get("task") ? `Task: ${params.get("task")}` : ""].filter(Boolean).join("\n\n");
+  });
   const [state, dispatch] = useReducer(studioReducer, initialState);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -255,7 +259,7 @@ export default function Studio() {
 
       <div className="flex min-h-0 flex-1">
         <motion.div layout transition={{ type: "spring", stiffness: 420, damping: 38 }} className="min-w-0 flex-1">
-          <ChatPane state={state} h={chat} />
+          <ChatPane state={state} h={chat} initialIdea={initialIdea} />
         </motion.div>
 
         {/* Desktop workspace */}
