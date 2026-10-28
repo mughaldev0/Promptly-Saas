@@ -31,7 +31,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   
-  const from = (location.state as any)?.from?.pathname || "/app";
+  const from = (location.state as any)?.from?.pathname || "/studio";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
