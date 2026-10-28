@@ -5,3 +5,4 @@
 - /studio is a standalone full-height app (outside PublicLayout): chat flow driven by `src/lib/studio-reducer.ts`, mock chain content in `src/lib/chain.ts`, UI in `src/components/studio/`. Why: the spec requires a mock-only, single-reducer state machine.
 - Studio colour tokens that collide with site tokens are prefixed `st-` (`--st-surface`, `--st-accent`, `shadow-st-card`). Why: the site's HSL `--surface`/`--accent` must stay untouched.
 - Hero social proof uses a reusable UI component, the existing blur-reveal helper, and isolated proof colour tokens. Why: the added pill must not alter the original site theme.
+- The landing Studio preview is DOM-only and isolated from real Studio state, with one demo reducer and a pausable scripted clock; copy lives in demo-script. Why: the self-playing preview must remain frontend-only and not affect the usable Studio.
