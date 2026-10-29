@@ -190,19 +190,6 @@ function MessageView({ m, h, state, speech, latest }: { m: Message; h: ChatHandl
     case "assistant":
       return (
         <div className="assistant-message flex flex-col gap-3">
-          {m.browsing && !m.browsing.error && (
-            <ThinkingState
-              variant="Search"
-              speed={0.01}
-              defaultExpanded={false}
-              override={{
-                done: `Browsed the web · ${m.browsing.sources.length} source${m.browsing.sources.length === 1 ? "" : "s"}`,
-                query: m.browsing.query,
-                rows: m.browsing.sources.slice(0, 4).map((s) => ({ primary: s.title, secondary: domainOf(s.url), href: s.url })),
-                more: Math.max(0, m.browsing.sources.length - 4),
-              }}
-            />
-          )}
           {m.browsing?.error && (
             <BlurReveal className="flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-muted-foreground">
               Browsing is unavailable right now
@@ -217,6 +204,19 @@ function MessageView({ m, h, state, speech, latest }: { m: Message; h: ChatHandl
           )}
           {m.text && <div><BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
           <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
+          {m.browsing && !m.browsing.error && (
+            <ThinkingState
+              variant="Search"
+              speed={0.01}
+              defaultExpanded={false}
+              override={{
+                done: `Browsed the web · ${m.browsing.sources.length} source${m.browsing.sources.length === 1 ? "" : "s"}`,
+                query: m.browsing.query,
+                rows: m.browsing.sources.slice(0, 4).map((s) => ({ primary: s.title, secondary: domainOf(s.url), href: s.url })),
+                more: Math.max(0, m.browsing.sources.length - 4),
+              }}
+            />
+          )}
           {m.voice && <VoiceBubble seed={m.voice.seed} duration={m.voice.duration} variant="light" />}
           {m.actions && (
             <BlurReveal delay={0.15} className="flex flex-wrap gap-2">
