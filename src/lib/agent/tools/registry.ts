@@ -3,6 +3,7 @@ import { browsingTools } from "./index";
 import { askUserQuestionsTool } from "./ask-user";
 import { fileTools } from "./file-tools";
 import { checkDesignTool } from "./design-tools";
+import { tokenTools } from "./token-tools";
 
 /** Canonical tool names — tests compare these against the system instruction. */
 export const TOOL_NAMES = [
@@ -16,6 +17,9 @@ export const TOOL_NAMES = [
   "create_directory",
   "update_plan",
   "check_design",
+  "list_token_sets",
+  "compare_token_sets",
+  "pick_token_set",
   "ask_user_questions",
   "finish",
   "web_search",
@@ -31,6 +35,8 @@ export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   "read_file",
   "search_files",
   "check_design",
+  "list_token_sets",
+  "compare_token_sets",
   "web_search",
   "read_page",
   "extract_facts",
@@ -41,7 +47,7 @@ export const ASK_TOOLS: ReadonlySet<string> = new Set(["delete_file"]);
 
 /** Returns the enabled tool set. Browsing tools are gated by the toggle. */
 export function getTools({ browsing = false }: { browsing?: boolean } = {}): StructuredToolInterface[] {
-  const tools: StructuredToolInterface[] = [...fileTools, checkDesignTool, askUserQuestionsTool];
+  const tools: StructuredToolInterface[] = [...fileTools, checkDesignTool, ...tokenTools, askUserQuestionsTool];
   return browsing ? [...tools, ...browsingTools] : tools;
 }
 

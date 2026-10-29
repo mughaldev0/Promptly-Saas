@@ -130,6 +130,7 @@ Every state listed is required. Focus-visible is always `outline-none ring-2 rin
 | `line-strong` | `#e0e2e5` | `#3a3c40` | `--line-strong` | Control borders. |
 | `field` | `#f2f2f3` | `#2b2c2f` | `--field` | Input fill. |
 | `accent` | `#0285ff` | `#3d9aff` | `--st-accent` | The single accent. Primary action fill. |
+| `on-accent` | `#ffffff` | `#ffffff` | `--st-on-accent` | Text and icons on the accent fill. |
 | `accent-ink` | `#0170dd` | `#7ec0ff` | `--accent-ink` | Accent used as text or icon on surfaces. |
 | `green` | `#189a4d` | `#3dbb72` | `--green` | Positive state. |
 | `orange` | `#ef720c` | `#f68f3c` | `--orange` | Caution state. |

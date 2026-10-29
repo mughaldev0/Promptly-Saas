@@ -16,6 +16,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        ...tokenExtend.fontFamily,
       },
       fontSize: tokenExtend.fontSize,
       lineHeight: tokenExtend.lineHeight,

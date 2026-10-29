@@ -4,6 +4,10 @@
     {
       "value": "max-w-[380px]",
       "reason": "Tool call card width in the chat column."
+    },
+    {
+      "value": "transition-[grid-template-rows]",
+      "reason": "Accordion and collapsible height via grid-template-rows, the allowed layout animation."
     }
   ],
   "gradients": [

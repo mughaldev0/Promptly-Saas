@@ -13,6 +13,7 @@
   --line-strong: #e0e2e5;
   --field: #f2f2f3;
   --st-accent: #0285ff;
+  --st-on-accent: #ffffff;
   --accent-ink: #0170dd;
   --green: #189a4d;
   --orange: #ef720c;
@@ -103,6 +104,7 @@
   --line-strong: #3a3c40;
   --field: #2b2c2f;
   --st-accent: #3d9aff;
+  --st-on-accent: #ffffff;
   --accent-ink: #7ec0ff;
   --green: #3dbb72;
   --orange: #f68f3c;

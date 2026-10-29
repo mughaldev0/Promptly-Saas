@@ -95,6 +95,13 @@ export const tokenDoc = {
       },
       "description": "The single accent. Primary action fill."
     },
+    "on-accent": {
+      "value": {
+        "light": "#ffffff",
+        "dark": "#ffffff"
+      },
+      "description": "Text and icons on the accent fill."
+    },
     "accent-ink": {
       "value": {
         "light": "#0170dd",
@@ -453,6 +460,7 @@ export const color = {
   "line-strong": "var(--line-strong)",
   "field": "var(--field)",
   "accent": "var(--st-accent)",
+  "on-accent": "var(--st-on-accent)",
   "accent-ink": "var(--accent-ink)",
   "green": "var(--green)",
   "orange": "var(--orange)",
@@ -552,7 +560,7 @@ export const breakpoint = {
   "xl": 1280
 } as const;
 
-export type ColorToken = "page" | "canvas" | "surface" | "inset" | "hover" | "hover-2" | "ink" | "ink-2" | "ink-3" | "line" | "line-strong" | "field" | "accent" | "accent-ink" | "green" | "orange" | "red" | "overlay" | "focus-ring" | "success" | "warning" | "danger";
+export type ColorToken = "page" | "canvas" | "surface" | "inset" | "hover" | "hover-2" | "ink" | "ink-2" | "ink-3" | "line" | "line-strong" | "field" | "accent" | "on-accent" | "accent-ink" | "green" | "orange" | "red" | "overlay" | "focus-ring" | "success" | "warning" | "danger";
 export type RadiusToken = "chip" | "control" | "card" | "window" | "pill";
 export type ShadowToken = "hairline" | "btn" | "card" | "popover";
 export type SpaceToken = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "8" | "10" | "12" | "16" | "20" | "24";

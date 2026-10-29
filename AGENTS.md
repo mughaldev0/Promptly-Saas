@@ -14,3 +14,15 @@
 - Browsing agent lives in src/lib/agent (LangChain tools + provider interfaces + LocalMockTransport); the PromptBox "+" menu and Browsing chip are in chatgpt-prompt-input.tsx/browsing-chip.tsx, wired via use-browsing and Studio.tsx. Why: mock-only browsing must be swappable for a server-side /api/agent transport without touching UI.
 - Context & history engine lives in src/lib/context (pure TS core: history tree, budget, trim strategies, serializers, middleware pipeline, mock model) with React bindings in src/hooks; Studio mirrors its chat into the "studio" conversation via use-studio-history and the dev-only inspector (Ctrl+Shift+K) sits in WorkspacePanel. Why: one swappable memory layer that stays frontend-only/mock until a server AgentTransport exists.
 - Reply audio is on-demand only: src/lib/tts (types, browser speak, demo-export WAV, server stub, registry switch, single-playback engine), per-message UI state in use-message-audio, bubble in ReplyAudioBubble. Why: no auto voice replies; real export must later come from a server function without frontend keys.
+- Design tokens: `design/tokens.json` is the single source; `scripts/build-tokens.mjs` generates CSS, TS, the Tailwind extension and DESIGN.md via `src/lib/design/token-core.js`; `src/lib/design/check-core.js` is the one linter shared by the CLI, ESLint, Vitest and the agent `check_design` tool, with pre-existing violations locked in `design/baseline.json`. Why: one definition of values and rules that every author (human, Lovable, in-app agent) is checked against.
+- Token Library lives in `src/lib/design/library` (pure model, validation, diff, IndexedDB/memory store, DOM-free importers/exporters, single `applyTokenSet` pipeline) with UI in `src/components/tokens` shared by the Studio Tokens tab and /tokens. Why: sets must be editable, importable and agent-selectable without a backend.
+
+## Design rules (strict, mirrors .lovable/rules.md)
+
+1. Read `design/DESIGN.md` before any UI change.
+2. Only use tokens from `design/tokens.json` for color, type, spacing, radius, shadow and motion. No raw colors, arbitrary values, extra fonts, emoji icons or gradients.
+3. Never edit `*.generated.*`, `src/lib/design/tokens.ts` or `design/DESIGN.md`. Change `design/tokens.json` (or `design/DESIGN.sections.md`) and run `npm run tokens:build`.
+4. If a value is missing, add a token to `design/tokens.json` first and say so.
+5. Run `npm run tokens:check` (and `npm test`) and fix every new violation before finishing. Existing code is locked in `design/baseline.json`; never add to it by hand.
+6. Reuse existing components: `blur-reveal`, `thinking`, `approval-card`, `voice-bubble`, `PromptBox`, `components/tokens/parts`. Do not create look-alikes.
+7. Match existing patterns. No layout or visual changes outside the task.
