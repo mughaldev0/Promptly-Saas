@@ -81,7 +81,7 @@ export default function ApprovalCard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-control bg-st-surface px-3 py-2 text-[12.5px] font-medium text-ink shadow-st-btn transition-colors duration-150 hover:bg-hover"
+        className="rounded-control bg-st-surface px-3 py-2 text-ui-sm font-medium text-ink shadow-st-btn transition-colors duration-150 hover:bg-hover"
       >
         Open approval
       </button>
@@ -113,7 +113,7 @@ export default function ApprovalCard({
               </svg>
             </span>
             <span
-              className="text-[13px] font-medium text-ink"
+              className="text-ui font-medium text-ink"
               style={{
                 animation:
                   "fade-up 350ms cubic-bezier(0.23,1,0.32,1) 100ms both",
@@ -138,7 +138,7 @@ export default function ApprovalCard({
             }}
           >
             <div className="flex items-start justify-between gap-3">
-              <span className="text-[13px] font-medium text-ink">
+              <span className="text-ui font-medium text-ink">
                 {question.q}
               </span>
               <button
@@ -201,7 +201,7 @@ export default function ApprovalCard({
                       )}
                     </span>
                     <span
-                      className={`text-[13px] transition-colors duration-200 ${on ? "text-ink" : "text-ink-2"}`}
+                      className={`text-ui transition-colors duration-200 ${on ? "text-ink" : "text-ink-2"}`}
                     >
                       {option}
                     </span>
@@ -222,7 +222,7 @@ export default function ApprovalCard({
                   }}
                   placeholder="Type something…"
                   aria-label="Custom answer"
-                  className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
+                  className="min-w-0 flex-1 bg-transparent text-ui text-ink outline-none placeholder:text-ink-3"
                 />
               </label>
             </div>
@@ -311,7 +311,7 @@ export default function ApprovalCard({
               onClick={() =>
                 last ? send() : setQi((current) => current + 1)
               }
-              className="flex size-7 items-center justify-center rounded-[8px] transition-[background-color,color,transform] duration-200 enabled:active:scale-[0.96]"
+              className="flex size-7 items-center justify-center rounded-control transition-[background-color,color,transform] duration-200 enabled:active:scale-[0.96]"
               style={{
                 background: hasAnswer ? "var(--ink)" : "var(--field)",
                 color: hasAnswer ? "var(--st-surface)" : "var(--ink-3)",

@@ -367,7 +367,7 @@ export default function Studio() {
                 setConfirmReset(false);
                 dispatch({ type: "RESET" });
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.97]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-ui text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.97]"
             >
               <RotateCcw className="size-3.5" /> {confirmReset ? "Click again to clear" : "New chat"}
             </button>

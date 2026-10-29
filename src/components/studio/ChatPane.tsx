@@ -88,7 +88,7 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
           {empty ? (
             <div className="flex min-h-[55vh] flex-col items-center justify-center gap-6 text-center">
               <BlurRevealText as="h1" text="What are we building?" className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl" />
-              <BlurReveal delay={0.25} className="max-w-md text-[14px] text-muted-foreground">
+              <BlurReveal delay={0.25} className="max-w-md text-body text-muted-foreground">
                 Describe a product idea. The agent asks a few questions, then writes a full chain of build-ready prompts.
               </BlurReveal>
               <div className="flex flex-wrap justify-center gap-2">
@@ -97,7 +97,7 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
                     <button
                       type="button"
                       onClick={() => h.onSubmit({ message: ex })}
-                      className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="rounded-full border border-border bg-card px-3.5 py-1.5 text-ui text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {ex}
                     </button>
@@ -177,7 +177,7 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
   switch (m.kind) {
     case "user":
       return (
-        <BlurReveal className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-[14px] text-primary-foreground">
+        <BlurReveal className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-body text-primary-foreground">
           {m.text}
         </BlurReveal>
       );
@@ -203,7 +203,7 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
       return (
         <div className="assistant-message flex flex-col gap-3">
           {m.browsing?.error && (
-            <BlurReveal className="flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-muted-foreground">
+            <BlurReveal className="flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-ui text-muted-foreground">
               Browsing is unavailable right now
               <button
                 type="button"
@@ -214,7 +214,7 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
               </button>
             </BlurReveal>
           )}
-          {m.text && <div><BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
+          {m.text && <div><BlurReveal className="max-w-[90%] text-body leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
           <MessageActions text={m.text} latest={latest} listening={!!audio.audio[m.id]?.listen} exporting={(audio.audio[m.id]?.export ?? "none") !== "none"} onListen={() => audio.toggleListen(m.id)} onDownload={() => audio.toggleExport(m.id, m.text)} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
           {m.browsing && !m.browsing.error && (
             <ThinkingState
@@ -263,7 +263,7 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
                   <button
                     type="button"
                     onClick={h.onOpenChain}
-                    className="rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.97]"
+                    className="rounded-full bg-primary px-3.5 py-1.5 text-ui font-medium text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.97]"
                   >
                     Open chain
                   </button>
@@ -273,7 +273,7 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
                     <button
                       type="button"
                       onClick={() => h.onAction(a)}
-                      className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.97] disabled:opacity-40"
+                      className="rounded-full border border-border bg-card px-3.5 py-1.5 text-ui text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.97] disabled:opacity-40"
                     >
                       {a}
                     </button>

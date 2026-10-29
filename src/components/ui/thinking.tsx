@@ -181,7 +181,7 @@ export default function ThinkingState({
         </svg>
         {working ? (
           <span
-            className="bg-clip-text text-[13px] font-medium whitespace-nowrap text-transparent"
+            className="bg-clip-text text-ui font-medium whitespace-nowrap text-transparent"
             style={{
               backgroundImage:
                 "linear-gradient(90deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%)",
@@ -193,7 +193,7 @@ export default function ThinkingState({
           </span>
         ) : (
           <span
-            className="text-[13px] font-medium whitespace-nowrap text-ink-2"
+            className="text-ui font-medium whitespace-nowrap text-ink-2"
             style={{ animation: "fade-in 350ms ease-out both" }}
           >
             {v.done}
@@ -258,7 +258,7 @@ export default function ThinkingState({
                     <circle cx="11" cy="11" r="7" />
                     <path d="M21 21l-4.3-4.3" />
                   </svg>
-                  <span className="text-[12.5px] text-ink-2">{v.query}</span>
+                  <span className="text-ui-sm text-ink-2">{v.query}</span>
                 </div>
               )}
               {v.rows.slice(0, visible).map((row, i) => {
@@ -287,13 +287,13 @@ export default function ThinkingState({
                         />
                       ))}
                     <span
-                      className={`min-w-0 truncate text-[12.5px] ${variant === "Reasoning" ? "whitespace-normal leading-relaxed text-ink-2" : "font-medium text-ink"} ${variant === "Search" ? "animated-underline" : ""}`}
+                      className={`min-w-0 truncate text-ui-sm ${variant === "Reasoning" ? "whitespace-normal leading-relaxed text-ink-2" : "font-medium text-ink"} ${variant === "Search" ? "animated-underline" : ""}`}
                     >
                       {row.primary}
                     </span>
                     {row.secondary && (
                       <span
-                        className={`shrink-0 text-[11.5px] text-ink-3 ${row.mono ? "font-mono" : ""}`}
+                        className={`shrink-0 text-micro text-ink-3 ${row.mono ? "font-mono" : ""}`}
                       >
                         {row.secondary}
                       </span>
@@ -307,7 +307,7 @@ export default function ThinkingState({
                   </>
                 );
                 const rowClass =
-                  "flex min-h-7 w-full items-center gap-2 rounded-[6px] px-1.5 py-0.5 text-left";
+                  "flex min-h-7 w-full items-center gap-2 rounded-chip px-1.5 py-0.5 text-left";
                 const animation = {
                   animation: `fade-up 320ms cubic-bezier(0.23,1,0.32,1) ${i * 120}ms both`,
                 };

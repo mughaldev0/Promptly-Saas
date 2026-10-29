@@ -41,7 +41,7 @@ export function InputsView({
             value={state.idea}
             onChange={(e) => onIdea(e.target.value)}
             rows={3}
-            className="w-full resize-none rounded-control bg-field px-2.5 py-2 text-[13px] text-ink outline-none transition-shadow focus:shadow-[0_0_0_2px_var(--st-accent)]"
+            className="w-full resize-none rounded-control bg-field px-2.5 py-2 text-ui text-ink outline-none transition-shadow focus:shadow-[0_0_0_2px_var(--st-accent)]"
           />
         </BlurReveal>
 
@@ -87,7 +87,7 @@ export function InputsView({
           type="button"
           disabled={busy || !state.idea.trim()}
           onClick={onRegenerate}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-control bg-ink text-[13px] font-medium text-canvas transition-all duration-150 hover:opacity-90 active:scale-[0.97] disabled:opacity-40"
+          className="flex h-9 w-full items-center justify-center gap-2 rounded-control bg-ink text-ui font-medium text-canvas transition-all duration-150 hover:opacity-90 active:scale-[0.97] disabled:opacity-40"
         >
           <RefreshCw className="size-3.5" /> Regenerate chain
         </button>
@@ -129,7 +129,7 @@ function AnswerChips({
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
-            className="inline-flex h-7 items-center gap-1 rounded-full bg-st-surface pl-2.5 pr-1 text-[12.5px] text-ink shadow-st-btn"
+            className="inline-flex h-7 items-center gap-1 rounded-full bg-st-surface pl-2.5 pr-1 text-ui-sm text-ink shadow-st-btn"
           >
             {v}
             <button
@@ -148,7 +148,7 @@ function AnswerChips({
           key={o}
           type="button"
           onClick={() => onChange(multi ? [...values, o] : [o])}
-          className="h-7 rounded-full px-2.5 text-[12.5px] text-ink-3 shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors duration-100 hover:bg-hover hover:text-ink active:scale-[0.97]"
+          className="h-7 rounded-full px-2.5 text-ui-sm text-ink-3 shadow-[inset_0_0_0_1px_var(--line-strong)] transition-colors duration-100 hover:bg-hover hover:text-ink active:scale-[0.97]"
         >
           {o}
         </button>
@@ -167,7 +167,7 @@ function AnswerChips({
             }
           }}
           placeholder="Type something…"
-          className="h-7 w-32 rounded-full bg-field px-2.5 text-[12.5px] text-ink outline-none placeholder:text-ink-3"
+          className="h-7 w-32 rounded-full bg-field px-2.5 text-ui-sm text-ink outline-none placeholder:text-ink-3"
         />
       ) : (
         <button

@@ -42,7 +42,7 @@ export function NodeCard({
 
   const textSection = (label: string, key: TextKey) => (
     <Section label={label} copy={node[key]}>
-      <p className="text-[12.5px] leading-relaxed text-ink-2">
+      <p className="text-ui-sm leading-relaxed text-ink-2">
         <EditableText value={node[key]} multiline onSave={(v) => onPatch({ [key]: v })} />
       </p>
     </Section>
@@ -52,7 +52,7 @@ export function NodeCard({
     <Section label={label} copy={node[key].join("\n")} tone={tone}>
       <ul className="flex flex-col gap-1">
         {node[key].map((item, i) => (
-          <li key={i} className="flex gap-2 text-[12.5px] leading-relaxed text-ink-2">
+          <li key={i} className="flex gap-2 text-ui-sm leading-relaxed text-ink-2">
             <span className={cn("shrink-0 font-mono text-[11px] tabular-nums", tone === "red" ? "text-red" : "text-ink-3")}>
               {numbered ? `${i + 1}.` : tone === "red" ? "×" : "–"}
             </span>
@@ -116,10 +116,10 @@ export function NodeCard({
             <GripVertical className="size-3.5" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium text-ink">
+            <p className="truncate text-ui font-medium text-ink">
               <Typewriter text={node.title} active={fresh} />
             </p>
-            <p className="truncate text-[11.5px] text-ink-3">
+            <p className="truncate text-micro text-ink-3">
               <Typewriter text={node.objective} active={fresh} />
             </p>
           </div>
@@ -149,7 +149,7 @@ export function NodeCard({
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-[11px] font-medium uppercase tracking-wide text-ink-3">Title</span>
-                  <EditableText value={node.title} onSave={(v) => onPatch({ title: v })} className="text-[13px] font-medium text-ink" />
+                  <EditableText value={node.title} onSave={(v) => onPatch({ title: v })} className="text-ui font-medium text-ink" />
                 </div>
                 {textSection("Role", "role")}
                 {textSection("Context", "context")}
@@ -188,7 +188,7 @@ function Section({
         hidden: { opacity: 0, y: 6, filter: "blur(6px)" },
         show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.3, ease: EASE_OUT } },
       }}
-      className={cn("rounded-[8px]", tone === "red" && "bg-red/[0.06] p-2 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--red)_20%,transparent)]")}
+      className={cn("rounded-control", tone === "red" && "bg-red/[0.06] p-2 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--red)_20%,transparent)]")}
     >
       <div className="mb-1 flex items-center justify-between">
         <span className={cn("text-[11px] font-medium uppercase tracking-wide", tone === "red" ? "text-red" : "text-ink-3")}>{label}</span>

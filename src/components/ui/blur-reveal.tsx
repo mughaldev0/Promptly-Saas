@@ -1,7 +1,8 @@
+import { motion } from "@/lib/design/tokens";
 import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
 import type { ReactNode } from "react";
 
-export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+export const EASE_OUT = motion.ease.outExpo;
 
 type Tag = "div" | "span" | "p" | "h1" | "h2" | "h3" | "li" | "section";
 

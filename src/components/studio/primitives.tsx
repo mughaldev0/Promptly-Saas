@@ -21,7 +21,7 @@ export function CopyButton({ text, label, className }: { text: string; label?: s
         setDone(true);
       }}
       className={cn(
-        "inline-flex h-6 items-center gap-1 rounded-[6px] px-1.5 text-[11.5px] font-medium text-ink-3 transition-colors duration-100 hover:bg-hover hover:text-ink active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--st-accent)]",
+        "inline-flex h-6 items-center gap-1 rounded-chip px-1.5 text-micro font-medium text-ink-3 transition-colors duration-100 hover:bg-hover hover:text-ink active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--st-accent)]",
         className,
       )}
     >
@@ -85,7 +85,7 @@ export function EditableText({
         }
       },
       className: cn(
-        "w-full resize-none rounded-[6px] bg-inset px-1.5 py-0.5 text-ink outline-none shadow-[inset_0_-1.5px_0_var(--st-accent)]",
+        "w-full resize-none rounded-chip bg-inset px-1.5 py-0.5 text-ink outline-none shadow-[inset_0_-1.5px_0_var(--st-accent)]",
         className,
       ),
     };
@@ -132,7 +132,7 @@ export function PillTabs<T extends string>({
             onClick={() => onChange(it.value)}
             className={cn(
               "relative rounded-full font-medium transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--st-accent)]",
-              size === "sm" ? "px-2.5 py-0.5 text-[11.5px]" : "px-3 py-1 text-[12.5px]",
+              size === "sm" ? "px-2.5 py-0.5 text-micro" : "px-3 py-1 text-ui-sm",
               active ? "text-ink" : "text-ink-2 hover:text-ink",
             )}
           >

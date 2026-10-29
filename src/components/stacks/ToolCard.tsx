@@ -130,7 +130,7 @@ export const ToolCard = forwardRef<
             Compare
           </label>
         </div>
-        <p className="mb-4 line-clamp-2 min-h-10 text-[13px] leading-5 text-ink-2">
+        <p className="mb-4 line-clamp-2 min-h-10 text-ui leading-5 text-ink-2">
           <Highlight text={tool.description} query={query} />
         </p>
         <div className="mb-4 flex flex-wrap gap-3 text-[11px] text-ink-2">

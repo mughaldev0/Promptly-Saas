@@ -19,8 +19,8 @@ export function PlanChecklist() {
   return (
     <div className="rounded-card bg-st-surface p-3 shadow-st-card" style={{ animation: "fade-up 350ms cubic-bezier(0.23,1,0.32,1) both" }}>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-[12.5px] font-medium text-ink">Plan</span>
-        <span className="text-[11.5px] tabular-nums text-ink-3">{done}/{steps.length}</span>
+        <span className="text-ui-sm font-medium text-ink">Plan</span>
+        <span className="text-micro tabular-nums text-ink-3">{done}/{steps.length}</span>
       </div>
       <div className="mb-2.5 h-1 overflow-hidden rounded-full bg-field">
         <motion.div
@@ -44,7 +44,7 @@ export function PlanChecklist() {
                 </svg>
               )}
             </span>
-            <span className={`text-[12.5px] ${step.status === "done" ? "text-ink-3 line-through" : step.status === "in_progress" ? "font-medium text-ink" : "text-ink-2"}`}>
+            <span className={`text-ui-sm ${step.status === "done" ? "text-ink-3 line-through" : step.status === "in_progress" ? "font-medium text-ink" : "text-ink-2"}`}>
               {step.title}
             </span>
           </li>

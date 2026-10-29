@@ -36,7 +36,7 @@ function TreeRow({
         type="button"
         onClick={() => (isDir ? setOpen((o) => !o) : onSelect(node.path))}
         transition={{ type: "spring", stiffness: 420, damping: 38 }}
-        className={`flex w-full items-center gap-1.5 rounded-[6px] py-1 pr-2 text-left transition-colors duration-100 hover:bg-hover ${selected === node.path ? "bg-inset" : ""}`}
+        className={`flex w-full items-center gap-1.5 rounded-chip py-1 pr-2 text-left transition-colors duration-100 hover:bg-hover ${selected === node.path ? "bg-inset" : ""}`}
         style={{ paddingLeft: 8 + depth * 14 }}
       >
         {isDir ? (
@@ -47,7 +47,7 @@ function TreeRow({
         ) : (
           <FileCode2 className="ml-[18px] size-3.5 shrink-0 text-ink-3" />
         )}
-        <span className="min-w-0 truncate text-[12.5px] text-ink-2">
+        <span className="min-w-0 truncate text-ui-sm text-ink-2">
           {oldName ? (
             <>
               <motion.span
@@ -154,22 +154,22 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
       <div className="flex items-center gap-1 border-b border-line px-2 py-1.5">
         <button type="button" aria-label="Undo" disabled={!historyState.canUndo}
           onClick={async () => { await fs().undo(); uiBridge.notifyFs({ kind: "edited", path: "" }); }}
-          className="flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
+          className="flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
           <Undo2 className="size-3.5" />
         </button>
         <button type="button" aria-label="Redo" disabled={!historyState.canRedo}
           onClick={async () => { await fs().redo(); uiBridge.notifyFs({ kind: "edited", path: "" }); }}
-          className="flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
+          className="flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
           <Redo2 className="size-3.5" />
         </button>
         <span className="mx-1 h-4 w-px bg-line" />
         <button type="button" aria-label="Copy file" disabled={!selectedPath}
           onClick={() => void navigator.clipboard.writeText(content)}
-          className="flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
+          className="flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
           <Copy className="size-3.5" />
         </button>
         <button type="button" aria-label="Download .zip" onClick={() => void downloadProjectZip()}
-          className="flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink">
+          className="flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-ink">
           <Download className="size-3.5" />
         </button>
         <button type="button" aria-label="Reset project"
@@ -182,7 +182,7 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
             fs().history.clear();
             uiBridge.notifyFs({ kind: "edited", path: "" });
           }}
-          className="ml-auto flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-red">
+          className="ml-auto flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-red">
           <RotateCcw className="size-3.5" />
         </button>
       </div>
@@ -210,7 +210,7 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
             <motion.span className="m-2 inline-block size-1.5 rounded-full bg-green" initial={{ scale: 0 }} animate={{ scale: 1 }} />
           )}
           {selectedPath ? (
-            <pre className="p-2 font-mono text-[11.5px] leading-relaxed text-ink-2">
+            <pre className="p-2 font-mono text-micro leading-relaxed text-ink-2">
               {lines.map((line, i) => (
                 <div key={i} className="flex">
                   <span className="w-8 shrink-0 select-none pr-2 text-right text-ink-3">{i + 1}</span>
@@ -219,7 +219,7 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
               ))}
             </pre>
           ) : (
-            <p className="p-4 text-[12.5px] text-ink-3">Select a file to view it.</p>
+            <p className="p-4 text-ui-sm text-ink-3">Select a file to view it.</p>
           )}
         </div>
       </div>
