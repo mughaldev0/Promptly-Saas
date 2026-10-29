@@ -163,7 +163,6 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
     }
   }
 
-  emit({ type: "tool_start", toolCallId: call.toolCallId, name: call.name, args: call.args });
   try {
     const raw = await tool.invoke(call.args, { signal: ctx.signal } as never);
     const result = typeof raw === "string" ? raw : JSON.stringify(raw);
