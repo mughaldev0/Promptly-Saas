@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Settings2 } from "lucide-react";
 import type { PromptNode } from "@/lib/chain";
@@ -7,6 +7,8 @@ import { PillTabs } from "./primitives";
 import { ChainView } from "./ChainView";
 import { AgentFeed } from "./AgentFeed";
 import { InputsView } from "./InputsView";
+import { ContextInspector } from "./ContextInspector";
+import { useStudioHistory } from "@/hooks/use-studio-history";
 import { EASE_OUT } from "@/components/ui/blur-reveal";
 
 export type PanelHandlers = {
@@ -23,6 +25,20 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
   const working = state.phase === "thinking" || state.phase === "building";
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [voiceMode, setVoiceMode] = useState<VoiceRepliesMode>(() => getVoiceRepliesMode());
+  // Dev-only context inspector (Ctrl+Shift+K).
+  const history = useStudioHistory(state);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setInspectorOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-window bg-st-surface shadow-st-card">
       <div className="relative flex items-center justify-between border-b border-line px-3 py-2.5">
