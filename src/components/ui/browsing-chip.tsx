@@ -113,8 +113,8 @@ export function BrowsingChip({
                   key="label"
                   initial={reduce ? { opacity: 0 } : { opacity: 0, x: -6, filter: "blur(6px)" }}
                   animate={reduce ? { opacity: 1 } : { opacity: 1, x: 0, filter: "blur(0px)" }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)" }}
-                  transition={{ duration: 0.18, delay: 0.08, ease: EASE, exit: { duration: 0.1 } }}
+                  exit={reduce ? { opacity: 0, transition: { duration: 0.1 } } : { opacity: 0, filter: "blur(4px)", transition: { duration: 0.1 } }}
+                  transition={{ duration: 0.18, delay: 0.08, ease: EASE }}
                   className={`browsing-label ${working ? "browsing-shimmer" : ""}`}
                 >
                   Browsing
