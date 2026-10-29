@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FileUp, Wand2, X } from "lucide-react";
 import { importText, remap, expandFiles, mappingTargets, type ImportResult, type Mapping } from "@/lib/design/library/io";
 import { validateSet } from "@/lib/design/library/validate";
 import type { TokenDoc } from "@/lib/design/library/types";
-import { motion as motionTokens } from "@/lib/design/tokens";
 import { Btn, Pill, Section, inputClass } from "./parts";
 import { PreviewKit } from "./PreviewStrip";
 
@@ -24,7 +22,6 @@ export function ImportFlow({ onSave, onMerge, onCancel, canMerge }: {
   const [error, setError] = useState("");
   const [over, setOver] = useState(false);
   const [sel, setSel] = useState(0);
-  const reduce = useReducedMotion();
   const targets = useMemo(() => mappingTargets(), []);
 
   const ingest = (items: { name: string; text: string }[]) => {
@@ -155,7 +152,6 @@ export function ImportFlow({ onSave, onMerge, onCancel, canMerge }: {
           </div>
         </>
       )}
-      <AnimatePresence>{reduce ? null : <motion.span key="spacer" initial={{ opacity: 0 }} animate={{ opacity: 0 }} transition={{ duration: motionTokens.duration.micro }} />}</AnimatePresence>
     </div>
   );
 }

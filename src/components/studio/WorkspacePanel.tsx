@@ -8,6 +8,7 @@ import { ChainView } from "./ChainView";
 import { AgentFeed } from "./AgentFeed";
 import { InputsView } from "./InputsView";
 import { ContextInspector } from "./ContextInspector";
+import { TokenLibrary } from "@/components/tokens/TokenLibrary";
 import { useStudioHistory } from "@/hooks/use-studio-history";
 import { EASE_OUT } from "@/components/ui/blur-reveal";
 
@@ -48,6 +49,7 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
             { value: "agent", label: "Agent" },
             { value: "artifacts", label: `Artifacts${state.nodes.length ? ` · ${state.nodes.length}` : ""}` },
             { value: "inputs", label: "Inputs" },
+            { value: "tokens", label: "Tokens" },
           ]}
         />
       </div>
@@ -67,6 +69,7 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
             {state.tab === "artifacts" && (
               <ChainView nodes={state.nodes} idea={state.idea} onChange={h.onNodes} onPatch={h.onPatch} />
             )}
+            {state.tab === "tokens" && <TokenLibrary />}
             {state.tab === "inputs" && (
               <InputsView state={state} onIdea={h.onIdea} onAnswer={h.onAnswer} onRegenerate={h.onRegenerate} />
             )}
