@@ -157,7 +157,7 @@ export function ReplyExportBubble({ id, entry, onCancel, onRetry, onDismiss, onC
           )}
           {ready && (ready.audio.demo || ready.audio.ext === "wav" || ready.audio.truncated) && (
             <span className="text-micro text-ink-3">
-              {[ready.audio.demo && "Demo audio", ready.audio.ext === "wav" && "Saved as WAV: this browser can't make MP4", ready.audio.truncated && "First 5,000 characters"].filter(Boolean).join(" · ")}
+              {[ready.audio.demo && "Demo audio", ready.audio.ext === "wav" && "Saved as WAV (no MP4 support here)", ready.audio.truncated && "First 5,000 characters"].filter(Boolean).join(" · ")}
             </span>
           )}
         </div>
