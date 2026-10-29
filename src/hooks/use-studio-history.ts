@@ -66,8 +66,8 @@ export function useStudioHistory(state: StudioState): ConversationHistory | null
   }, []);
 
   useEffect(() => {
-    const history = historyRef.current;
     if (!history) return;
+    historyRef.current = history;
 
     // Fresh chat: clear the mirrored history too.
     if (state.messages.length === 0 && seen.current.size > 0) {
@@ -105,7 +105,7 @@ export function useStudioHistory(state: StudioState): ConversationHistory | null
       history.remember({ key: q, value: answers.join(", "), source: "approval-card", createdAt: Date.now() });
     }
     mirroredNodes.current = state.nodes.length;
-  }, [state.messages, state.idea, state.answers, state.nodes.length]);
+  }, [history, state.messages, state.idea, state.answers, state.nodes.length]);
 
   return history;
 }
