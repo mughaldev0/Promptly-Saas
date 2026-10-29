@@ -17,7 +17,7 @@
 import { browsingConfig } from "./config";
 import type { AgentEvent, AgentEventHandler } from "./events";
 import type { SearchResult } from "./providers/types";
-import { browsingTools } from "./tools";
+import { webSearchTool, readPageTool } from "./tools";
 
 export interface RunAgentInput {
   messages: { role: "user" | "assistant"; content: string }[];
@@ -60,15 +60,13 @@ export class LocalMockTransport implements AgentTransport {
       return;
     }
 
-    // Guardrail: cap tool calls per step and total steps.
-    const tools = browsingTools.slice(0, browsingConfig.maxToolCallsPerStep);
-    const [webSearch, readPage] = tools;
+    // Guardrail: the scripted model uses at most maxToolCallsPerStep tools per step.
     const timeout = setTimeout(() => onEvent({ type: "tool_error", tool: "agent", message: "Timed out" }), browsingConfig.timeoutMs);
 
     try {
       // Step 1 — the mock model decides to search.
       onEvent({ type: "tool_start", tool: "web_search", input: { query: question } });
-      const raw = await webSearch.invoke({ query: question }, { signal } as never);
+      const raw = await webSearchTool.invoke({ query: question }, { signal } as never);
       abort(signal);
       const results = JSON.parse(raw) as SearchResult[];
       if ("error" in (results as unknown as Record<string, unknown>)) throw new Error("Search failed");
@@ -79,7 +77,7 @@ export class LocalMockTransport implements AgentTransport {
       let pageTitle = top.title;
       if (top) {
         onEvent({ type: "tool_start", tool: "read_page", input: { url: top.url } });
-        const pageRaw = await readPage.invoke({ url: top.url }, { signal } as never);
+        const pageRaw = await readPageTool.invoke({ url: top.url }, { signal } as never);
         abort(signal);
         const page = JSON.parse(pageRaw) as { title?: string; error?: string };
         if (page.error) throw new Error(page.error);
