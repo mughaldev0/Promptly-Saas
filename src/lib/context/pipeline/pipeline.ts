@@ -36,11 +36,13 @@ const PIPELINE: Middleware = composeMiddleware([
   validateMiddleware,
   redactMiddleware,
   injectGuardMiddleware,
+  // persist wraps the model stages so the user message is written once and a
+  // cancelled stream still saves the partial assistant reply.
+  persistMiddleware,
   budgetMiddleware,
   retryMiddleware,
   timeoutMiddleware,
   streamMiddleware,
-  persistMiddleware,
 ]);
 
 /* ----- idempotency + per-conversation concurrency ----- */
