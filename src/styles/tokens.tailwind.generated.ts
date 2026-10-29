@@ -42,6 +42,7 @@ export const tokenExtend = {
     "pill": "var(--st-radius-pill)"
   },
   "colors": {
+    "st-on-accent": "var(--st-on-accent)",
     "st-overlay": "var(--st-overlay)",
     "st-focus-ring": "var(--st-focus-ring)",
     "st-success": "var(--st-success)",

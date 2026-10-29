@@ -12,7 +12,7 @@ const UNPREFIXED_COLORS = new Set([
 
 export const REQUIRED_COLORS = [
   "page", "canvas", "surface", "inset", "hover", "hover-2", "ink", "ink-2", "ink-3",
-  "line", "line-strong", "field", "accent", "accent-ink", "green", "orange", "red",
+  "line", "line-strong", "field", "accent", "on-accent", "accent-ink", "green", "orange", "red",
   "overlay", "focus-ring", "success", "warning", "danger",
 ];
 
