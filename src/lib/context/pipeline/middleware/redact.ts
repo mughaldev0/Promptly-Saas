@@ -8,14 +8,15 @@ export interface RedactionPattern {
   replacement: string;
 }
 
+// Order matters: keys first so the phone pattern can't swallow key digits.
 export const DEFAULT_REDACTIONS: RedactionPattern[] = [
-  { name: "email", pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, replacement: "[redacted-email]" },
-  { name: "phone", pattern: /(?:\+?\d[\d\s().-]{7,}\d)/g, replacement: "[redacted-phone]" },
   {
     name: "api-key",
     pattern: /\b(?:sk|pk|api|key|token|secret|bearer)[-_]?[A-Za-z0-9]{16,}\b|\b[A-Za-z0-9_-]{32,}\b/gi,
     replacement: "[redacted-key]",
   },
+  { name: "email", pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, replacement: "[redacted-email]" },
+  { name: "phone", pattern: /\+?\d(?:[\s().-]?\d){7,}/g, replacement: "[redacted-phone]" },
 ];
 
 /** Applies redaction patterns to a text. Returns the redacted text and whether anything changed. */

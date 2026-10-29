@@ -115,7 +115,8 @@ describe("pipeline", () => {
     });
     await collect(req.events);
     const result = await req.result;
-    expect(result.error).toContain("100");
+    expect(result.error).toBe("That message could not be sent."); // user-safe message
+    expect(history.getPath().filter((m) => m.role === "user")).toHaveLength(0); // rejected before persist
   });
 
   it("auto-shrinks once on overflow, then fails cleanly with ContextOverflowError", async () => {
