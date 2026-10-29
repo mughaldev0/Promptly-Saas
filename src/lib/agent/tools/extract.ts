@@ -13,7 +13,7 @@ import { getProvider } from "../providers/registry";
 export const extractFactsTool = tool(
   async ({ url, question }, { signal }) => {
     const check = validateUrl(url);
-    if (!check.ok) return JSON.stringify({ error: check.reason });
+    if (check.ok === false) return JSON.stringify({ error: check.reason });
     const page = await getProvider().read(check.url, { signal });
     const text = sanitizePageText(page.text);
     const terms = question.toLowerCase().split(/\W+/).filter((t) => t.length > 2);

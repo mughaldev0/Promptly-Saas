@@ -80,7 +80,7 @@ describe("tools", () => {
     }
   });
   it("read_page rejects blocked URLs instead of fetching", async () => {
-    const out = JSON.parse(await browsingTools[1].invoke({ url: "https://localhost/secret" }));
+    const out = JSON.parse(await (browsingTools[1] as { invoke: (i: unknown) => Promise<string> }).invoke({ url: "https://localhost/secret" }));
     expect(out.error).toBeTruthy();
   });
 });

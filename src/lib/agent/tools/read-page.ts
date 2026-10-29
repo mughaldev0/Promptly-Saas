@@ -14,7 +14,7 @@ import { getProvider } from "../providers/registry";
 export const readPageTool = tool(
   async ({ url }, { signal }) => {
     const check = validateUrl(url);
-    if (!check.ok) return JSON.stringify({ error: check.reason });
+    if (check.ok === false) return JSON.stringify({ error: check.reason });
     const page = await getProvider().read(check.url, { signal });
     return JSON.stringify({
       url: page.url,
