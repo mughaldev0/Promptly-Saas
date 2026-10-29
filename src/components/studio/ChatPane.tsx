@@ -12,6 +12,8 @@ import { BlurReveal, BlurRevealText, EASE_OUT } from "@/components/ui/blur-revea
 import { isWorking } from "@/lib/studio-reducer";
 import { useMessageAudio, type MessageAudioController } from "@/hooks/use-message-audio";
 import { ReplyAudioBubble } from "./ReplyAudioBubble";
+import { ReplyExportBubble } from "./ReplyExportBubble";
+import { exportVisible } from "@/hooks/use-reply-export";
 import { useSpeech, speechSentences, type SpeechController } from "@/hooks/use-speech";
 import { MessageActions } from "./MessageActions";
 import { QueuePills } from "./QueuePills";
@@ -236,18 +238,16 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
                 <ReplyAudioBubble id={m.id} text={m.text} mode="listen" autoPlay onClose={() => audio.closeListen(m.id)} />
               </motion.div>
             )}
-            {m.text && (audio.audio[m.id]?.export ?? "none") !== "none" && (
+            {m.text && exportVisible(audio.exp.entry(m.id)) && (
               <motion.div key="export" {...bubbleMotion(reduce)}>
-                <ReplyAudioBubble
+                <ReplyExportBubble
                   id={m.id}
-                  text={m.text}
-                  mode="export"
-                  status={audio.audio[m.id]!.export as "generating" | "ready" | "error"}
-                  blob={audio.getBlob(m.id)}
-                  demo={audio.demo}
-                  error={audio.audio[m.id]?.error}
-                  onClose={() => audio.closeExport(m.id)}
-                  onRetry={() => audio.retry(m.id, m.text)}
+                  entry={audio.exp.entry(m.id)}
+                  onCancel={() => audio.exp.cancel(m.id)}
+                  onRetry={() => audio.exp.retry(m.id)}
+                  onDismiss={() => audio.exp.dismiss(m.id)}
+                  onClose={() => audio.exp.close(m.id)}
+                  onConfirm={() => audio.exp.confirmTruncate(m.id)}
                 />
               </motion.div>
             )}
