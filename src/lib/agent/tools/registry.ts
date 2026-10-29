@@ -1,0 +1,47 @@
+import type { StructuredToolInterface } from "@langchain/core/tools";
+import { browsingTools } from "./index";
+import { askUserQuestionsTool } from "./ask-user";
+import { fileTools } from "./file-tools";
+
+/** Canonical tool names — tests compare these against the system instruction. */
+export const TOOL_NAMES = [
+  "list_files",
+  "read_file",
+  "search_files",
+  "write_file",
+  "edit_file",
+  "rename_file",
+  "delete_file",
+  "create_directory",
+  "update_plan",
+  "ask_user_questions",
+  "finish",
+  "web_search",
+  "read_page",
+  "extract_facts",
+] as const;
+
+export type ToolName = (typeof TOOL_NAMES)[number];
+
+/** Tools that never mutate the virtual FS — safe to run in parallel. */
+export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
+  "list_files",
+  "read_file",
+  "search_files",
+  "web_search",
+  "read_page",
+  "extract_facts",
+]);
+
+/** Default permission policy per tool under the "ask" preset. */
+export const ASK_TOOLS: ReadonlySet<string> = new Set(["delete_file"]);
+
+/** Returns the enabled tool set. Browsing tools are gated by the toggle. */
+export function getTools({ browsing = false }: { browsing?: boolean } = {}): StructuredToolInterface[] {
+  const tools: StructuredToolInterface[] = [...fileTools, askUserQuestionsTool];
+  return browsing ? [...tools, ...browsingTools] : tools;
+}
+
+export function getTool(name: string, browsing = false): StructuredToolInterface | undefined {
+  return getTools({ browsing }).find((t) => t.name === name);
+}
