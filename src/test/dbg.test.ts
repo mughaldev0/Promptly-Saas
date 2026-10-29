@@ -1,13 +1,17 @@
 import { it } from "vitest";
-import { createMockProvider } from "@/lib/agent/providers/mock";
-import { browsingTools } from "@/lib/agent/tools";
-it("debug abort", async () => {
+import { LocalMockTransport } from "@/lib/agent/agent";
+it("debug run abort", async () => {
   const ctrl = new AbortController();
-  const p = createMockProvider().search("x", { maxResults: 2, signal: ctrl.signal });
+  const events: string[] = [];
+  const run = new LocalMockTransport().run({
+    messages: [{ role: "user", content: "x" }],
+    browsing: true,
+    signal: ctrl.signal,
+    onEvent: (e) => { events.push(e.type); console.log("event", e.type); },
+  });
+  run.then(() => console.log("run settled"), (e) => console.log("run rejected", (e as Error).name));
   ctrl.abort();
-  try { await p; console.log("provider resolved?!"); } catch (e) { console.log("provider rejected:", (e as Error).name); }
-  const c2 = new AbortController();
-  const t = browsingTools[0].invoke({ query: "x" }, { signal: c2.signal } as never);
-  c2.abort();
-  try { await t; console.log("tool resolved?!"); } catch (e) { console.log("tool rejected:", (e as Error).name); }
+  console.log("aborted");
+  await run;
+  console.log("done", events.join(","));
 }, 8000);
