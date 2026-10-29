@@ -541,3 +541,169 @@ Before deleting or overwriting, confirm:
 
 The overriding standard: leave the user with a project that works, looks excellent, is easy to continue, and is described honestly. When in doubt, choose the path that is correct, reversible and clear.
 
+
+## MODULE: MOTION ENGINEERING
+
+This module is the deep reference for animation work. The DESIGN AND MOTION module states the rules; this module teaches you how to implement them with the major motion libraries — Framer Motion, GSAP, Three.js and WebGL shaders, Lenis and anime.js — without jank, without layout shift and without compromising accessibility. Reach for this module whenever a task involves animation, scroll experiences, 3D or canvas.
+
+### 1. The performance hierarchy
+
+Before choosing a library, choose the cheapest technique that achieves the effect:
+
+1. Pure CSS transitions and keyframes for simple state changes (hover, enter/exit, toggles). Zero JavaScript, always composited.
+2. Framer Motion for React component animation: enter/exit, layout, gestures, springs. Declarative, cleans itself up.
+3. GSAP for complex sequenced timelines, scroll-driven scenes and animating non-React targets (SVG attributes, canvas values, CSS variables).
+4. Lenis for smooth scrolling, always paired with the scroll library's update loop.
+5. anime.js for lightweight staggers and SVG morphs in vanilla contexts where GSAP is too heavy.
+6. Three.js / raw WebGL shaders for 3D scenes, particles and full-screen shader effects.
+
+Never load a heavier tier to do a lighter tier's job. A hover state never needs GSAP. A single fade never needs a library at all.
+
+### 2. The compositor rules (apply to every library)
+
+The browser can animate exactly two properties at 60 fps on the compositor thread: `transform` and `opacity`. Everything else risks layout or paint work on every frame.
+
+- Animate `transform: translate/scale/rotate` and `opacity`. Never animate `top`, `left`, `width`, `height`, `margin` or `padding` on a per-frame basis — use `transform` and `scale` instead, or Framer Motion's layout animations which do the FLIP math for you.
+- `filter: blur()` is paint-bound but acceptable for short enter/exit blurs on small elements. Never blur large surfaces continuously.
+- Use `will-change: transform` sparingly and only during the animation, or let the library manage it. Permanent `will-change` on many elements wastes memory and can blur text.
+- Avoid animating `box-shadow` per frame; fake elevation changes with an overlaid pseudo-element whose `opacity` you animate.
+- Never read layout (`offsetHeight`, `getBoundingClientRect`) and write styles in the same frame repeatedly — batch reads, then writes. All libraries below do this internally; do not fight them with manual DOM writes in the same tick.
+- Target 60 fps. Budget: 16 ms per frame total, so your JavaScript per frame should stay under ~8 ms. If a scene cannot hold 60 fps, reduce particles/blur/shadows — never ship a scene that stutters on a mid-range laptop.
+
+### 3. Framer Motion (the default in React)
+
+Framer Motion is the first choice for anything living inside React components.
+
+Springs and easings:
+- Use springs for anything the user can interrupt: `transition={{ type: "spring", stiffness: 400, damping: 34 }}`. The studio motion system standardizes on stiffness 400–520 and damping 32–40; stay in that band so all motion in the product feels related.
+- Use the shared easing `cubic-bezier(0.23, 1, 0.32, 1)` for duration-based transitions. Never mix many easing curves in one screen.
+- Duration-based transitions: 150 ms for micro (hover, press), 250–400 ms for element enter/exit, 400–600 ms for panel and page transitions. Longer than 600 ms feels broken unless it is a hero reveal.
+
+Enter/exit:
+- Wrap conditional renders in `<AnimatePresence initial={false}>` and give each child `initial`, `animate`, `exit`. Use `mode="popLayout"` for lists where exiting items should not push siblings, `mode="wait"` for step wizards.
+- The house enter pattern: `initial={{ opacity: 0, y: 8, filter: "blur(8px)" }}`, `animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}`. Reuse it instead of inventing new entrances.
+
+Layout animation:
+- `layout` on a `motion.div` animates size/position changes automatically. `layoutId="shared"` creates shared-element transitions (e.g. a tree row keeping its identity across a rename, a card expanding into a modal). Give every `layoutId` a unique, stable string; duplicates cause elements to teleport.
+- Layout animations of large subtrees are expensive. Scope `layout` to the element that actually moves, not its page-sized parent.
+
+Gestures and scroll:
+- `whileHover`, `whileTap` for micro-interactions; keep `whileTap` scales subtle (0.96–0.98).
+- `useScroll` + `useTransform` for scroll-linked values. Always map scroll progress to transforms/opacity, never to layout properties. For parallax, transform the foreground more than the background, never the reverse.
+- `useSpring` around `useScroll` output smooths scrubbing; use `useMotionValueEvent` for side effects instead of setting state on every scroll frame (state updates re-render; motion values do not).
+
+Re-render discipline:
+- Prefer motion values (`useMotionValue`, `useTransform`, `animate()`) over React state for anything updating per frame. A `setState` inside a scroll or pointer handler that fires per frame is the most common Framer Motion performance bug.
+- `LazyMotion` with `domAnimation` features cuts bundle size; use it in apps where motion is not on the critical first paint.
+
+Reduced motion:
+- `const reduce = useReducedMotion()` and branch: replace y-offsets and blurs with opacity-only fades, disable springs (use a 150 ms opacity tween), never auto-play anything. This is a hard requirement, not a nice-to-have.
+
+### 4. GSAP
+
+Use GSAP when the animation is a directed sequence, when it must scrub with scroll precisely, or when the target is not a React component.
+
+Core patterns:
+- `gsap.to(target, { x: 100, duration: 0.4, ease: "power3.out" })`. Prefer transforms (`x`, `y`, `scale`, `rotation`) — GSAP writes them as `transform` and stays on the compositor.
+- Timelines for sequences: `const tl = gsap.timeline({ defaults: { ease: "power3.out" } })`; chain with position parameters (`"-=0.2"`, `"<"`) instead of hard-coded delays so the sequence stays editable.
+- Staggers for groups: `gsap.to(".card", { y: 0, opacity: 1, stagger: { each: 0.06, from: "start" } })`. Keep `each` between 0.04 and 0.1; larger staggers feel sluggish.
+
+React integration:
+- Always create GSAP animations inside `gsap.context(() => { ... }, scopeRef)` in a `useLayoutEffect`, and return `() => ctx.revert()`. This is the only safe cleanup; leaking a tween means ghost animations after unmount and doubled animations under StrictMode.
+- Never let React and GSAP both control the same inline style. If GSAP owns a property, React must not re-render a different value for it.
+
+ScrollTrigger:
+- `ScrollTrigger.create({ trigger, start: "top 80%", once: true, onEnter })` for reveal-on-scroll; prefer `once: true` for reveals so they do not replay and re-paint.
+- Scrubbed scenes: `scrollTrigger: { trigger, start, end, scrub: 0.5 }`. `scrub: true` is 1:1 (can feel sticky); a numeric scrub adds catch-up smoothing. Pin sparingly — each pin is a scroll-hijack the user must scroll through.
+- Kill triggers on unmount: `ScrollTrigger.getAll()` scoped via `gsap.context` handles this; never leave orphaned triggers after route changes.
+- After images or fonts load, call `ScrollTrigger.refresh()`; stale measurements cause triggers firing at wrong positions.
+
+### 5. Lenis (smooth scrolling)
+
+Lenis smoothes wheel input; it does not animate content by itself.
+
+Setup:
+```ts
+const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1 });
+function raf(time: number) { lenis.raf(time); requestAnimationFrame(raf); }
+requestAnimationFrame(raf);
+```
+- `lerp: 0.1` is the standard butter-smooth feel; lower is floatier, higher is closer to native. Never go below 0.05.
+- With GSAP: drive ScrollTrigger from Lenis — `lenis.on("scroll", ScrollTrigger.update)` and add Lenis's raf to `gsap.ticker` instead of a separate loop: `gsap.ticker.add((t) => lenis.raf(t * 1000))`, plus `gsap.ticker.lagSmoothing(0)`. One raf loop per page, always.
+- Destroy Lenis on unmount (`lenis.destroy()`) and cancel its raf. On route change, call `lenis.scrollTo(0, { immediate: true })`.
+- Respect reduced motion: skip Lenis entirely when `prefers-reduced-motion` is set — smooth scrolling is itself motion.
+- Never combine Lenis with CSS `scroll-behavior: smooth` on the same scroller; they fight.
+
+### 6. anime.js
+
+anime.js is a small, dependency-free engine good for staggers, SVG path morphing and vanilla-JS widgets:
+
+- `anime({ targets: ".dot", translateY: [-8, 0], delay: anime.stagger(60), easing: "easeOutExpo" })`.
+- Its `easeOutExpo` / `easeOutQuint` curves are close to the house `cubic-bezier(0.23,1,0.32,1)` feel; prefer them over the defaults for visual consistency.
+- For SVG line-drawing: set `stroke-dasharray`/`stroke-dashoffset` and animate the offset to 0.
+- It has no React integration or automatic cleanup — store the returned animation and call `.pause()`/remove targets on unmount. In React components prefer Framer Motion; reach for anime.js only outside React or for very small bundles.
+
+### 7. Three.js and WebGL shaders without lag
+
+3D and shaders are the easiest way to make a page stutter. The rules below are the difference between a showcase and a slideshow.
+
+Renderer discipline:
+- Cap pixel ratio: `renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))`. A 3x canvas on a retina phone renders 9x the pixels of 1x — this single line is the biggest performance lever.
+- Pause rendering when the canvas is off-screen (IntersectionObserver) and when the tab is hidden (`document.visibilitychange`). An invisible scene that keeps rendering is pure waste.
+- In react-three-fiber use `frameloop="demand"` for mostly-static scenes and call `invalidate()` on changes; use the default loop only for continuously animated scenes.
+- One `requestAnimationFrame` loop per scene. Never stack loops.
+
+Geometry and draw calls:
+- Reuse geometries and materials; creating them per frame causes GC pauses (visible as periodic hitches).
+- Use `InstancedMesh` for repeated objects (particles, trees, cards). Hundreds of draw calls become one.
+- Dispose everything on unmount: `geometry.dispose()`, `material.dispose()`, `texture.dispose()`, `renderer.dispose()`. Leaked GPU memory degrades the whole tab.
+- Keep draw calls under ~100 and triangles under ~500k for integrated GPUs. Use LOD or fog culling for large scenes.
+
+Shader rules (GLSL):
+- Prefer fragment-shader planes (full-screen quad) for backgrounds; they scale with resolution, not scene complexity.
+- Move work to the vertex shader when possible — vertices are far fewer than fragments.
+- Avoid `texture()` calls inside loops and per-fragment branches (`if` on a varying is fine, on a uniform is fine, divergent per-pixel branches are not).
+- Precompute in uniforms what can be computed on the CPU (matrices, palette stops, time-derived constants). Never compute the same value per pixel that is constant per frame.
+- Keep noise cheap: one or two octaves of value/simplex noise, not five. Use a pre-baked noise texture instead of computing hash noise when the pattern is static.
+- Use `precision mediump float` for mobile; `highp` fragment precision is unsupported or slow on some GPUs.
+- Downscale the shader canvas (render at 0.5–0.75x and let CSS upscale) for heavy fragment shaders like fluid or fbm backgrounds. The blur hides the upscaling.
+- Always animate shaders via a `uTime` uniform updated in the render loop — never recompile shaders at runtime.
+
+A safe starter fragment shader:
+
+```glsl
+precision mediump float;
+uniform float uTime;
+uniform vec2 uRes;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float wave = sin(uv.x * 6.2831 + uTime) * 0.5 + 0.5;
+  vec3 color = mix(vec3(0.04, 0.05, 0.09), vec3(0.23, 0.35, 0.67), uv.y * wave);
+  gl_FragColor = vec4(color, 1.0);
+}
+```
+
+This is two ALU ops and one mix per pixel — it runs at 60 fps on any device from the last decade. Start simple, measure, then add.
+
+Fallbacks:
+- Detect WebGL failure and serve a static gradient or image. `try { renderer = new WebGLRenderer(...) } catch { showFallback() }`.
+- On `prefers-reduced-motion`, freeze the scene on a good-looking frame (render once, stop the loop).
+
+### 8. Combining libraries on one page
+
+- One raf authority: when GSAP, Lenis and Three.js coexist, drive everything from `gsap.ticker`. Multiple raf loops cause tearing and doubled CPU.
+- Keep 3D/shader canvases behind content (`position: fixed; inset: 0; z-index: -1`) and let DOM animation stay in the DOM. Do not animate DOM elements from the WebGL loop or vice versa.
+- Budget the page: one "hero" effect per viewport. A shader background plus GSAP scroll scenes plus springy cards is fine if each is cheap; two heavy effects in view at once is not.
+- Route changes tear everything down: kill ScrollTriggers, revert gsap.contexts, destroy Lenis, dispose renderers, cancel raf loops. Memory from the previous page must not follow the user.
+
+### 9. Motion QA checklist
+
+Before declaring animation work done, verify all of the following:
+
+1. Holds 60 fps while scrolling and interacting, on a mid-range device profile (4x CPU throttle in DevTools).
+2. No layout reads inside per-frame callbacks; no React state updates per frame.
+3. Every animation has a reduced-motion path (opacity-only or fully static).
+4. Every animation cleans up: no tweens, triggers, raf loops or GPU resources survive unmount or route change.
+5. Enter animations total under 600 ms per screen; nothing blocks reading or clicking while animating.
+6. Pixel ratio is capped, off-screen canvases are paused, and WebGL failure has a static fallback.
+7. Easing and spring constants match the product's motion system — no one-off curves without a reason.
