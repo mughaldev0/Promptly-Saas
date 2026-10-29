@@ -160,19 +160,15 @@ export default function Studio() {
       dispatch({ type: "TAB", tab: "artifacts" });
       log(`Applied: ${action}`, `${nodes.length} prompts`);
       dispatch({ type: "PHASE", phase: "done" });
+      const text =
+        action === "Make it stricter"
+          ? "Tightened every prompt: lower temperature, an explicit scope rule and a no-skipping rule in each negative prompt."
+          : action === "Add a QA step"
+            ? "Added a Regression QA Gate at the end that blocks release unless every success criterion passes."
+            : "Trimmed each prompt to its 3 most important instructions, boundaries and negatives.";
       dispatch({
         type: "ADD_MESSAGE",
-        message: {
-          id: mkId("m"),
-          kind: "assistant",
-          text:
-            action === "Make it stricter"
-              ? "Tightened every prompt: lower temperature, an explicit scope rule and a no-skipping rule in each negative prompt."
-              : action === "Add a QA step"
-                ? "Added a Regression QA Gate at the end that blocks release unless every success criterion passes."
-                : "Trimmed each prompt to its 3 most important instructions, boundaries and negatives.",
-          actions: true,
-        },
+        message: { id: mkId("m"), kind: "assistant", text, voice: withVoice(text), actions: true },
       });
     }
   };
