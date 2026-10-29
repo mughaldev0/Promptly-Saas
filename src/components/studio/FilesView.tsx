@@ -7,6 +7,10 @@ import type { MemoryFileSystem, TreeNode } from "@/lib/agent/fs/memory";
 import { downloadProjectZip } from "@/lib/agent/zip";
 import { uiBridge } from "@/lib/agent/ui-bridge";
 import { EASE_OUT } from "@/components/ui/blur-reveal";
+import { checkVirtualFiles } from "@/lib/agent/tools/design-tools";
+import type { Violation } from "@/lib/design/check";
+
+type Issues = Record<string, Violation[]>;
 
 const fs = () => getFs() as MemoryFileSystem;
 
@@ -17,7 +21,9 @@ function TreeRow({
   onSelect,
   renames,
   updated,
+  issues = {},
 }: {
+  issues?: Issues;
   node: TreeNode;
   depth: number;
   selected: string | null;
@@ -72,6 +78,17 @@ function TreeRow({
             node.name
           )}
         </span>
+        {!isDir && /\.(tsx|jsx|ts|css|html)$/.test(node.path) && (
+          <motion.span
+            key={(issues[node.path]?.length ?? 0) > 0 ? "bad" : "ok"}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={motionTokens.spring.snappy}
+            className={`ml-auto shrink-0 rounded-chip bg-inset px-1 font-mono text-micro ${(issues[node.path]?.length ?? 0) > 0 ? "text-red" : "text-green"}`}
+          >
+            {(issues[node.path]?.length ?? 0) > 0 ? `${issues[node.path].length} issues` : "tokens ok"}
+          </motion.span>
+        )}
         {updated.has(node.path) && (
           <motion.span
             layout
@@ -90,7 +107,7 @@ function TreeRow({
         >
           <div className="overflow-hidden">
             {(node.children ?? []).map((child) => (
-              <TreeRow key={child.path} node={child} depth={depth + 1} selected={selected} onSelect={onSelect} renames={renames} updated={updated} />
+              <TreeRow key={child.path} node={child} depth={depth + 1} selected={selected} onSelect={onSelect} renames={renames} updated={updated} issues={issues} />
             ))}
           </div>
         </div>
@@ -108,11 +125,15 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
   const [updated, setUpdated] = useState<Set<string>>(new Set());
   const [addedPaths, setAddedPaths] = useState<Set<string>>(new Set());
   const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false });
+  const [issues, setIssues] = useState<Issues>({});
   const selectedRef = useRef(selectedPath);
   selectedRef.current = selectedPath;
 
   const refresh = async () => {
     setTree(await fs().tree());
+    const found: Issues = {};
+    for (const v of await checkVirtualFiles()) if (v.severity === "error") (found[v.path] ??= []).push(v);
+    setIssues(found);
     setHistoryState({ canUndo: fs().history.canUndo, canRedo: fs().history.canRedo });
     if (selectedRef.current) {
       try {
@@ -200,7 +221,7 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
                   exit={reduce ? { opacity: 0 } : { opacity: 0, backgroundColor: "rgba(220,60,60,0.08)" }}
                   transition={{ duration: 0.3, ease: EASE_OUT }}
                 >
-                  <TreeRow node={node} depth={0} selected={selectedPath} onSelect={onSelect} renames={renames} updated={updated} />
+                  <TreeRow node={node} depth={0} selected={selectedPath} onSelect={onSelect} renames={renames} updated={updated} issues={issues} />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -210,6 +231,26 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
           {selectedPath && addedPaths.has(selectedPath) && (
             <motion.span className="m-2 inline-block size-1.5 rounded-full bg-green" initial={{ scale: 0 }} animate={{ scale: 1 }} />
           )}
+          <AnimatePresence initial={false}>
+            {selectedPath && (issues[selectedPath]?.length ?? 0) > 0 && (
+              <motion.ul
+                key={selectedPath}
+                aria-label="Design violations"
+                className="m-2 flex flex-col gap-1 rounded-chip bg-inset p-2 shadow-st-hairline"
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: "blur(8px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, transition: { duration: motionTokens.duration.exit } }}
+                transition={{ duration: motionTokens.duration.base, ease: motionTokens.ease.outExpo }}
+              >
+                {issues[selectedPath].map((v, i) => (
+                  <li key={i} className="text-micro text-ink-2">
+                    <span className="font-mono text-red">{v.rule}</span> line {v.line}: <span className="font-mono text-ink">{v.found}</span>
+                    <span className="block text-ink-3">{v.suggestion}</span>
+                  </li>
+                ))}
+              </motion.ul>
+            )}
+          </AnimatePresence>
           {selectedPath ? (
             <pre className="p-2 font-mono text-micro leading-relaxed text-ink-2">
               {lines.map((line, i) => (
