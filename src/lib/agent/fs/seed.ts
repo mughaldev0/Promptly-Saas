@@ -1,6 +1,9 @@
 import tokensJson from "../../../../design/tokens.json?raw";
 import designMd from "../../../../design/DESIGN.md?raw";
-import tokensCss from "../../../styles/tokens.generated.css?raw";
+import { renderCss } from "@/lib/design/token-core.js";
+import { tokenDoc } from "@/lib/design/tokens";
+
+const tokensCss = renderCss(tokenDoc);
 
 /** Starter project seeded into the virtual FS so the demo has files to edit. */
 export const seedFiles: Record<string, string> = {

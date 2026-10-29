@@ -56,7 +56,7 @@ export function importText(name: string, text: string, mapping: Mapping = {}, ad
       warnings: filled.length ? [`${filled.length} missing token(s) filled from the default set`] : [],
     };
   }
-  const built = buildFromEntries(d.entries, mapping, addAsNew);
+  const built = buildFromEntries(d.entries, mapping, addAsNew, d.source === "import-dtcg" || d.source === "import-figma");
   return {
     set: { name: setName, description: `Imported from ${baseName(name)}.`, tags: ["imported"], source: d.source, tokens: built.tokens },
     mapped: built.mapped, unmapped: built.unmapped, entries: d.entries, native: false,
@@ -67,7 +67,7 @@ export function importText(name: string, text: string, mapping: Mapping = {}, ad
 /** Re-runs mapping for a parsed file after the user edits the table. */
 export function remap(result: ImportResult, mapping: Mapping, addAsNew: string[] = []): ImportResult {
   if (result.native) return result;
-  const built = buildFromEntries(result.entries, mapping, addAsNew);
+  const built = buildFromEntries(result.entries, mapping, addAsNew, result.set.source === "import-dtcg" || result.set.source === "import-figma");
   return { ...result, set: { ...result.set, tokens: built.tokens }, mapped: built.mapped, unmapped: built.unmapped, warnings: built.warnings };
 }
 
