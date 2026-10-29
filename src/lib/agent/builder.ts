@@ -15,7 +15,8 @@ export function buildScenario(idea: string): ToolCall[] {
           { id: "step-1", title: "Confirm scope", status: "in_progress" },
           { id: "step-2", title: "Scaffold feature files", status: "pending" },
           { id: "step-3", title: "Wire into the app", status: "pending" },
-          { id: "step-4", title: "Verify and report", status: "pending" },
+          { id: "step-4", title: "Design check", status: "pending" },
+          { id: "step-5", title: "Verify and report", status: "pending" },
         ],
       },
     },
@@ -98,6 +99,11 @@ export function buildScenario(idea: string): ToolCall[] {
       toolCallId: id(),
       name: "rename_file",
       args: { from: "src/features/feature.ts", to: "src/features/core.ts", updateReferences: true },
+    },
+    {
+      toolCallId: id(),
+      name: "check_design",
+      args: { paths: ["src/features/FeatureCard.tsx"] },
     },
     {
       toolCallId: id(),

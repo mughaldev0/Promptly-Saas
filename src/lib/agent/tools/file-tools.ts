@@ -302,7 +302,8 @@ export const createDirectoryTool = tool(
 export const updatePlanTool = tool(
   async ({ steps }) => {
     const { setPlan } = await import("../plan");
-    const applied = setPlan(steps as import("../plan").PlanStep[]);
+    const { withDesignStep } = await import("../plan");
+    const applied = setPlan(withDesignStep(steps as import("../plan").PlanStep[]));
     return JSON.stringify({ ok: true, steps: applied });
   },
   {
