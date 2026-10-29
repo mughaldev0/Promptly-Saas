@@ -124,6 +124,7 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
 
   turnCalls++;
   segmentCalls++;
+  emit({ type: "tool_start", toolCallId: call.toolCallId, name: call.name, args: call.args });
 
   // ask_user_questions: validate, enforce guardrails, pause for the human.
   if (call.name === "ask_user_questions") {
