@@ -1,0 +1,107 @@
+/* Browsing chip + popover + tooltip. Uses isolated studio tokens; does not touch site theme. */
+
+.browsing-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--st-accent) 28%, transparent);
+  background: color-mix(in srgb, var(--st-accent) 11%, transparent);
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+.browsing-chip:hover { background: color-mix(in srgb, var(--st-accent) 16%, transparent); }
+.browsing-chip:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
+
+.browsing-label { display: inline-block; }
+.browsing-shimmer {
+  background-image: linear-gradient(90deg, var(--accent-ink) 35%, var(--st-accent) 50%, var(--accent-ink) 65%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer-text 1.4s linear infinite;
+}
+
+.browsing-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -4px;
+  border-radius: 999px;
+  opacity: 0;
+  color: var(--accent-ink);
+  transition: opacity 120ms ease, background 120ms ease;
+}
+.browsing-chip:hover .browsing-x,
+.browsing-chip:focus-visible .browsing-x,
+.browsing-chip:focus-within .browsing-x { opacity: 1; }
+.browsing-x:hover { background: color-mix(in srgb, var(--st-accent) 22%, transparent); }
+
+.browsing-spin { animation: browsing-rotate 2s linear infinite; }
+@keyframes browsing-rotate { to { transform: rotate(360deg); } }
+
+.browsing-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--popover, Canvas);
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 4px 14px #10182814;
+  pointer-events: none;
+}
+.browsing-tip-below { bottom: auto; top: calc(100% + 8px); }
+
+.browsing-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  min-width: 188px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  box-shadow: var(--st-shadow-card), 0 8px 24px #10182814;
+}
+.browsing-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background 100ms ease;
+}
+.browsing-menu-item:hover,
+.browsing-menu-item[data-active="true"] { background: hsl(var(--muted)); }
+.browsing-menu-item svg { color: hsl(var(--muted-foreground)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .browsing-spin { animation: none; }
+  .browsing-shimmer { animation: none; background: none; color: var(--accent-ink); }
+  .browsing-x { transition: none; }
+}
