@@ -4,13 +4,18 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/build-tokens.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/build-tokens.mjs",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "tokens:build": "node scripts/build-tokens.mjs",
+    "tokens:check": "node scripts/build-tokens.mjs --check && node scripts/check-tokens.mjs",
+    "tokens:baseline": "node scripts/check-tokens.mjs --update-baseline"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

@@ -42,15 +42,15 @@ export const tokenExtend = {
     "pill": "var(--st-radius-pill)"
   },
   "colors": {
-    "overlay": "var(--st-overlay)",
-    "focus-ring": "var(--st-focus-ring)",
-    "success": "var(--st-success)",
-    "warning": "var(--st-warning)",
-    "danger": "var(--st-danger)"
+    "st-overlay": "var(--st-overlay)",
+    "st-focus-ring": "var(--st-focus-ring)",
+    "st-success": "var(--st-success)",
+    "st-warning": "var(--st-warning)",
+    "st-danger": "var(--st-danger)"
   },
   "boxShadow": {
-    "hairline": "var(--st-shadow-hairline)",
-    "popover": "var(--st-shadow-popover)"
+    "st-hairline": "var(--st-shadow-hairline)",
+    "st-popover": "var(--st-shadow-popover)"
   },
   "transitionDuration": {
     "micro": "var(--st-dur-micro)",

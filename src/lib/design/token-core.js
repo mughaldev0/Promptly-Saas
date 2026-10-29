@@ -96,13 +96,15 @@ export function tailwindExtend(doc) {
     lineHeight: obj(sizes, (k) => `var(--st-leading-${k})`),
     letterSpacing: obj(sizes, (k) => `var(--st-tracking-${k})`),
     borderRadius: obj(Object.keys(doc.radius ?? {}), (k) => `var(--st-radius-${k})`),
-    colors: obj(
-      Object.keys(doc.color ?? {}).filter((k) => !UNPREFIXED_COLORS.has(k) && k !== "surface" && k !== "accent"),
-      (k) => `var(${colorVar(k)})`,
+    colors: Object.fromEntries(
+      Object.keys(doc.color ?? {})
+        .filter((k) => !UNPREFIXED_COLORS.has(k) && k !== "surface" && k !== "accent")
+        .map((k) => [`st-${k}`, `var(${colorVar(k)})`]),
     ),
-    boxShadow: obj(
-      Object.keys(doc.shadow ?? {}).filter((k) => k !== "btn" && k !== "card"),
-      (k) => `var(${shadowVar(k)})`,
+    boxShadow: Object.fromEntries(
+      Object.keys(doc.shadow ?? {})
+        .filter((k) => k !== "btn" && k !== "card")
+        .map((k) => [`st-${k}`, `var(${shadowVar(k)})`]),
     ),
     transitionDuration: obj(Object.keys(doc.motion?.duration ?? {}), (k) => `var(--st-dur-${k})`),
     transitionTimingFunction: obj(Object.keys(doc.motion?.ease ?? {}), (k) => `var(--st-ease-${k})`),
