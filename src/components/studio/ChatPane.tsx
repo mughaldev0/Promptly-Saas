@@ -220,29 +220,42 @@ function MessageView({ m, h, state, speech, latest, readAloud, onReadAloud }: { 
               }}
             />
           )}
-          {m.voice && <VoiceBubble seed={m.voice.seed} duration={m.voice.duration} variant="light" />}
-          {m.actions && (
-            <BlurReveal delay={0.15} className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={h.onOpenChain}
-                className="rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.97]"
+          {m.voice ? (
+            <VoiceBubble seed={m.voice.seed} duration={m.voice.duration} variant="light" />
+          ) : readAloud && m.text ? (
+            <VoiceBubble seed={seedFromId(m.id)} duration={voiceDurationFor(m.text)} variant="light" />
+          ) : null}
+          {/* Quick actions: only under the latest assistant reply, once it is done. */}
+          <AnimatePresence initial={false}>
+            {m.actions && latest && state.phase === "done" && (
+              <motion.div
+                key="chips"
+                className="flex flex-wrap gap-2"
+                exit={reduce ? { opacity: 0, transition: { duration: 0.14 } } : { opacity: 0, filter: "blur(6px)", transition: { duration: 0.14 } }}
               >
-                Open chain
-              </button>
-              {ACTIONS.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  disabled={state.phase !== "done"}
-                  onClick={() => h.onAction(a)}
-                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.97] disabled:opacity-40"
-                >
-                  {a}
-                </button>
-              ))}
-            </BlurReveal>
-          )}
+                <BlurReveal delay={0}>
+                  <button
+                    type="button"
+                    onClick={h.onOpenChain}
+                    className="rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.97]"
+                  >
+                    Open chain
+                  </button>
+                </BlurReveal>
+                {ACTIONS.map((a, i) => (
+                  <BlurReveal key={a} delay={0.04 * (i + 1)}>
+                    <button
+                      type="button"
+                      onClick={() => h.onAction(a)}
+                      className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.97] disabled:opacity-40"
+                    >
+                      {a}
+                    </button>
+                  </BlurReveal>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       );
   }
