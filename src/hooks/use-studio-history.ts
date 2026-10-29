@@ -5,7 +5,7 @@
  * history, branching, budgeting and the dev inspector work on real data.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { StudioState } from "@/lib/studio-reducer";
 import {
   getConversation,
@@ -48,6 +48,7 @@ function toRole(m: StudioState["messages"][number]): "user" | "assistant" | null
 
 /** Mirrors Studio state into the shared history. Returns the history once loaded. */
 export function useStudioHistory(state: StudioState): ConversationHistory | null {
+  const [history, setHistory] = useState<ConversationHistory | null>(null);
   const historyRef = useRef<ConversationHistory | null>(null);
   const seen = useRef<Map<string, string>>(new Map()); // studio message id -> engine message id
   const mirroredNodes = useRef(0);
@@ -55,7 +56,9 @@ export function useStudioHistory(state: StudioState): ConversationHistory | null
   useEffect(() => {
     let alive = true;
     void getConversation(STUDIO_CONVERSATION_ID).then((h) => {
-      if (alive) historyRef.current = h;
+      if (!alive) return;
+      historyRef.current = h;
+      setHistory(h);
     });
     return () => {
       alive = false;
@@ -104,5 +107,5 @@ export function useStudioHistory(state: StudioState): ConversationHistory | null
     mirroredNodes.current = state.nodes.length;
   }, [state.messages, state.idea, state.answers, state.nodes.length]);
 
-  return historyRef.current;
+  return history;
 }
