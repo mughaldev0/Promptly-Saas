@@ -4,7 +4,7 @@ import { Check, Copy, Pause, RotateCcw, Square, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SpeechController } from "@/hooks/use-speech";
 
-export function MessageActions({ id, text, latest, speech, onRegenerate, busy }: { id: string; text: string; latest: boolean; speech: SpeechController; onRegenerate: () => void; busy: boolean }) {
+export function MessageActions({ id, text, latest, speech, onRegenerate, onReadAloud, busy }: { id: string; text: string; latest: boolean; speech: SpeechController; onRegenerate: () => void; onReadAloud?: () => void; busy: boolean }) {
   const [copied, setCopied] = useState(false);
   const [speedOpen, setSpeedOpen] = useState(false);
   const timer = useRef<number>();
