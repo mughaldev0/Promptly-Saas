@@ -87,12 +87,11 @@ export async function generateReplyAudio(
   onProgress?.({ step: "generating", progress: done.length / total });
   for (let i = done.length; i < total; i++) {
     aborted(signal);
-    let modelLoading = false;
     let audio: ChunkAudio;
     try {
       audio = await provider.synthesize(prep.chunks[i], {
         language: prep.language, signal,
-        onModelProgress: (f) => { modelLoading = f < 1; onProgress?.({ step: f < 1 ? "downloading" : "generating", progress: f < 1 ? f : i / total }); },
+        onModelProgress: (f) => { onProgress?.({ step: f < 1 ? "downloading" : "generating", progress: f < 1 ? f : i / total }); },
       });
     } catch (e) {
       if (signal?.aborted) throw new TtsError("aborted", "Cancelled");
@@ -100,7 +99,6 @@ export async function generateReplyAudio(
       const msg = e instanceof Error ? e.message : String(e);
       throw new TtsError(/memory|allocation/i.test(msg) ? "memory" : "provider", /memory|allocation/i.test(msg) ? "The browser ran out of memory while generating the voice." : msg);
     }
-    void modelLoading;
     done.push(audio);
     onProgress?.({ step: "generating", progress: (i + 1) / total });
   }

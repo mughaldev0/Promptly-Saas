@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getTts, stopAllPlayback } from "@/lib/tts";
+import { stopAllPlayback } from "@/lib/tts";
+import { useReplyExport } from "./use-reply-export";
 
 export type ExportStatus = "none" | "generating" | "ready" | "error";
 export type MessageAudio = { listen: boolean; export: ExportStatus; error?: string };
@@ -20,7 +21,7 @@ const EMPTY: MessageAudio = { listen: false, export: "none" };
  * On-demand audio for assistant messages. Lives only in UI state: these bubbles
  * never enter the reducer, chain context or Inputs tab.
  */
-export function useMessageAudio(resetKey: unknown, delay = () => 300 + Math.random() * 1200) {
+export function useMessageAudio(resetKey: unknown) {
   const [audio, setAudio] = useState<Record<string, MessageAudio>>({});
   const cache = useRef(new Map<string, { blob: Blob; url: string }>());
   const timers = useRef(new Map<string, number>());
@@ -47,36 +48,9 @@ export function useMessageAudio(resetKey: unknown, delay = () => 300 + Math.rand
     });
   }, []);
 
-  const generate = useCallback((id: string, text: string) => {
-    if (cache.current.has(id)) { patch(id, { export: "ready", error: undefined }); return; }
-    patch(id, { export: "generating", error: undefined });
-    clearTimeout(timers.current.get(id));
-    timers.current.set(id, window.setTimeout(async () => {
-      timers.current.delete(id);
-      try {
-        const blob = await getTts().synthesize(text);
-        cache.current.set(id, { blob, url: URL.createObjectURL(blob) });
-        patch(id, { export: "ready" });
-      } catch (e) {
-        patch(id, { export: "error", error: e instanceof Error ? e.message : "Audio could not be prepared" });
-      }
-    }, delay()));
-  }, [patch, delay]);
-
-  const toggleExport = useCallback((id: string, text: string) => {
-    const cur = audio[id] ?? EMPTY;
-    if (cur.export !== "none") {
-      clearTimeout(timers.current.get(id));
-      patch(id, { export: "none", error: undefined });
-      return;
-    }
-    generate(id, text);
-  }, [audio, generate, patch]);
-
   const closeListen = useCallback((id: string) => { stopAllPlayback(); patch(id, { listen: false }); }, [patch]);
-  const closeExport = useCallback((id: string) => { clearTimeout(timers.current.get(id)); patch(id, { export: "none", error: undefined }); }, [patch]);
-  const getBlob = useCallback((id: string) => cache.current.get(id), []);
 
-  return { audio, toggleListen, toggleExport, retry: generate, closeListen, closeExport, getBlob, demo: getTts().exportKind === "demo" };
+  const exp = useReplyExport(resetKey);
+  return { audio, toggleListen, closeListen, exp };
 }
 export type MessageAudioController = ReturnType<typeof useMessageAudio>;
