@@ -11,3 +11,6 @@
 - [x] Verify filters, sharing, saving, copy and Studio prefill
 - [x] Upgrade AI stacks advisor, browsing, saved stacks, compare and starter bundles
 - [x] Verify stacks flows, original data, URL state, narrow screens and reduced motion
+- [ ] Add quiet Studio message actions and browser speech
+- [ ] Add stop/resume, memory-only queues and animated composer typing
+- [ ] Verify Studio flow, cancellation, queue order, speech controls and narrow-screen behavior
