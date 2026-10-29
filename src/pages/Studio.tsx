@@ -134,15 +134,10 @@ export default function Studio() {
     s.messages.filter((m) => m.kind === "thinking").forEach((m) => dispatch({ type: "REMOVE_MESSAGE", id: m.id }));
     log("Chain ready", `${count} prompts`);
     later(() => dispatch({ type: "LOG_DONE", id: stateRef.current.activity.at(-1)?.id ?? "" }), 400);
+    const text = `Your ${count}-step chain is ready. Each prompt is a standalone agent spec with its own role, context, rules, boundaries and negative prompt, and hands named variables to the next step. Built for ${s.answers["Which AI builder will run these prompts?"]?.[0] ?? "Lovable"}.`;
     dispatch({
       type: "ADD_MESSAGE",
-      message: {
-        id: mkId("m"),
-        kind: "assistant",
-        text: `Your ${count}-step chain is ready. Each prompt is a standalone agent spec with its own role, context, rules, boundaries and negative prompt, and hands named variables to the next step. Built for ${s.answers["Which AI builder will run these prompts?"]?.[0] ?? "Lovable"}.`,
-        voice: { seed: Math.floor(Math.random() * 9999) + 1, duration: 12 + count },
-        actions: true,
-      },
+      message: { id: mkId("m"), kind: "assistant", text, voice: withVoice(text), actions: true },
     });
   };
 
