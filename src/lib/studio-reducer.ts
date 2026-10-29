@@ -5,16 +5,18 @@ export type QueuedMessage = { id: string; text: string; image?: { name: string; 
 export const isWorking = (phase: Phase) => phase === "thinking" || phase === "building";
 
 export type ThinkingSpec = {
-  variant: "Steps" | "Reasoning" | "Coding";
+  variant: "Steps" | "Reasoning" | "Coding" | "Search";
   speed?: number;
-  override?: { active?: string; done?: string; rows?: { primary: string; secondary?: string; mono?: boolean }[] };
-  next: "ask" | "write" | "mutate" | "finish-build";
+  override?: { active?: string; done?: string; rows?: { primary: string; secondary?: string; mono?: boolean; href?: string }[]; query?: string; more?: number };
+  next: "ask" | "write" | "mutate" | "finish-build" | "browse";
 };
+
+export type BrowsingResult = { query: string; sources: { title: string; url: string; snippet: string }[]; error?: string };
 
 export type Message =
   | { id: string; kind: "user"; text: string }
   | { id: string; kind: "user-voice"; seed: number; duration: number }
-  | { id: string; kind: "assistant"; text: string; voice?: { seed: number; duration: number }; actions?: boolean }
+  | { id: string; kind: "assistant"; text: string; voice?: { seed: number; duration: number }; actions?: boolean; browsing?: BrowsingResult }
   | { id: string; kind: "thinking"; spec: ThinkingSpec }
   | { id: string; kind: "approval" };
 
@@ -88,6 +90,7 @@ export type Action =
   | { type: "PANEL"; open: boolean }
   | { type: "TAB"; tab: StudioState["tab"] }
   | { type: "THINKING"; spec: ThinkingSpec }
+  | { type: "UPDATE_THINKING_ROWS"; rows: NonNullable<NonNullable<ThinkingSpec["override"]>["rows"]> }
   | { type: "RESET" };
 
 export function studioReducer(s: StudioState, a: Action): StudioState {
@@ -159,6 +162,12 @@ export function studioReducer(s: StudioState, a: Action): StudioState {
       return { ...s, tab: a.tab };
     case "THINKING":
       return { ...s, lastThinking: a.spec };
+    case "UPDATE_THINKING_ROWS": {
+      const t = [...s.messages].reverse().find((m) => m.kind === "thinking");
+      if (!t || t.kind !== "thinking") return s;
+      const spec = { ...t.spec, override: { ...t.spec.override, rows: a.rows } };
+      return { ...s, messages: s.messages.map((m) => (m.id === t.id ? { ...m, spec } : m)) };
+    }
     case "RESET":
       return initialState;
   }

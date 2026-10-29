@@ -8,6 +8,15 @@ import { initialState, isWorking, mkId, studioReducer, type ThinkingSpec, type Q
 import { addQAStep, generateChain, makeStricter, shorten, type ChainAnswers } from "@/lib/chain";
 import { EASE_OUT } from "@/components/ui/blur-reveal";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useBrowsing } from "@/hooks/use-browsing";
+import { runAgent } from "@/lib/agent/agent";
+import type { SearchResult } from "@/lib/agent/providers/types";
+
+const domainOf = (url: string) => {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+};
+const resultRows = (sources: SearchResult[]) =>
+  sources.slice(0, 4).map((r) => ({ primary: r.title, secondary: domainOf(r.url), href: r.url }));
 
 const FAKE_TRANSCRIPT = "A habit tracker for remote teams with weekly AI check-ins";
 
@@ -25,6 +34,10 @@ export default function Studio() {
   const lastStop = useRef(0);
   const isMobile = useIsMobile();
   const reduce = useReducedMotion();
+  const browsing = useBrowsing();
+  const browsingRef = useRef(browsing);
+  browsingRef.current = browsing;
+  const browseAbort = useRef<AbortController | null>(null);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const later = (fn: () => void, ms: number) => {
@@ -126,6 +139,7 @@ export default function Studio() {
   };
 
   const onThinkingDone = (spec: ThinkingSpec) => {
+    if (spec.next === "browse") return; // browsing runs on agent events, not the thinking clock
     if (!isWorking(stateRef.current.phase)) return;
     stateRef.current.messages.filter((m) => m.kind === "thinking" && m.spec === spec).forEach((m) => dispatch({ type: "REMOVE_MESSAGE", id: m.id }));
     if (spec.next === "ask") {
@@ -165,9 +179,68 @@ export default function Studio() {
     if (now - lastStop.current < 600) dispatch({ type: "QUEUE_FLUSH" });
     lastStop.current = now;
     if (!isWorking(stateRef.current.phase)) return;
+    browseAbort.current?.abort();
     timers.current.forEach(clearTimeout);
     timers.current = [];
     dispatch({ type: "STOP", total: targetChain.current.length || generateChain(stateRef.current.idea, stateRef.current.answers).length });
+  };
+  const runBrowsing = (m: QueuedMessage) => {
+    dispatch({ type: "ADD_MESSAGE", message: { id: m.id, kind: "user", text: m.text } });
+    think({
+      variant: "Search",
+      next: "browse",
+      override: { active: "Searching the web", done: "Browsed the web", query: m.text, rows: [], more: 0 },
+    });
+    log("Browsing the web", m.text.slice(0, 60));
+    browseAbort.current?.abort();
+    const ctrl = new AbortController();
+    browseAbort.current = ctrl;
+    const endBrowsing = () => {
+      stateRef.current.messages.filter((x) => x.kind === "thinking").forEach((x) => dispatch({ type: "REMOVE_MESSAGE", id: x.id }));
+      dispatch({ type: "PHASE", phase: "done" });
+      later(() => dispatch({ type: "LOG_DONE", id: stateRef.current.activity.at(-1)?.id ?? "" }), 400);
+    };
+    runAgent({
+      messages: [{ role: "user", content: m.text }],
+      browsing: true,
+      signal: ctrl.signal,
+      onEvent: (ev) => {
+        browsingRef.current.handleEvent(ev);
+        if (ev.type === "tool_result" && ev.tool === "web_search" && ev.results) {
+          dispatch({ type: "UPDATE_THINKING_ROWS", rows: resultRows(ev.results) });
+          log("Reading sources", `${ev.results.length} found`);
+        }
+        if (ev.type === "final") {
+          endBrowsing();
+          dispatch({
+            type: "ADD_MESSAGE",
+            message: {
+              id: mkId("m"),
+              kind: "assistant",
+              text: ev.answer,
+              browsing: { query: m.text, sources: ev.sources },
+            },
+          });
+        }
+        if (ev.type === "tool_error") {
+          endBrowsing();
+          log("Browsing failed", ev.message);
+          dispatch({
+            type: "ADD_MESSAGE",
+            message: {
+              id: mkId("m"),
+              kind: "assistant",
+              text: "",
+              browsing: { query: m.text, sources: [], error: ev.message },
+            },
+          });
+        }
+      },
+    });
+  };
+  const send = (m: QueuedMessage) => {
+    if (browsingRef.current.enabled) runBrowsing(m);
+    else runMessage(m);
   };
   const runMessage = (m: QueuedMessage) => {
     if (m.action) { chat.onAction(m.action); return; }
@@ -183,7 +256,7 @@ export default function Studio() {
       const m = stateRef.current.queue[0];
       if (!m || stateRef.current.phase !== "done") return;
       dispatch({ type: "QUEUE_REMOVE", id: m.id });
-      runMessage(m);
+      send(m);
     }, 600);
     return () => clearTimeout(timer);
   }, [state.phase, state.queue]);
@@ -193,7 +266,7 @@ export default function Studio() {
       if (!message && !image) return;
       const m = { id: mkId("m"), text: message || `Attached ${image?.name}`, image };
       if (isWorking(stateRef.current.phase)) dispatch({ type: "QUEUE_ADD", message: m });
-      else runMessage(m);
+      else send(m);
     },
     onVoice: (duration) => {
       if (isWorking(stateRef.current.phase)) { dispatch({ type: "QUEUE_ADD", message: { id: mkId("m"), text: FAKE_TRANSCRIPT } }); return; }
@@ -254,6 +327,12 @@ export default function Studio() {
     onDiscard: () => { targetChain.current = []; pendingMutation.current = null; dispatch({ type: "DISCARD" }); },
     onQueueRemove: (id) => dispatch({ type: "QUEUE_REMOVE", id }),
     onSendQueued: () => { dispatch({ type: "PHASE", phase: "done" }); },
+    onRetryBrowse: () => {
+      const lastUser = [...stateRef.current.messages].reverse().find((m) => m.kind === "user");
+      if (!lastUser || lastUser.kind !== "user" || isWorking(stateRef.current.phase)) return;
+      stateRef.current.messages.filter((m) => m.kind === "assistant" && m.browsing?.error).forEach((m) => dispatch({ type: "REMOVE_MESSAGE", id: m.id }));
+      runBrowsing({ id: mkId("m"), text: lastUser.text });
+    },
   };
 
   const panel: PanelHandlers = {
@@ -317,7 +396,7 @@ export default function Studio() {
 
       <div className="flex min-h-0 flex-1">
         <motion.div layout transition={{ type: "spring", stiffness: 420, damping: 38 }} className="min-w-0 flex-1">
-          <ChatPane state={state} h={chat} initialIdea={initialIdea} />
+          <ChatPane state={state} h={chat} initialIdea={initialIdea} browsing={browsing} />
         </motion.div>
 
         {/* Desktop workspace */}

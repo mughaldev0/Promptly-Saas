@@ -1,9 +1,11 @@
 import * as React from "react";
-import { Plus, Mic, ArrowUp, X, Square } from "lucide-react";
+import { Plus, Mic, ArrowUp, X, Square, Globe, Paperclip, Image } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AnimatedCaretField } from "./animated-caret-field";
 import { Button } from "./button";
 import { motion, useReducedMotion } from "framer-motion";
+import { BrowsingChip } from "./browsing-chip";
+import type { BrowsingStatus } from "@/hooks/use-browsing";
 
 export type PromptBoxSubmit = { message: string; image?: { name: string; url: string } };
 
@@ -15,11 +17,101 @@ export interface PromptBoxProps extends Omit<React.FormHTMLAttributes<HTMLFormEl
   initialValue?: string;
   working?: boolean;
   onStop?: () => void;
+  /** Browsing toggle state; when provided the "+" button opens a menu. */
+  browsing?: { enabled: boolean; status: BrowsingStatus; toggle: () => void };
+}
+
+const MENU_EASE = [0.23, 1, 0.32, 1] as const;
+
+/** Popover menu behind the "+" button: Browse the web / Upload file / Add image. */
+function PlusMenu({ onBrowse, onPick, }: { onBrowse: () => void; onPick: () => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [active, setActive] = React.useState(0);
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const itemRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const reduce = useReducedMotion();
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown);
+    return () => window.removeEventListener("pointerdown", onDown);
+  }, [open]);
+
+  React.useEffect(() => {
+    if (open) {
+      setActive(0);
+      requestAnimationFrame(() => itemRefs.current[0]?.focus());
+    }
+  }, [open]);
+
+  const items = [
+    { label: "Browse the web", icon: Globe, run: onBrowse },
+    { label: "Upload file", icon: Paperclip, run: onPick },
+    { label: "Add image", icon: Image, run: onPick },
+  ];
+
+  const choose = (i: number) => {
+    setOpen(false);
+    items[i].run();
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className="relative"
+      onKeyDown={(e) => {
+        if (!open) return;
+        if (e.key === "Escape") { e.preventDefault(); setOpen(false); }
+        if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => { const n = (a + 1) % items.length; itemRefs.current[n]?.focus(); return n; }); }
+        if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => { const n = (a - 1 + items.length) % items.length; itemRefs.current[n]?.focus(); return n; }); }
+        if (e.key === "Enter") { e.preventDefault(); choose(active); }
+      }}
+    >
+      <motion.div
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96, filter: "blur(6px)" }}
+        animate={open ? (reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }) : (reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96, filter: "blur(6px)" })}
+        transition={open ? { duration: reduce ? 0.15 : 0.22, ease: MENU_EASE } : { duration: 0.14 }}
+        className="browsing-menu"
+        role="menu"
+        aria-label="Attach"
+        style={{ pointerEvents: open ? "auto" : "none" }}
+      >
+        {items.map((item, i) => (
+          <button
+            key={item.label}
+            ref={(el) => { itemRefs.current[i] = el; }}
+            type="button"
+            role="menuitem"
+            tabIndex={open ? 0 : -1}
+            data-active={active === i}
+            className="browsing-menu-item"
+            onClick={() => choose(i)}
+          >
+            <item.icon className="size-4" aria-hidden />
+            {item.label}
+          </button>
+        ))}
+      </motion.div>
+      <button
+        type="button"
+        aria-label="Attach"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex size-9 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-muted active:scale-[0.97]"
+      >
+        <Plus className="size-4" />
+      </button>
+    </div>
+  );
 }
 
 /** Rounded chat composer: attach (+), auto-growing textarea, mic and send. */
 export const PromptBox = React.forwardRef<HTMLTextAreaElement, PromptBoxProps>(
-  ({ className, onSubmit, onMicClick, placeholder = "Message…", disabled, initialValue = "", working = false, onStop, ...props }, ref) => {
+  ({ className, onSubmit, onMicClick, placeholder = "Message…", disabled, initialValue = "", working = false, onStop, browsing, ...props }, ref) => {
     const [value, setValue] = React.useState(initialValue);
     const [image, setImage] = React.useState<{ name: string; url: string } | null>(null);
     const innerRef = React.useRef<HTMLTextAreaElement>(null);
@@ -91,14 +183,13 @@ export const PromptBox = React.forwardRef<HTMLTextAreaElement, PromptBoxProps>(
               e.target.value = "";
             }}
           />
-          <button
-            type="button"
-            aria-label="Attach image"
-            onClick={() => fileRef.current?.click()}
-            className="flex size-9 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-muted active:scale-[0.97]"
-          >
-            <Plus className="size-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <PlusMenu
+              onBrowse={() => browsing?.toggle()}
+              onPick={() => fileRef.current?.click()}
+            />
+            {browsing && <BrowsingChip enabled={browsing.enabled} status={browsing.status} onToggle={browsing.toggle} />}
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"

@@ -131,7 +131,7 @@ export default function ThinkingState({
   speed?: number;
   /** Force collapsed (false) / expanded (true); null follows the auto sequence. */
   defaultExpanded?: boolean | null;
-  override?: { active?: string; done?: string; rows?: ThinkingRow[] };
+  override?: { active?: string; done?: string; rows?: ThinkingRow[]; query?: string; more?: number };
 }) {
   const [steps] = useState(() => STAGES.map((ms) => Math.round(ms * speed)));
   const stage = useSequence(steps, autoStart);
@@ -351,12 +351,12 @@ export default function ThinkingState({
                   </div>
                 );
               })}
-              {variant === "Search" && stage >= 3 && (
+              {variant === "Search" && stage >= 3 && (override?.more ?? 7) > 0 && (
                 <span
                   className="text-[12px] text-ink-3"
                   style={{ animation: "fade-in 300ms ease-out both" }}
                 >
-                  +7 more
+                  +{override?.more ?? 7} more
                 </span>
               )}
             </div>

@@ -13,7 +13,12 @@ import { useSpeech, speechSentences, type SpeechController } from "@/hooks/use-s
 import { MessageActions } from "./MessageActions";
 import { QueuePills } from "./QueuePills";
 import { Button } from "@/components/ui/button";
+import type { Browsing } from "@/hooks/use-browsing";
 import "./chat-enhancements.css";
+
+const domainOf = (url: string) => {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+};
 
 const EXAMPLES = [
   "A habit tracker for remote teams with weekly check-ins",
@@ -35,9 +40,10 @@ export type ChatHandlers = {
   onDiscard: () => void;
   onQueueRemove: (id: string) => void;
   onSendQueued: () => void;
+  onRetryBrowse?: () => void;
 };
 
-export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h: ChatHandlers; initialIdea?: string }) {
+export function ChatPane({ state, h, initialIdea = "", browsing }: { state: StudioState; h: ChatHandlers; initialIdea?: string; browsing?: Browsing }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -143,6 +149,7 @@ export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h
                     onStop={() => { speech.stop(); h.onStop(); }}
                     onSubmit={(_e, data) => h.onSubmit(data)}
                     onMicClick={() => setRecording(true)}
+                    browsing={browsing ? { enabled: browsing.enabled, status: browsing.status, toggle: browsing.toggle } : undefined}
                   />
                 </motion.div>
               )}
@@ -183,8 +190,33 @@ function MessageView({ m, h, state, speech, latest }: { m: Message; h: ChatHandl
     case "assistant":
       return (
         <div className="assistant-message flex flex-col gap-3">
-          <div><BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
-          <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>
+          {m.browsing?.error && (
+            <BlurReveal className="flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-muted-foreground">
+              Browsing is unavailable right now
+              <button
+                type="button"
+                onClick={() => h.onRetryBrowse?.()}
+                className="font-medium text-foreground underline-offset-2 transition-colors hover:underline"
+              >
+                Retry
+              </button>
+            </BlurReveal>
+          )}
+          {m.text && <div><BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
+          <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
+          {m.browsing && !m.browsing.error && (
+            <ThinkingState
+              variant="Search"
+              speed={0.01}
+              defaultExpanded={false}
+              override={{
+                done: `Browsed the web · ${m.browsing.sources.length} source${m.browsing.sources.length === 1 ? "" : "s"}`,
+                query: m.browsing.query,
+                rows: m.browsing.sources.slice(0, 4).map((s) => ({ primary: s.title, secondary: domainOf(s.url), href: s.url })),
+                more: Math.max(0, m.browsing.sources.length - 4),
+              }}
+            />
+          )}
           {m.voice && <VoiceBubble seed={m.voice.seed} duration={m.voice.duration} variant="light" />}
           {m.actions && (
             <BlurReveal delay={0.15} className="flex flex-wrap gap-2">
