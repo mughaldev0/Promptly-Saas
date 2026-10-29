@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Copy, Check } from "lucide-react";
@@ -31,7 +32,7 @@ export function CopyButton({ text, label, className }: { text: string; label?: s
           initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.6, opacity: 0 }}
-          transition={{ duration: 0.14 }}
+          transition={{ duration: motionTokens.duration.micro }}
           className="flex"
         >
           {done ? <Check className="size-3.5 text-green" /> : <Copy className="size-3.5" />}
@@ -140,7 +141,7 @@ export function PillTabs<T extends string>({
               <motion.span
                 layoutId={`pill-${id}`}
                 className="absolute inset-0 rounded-full bg-st-surface shadow-st-btn"
-                transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                transition={motionTokens.spring.snappy}
               />
             )}
             <span className="relative">{it.label}</span>

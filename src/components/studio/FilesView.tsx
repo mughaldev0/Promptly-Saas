@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { ChevronRight, FileCode2, Folder, FolderOpen, Undo2, Redo2, Copy, Download, RotateCcw } from "lucide-react";
@@ -77,7 +78,7 @@ function TreeRow({
             className="ml-auto size-1.5 shrink-0 rounded-full bg-st-accent"
             initial={{ scale: 0 }}
             animate={{ scale: [0, 1.4, 1] }}
-            transition={{ duration: 0.5, ease: EASE_OUT }}
+            transition={{ duration: motionTokens.duration.panel, ease: EASE_OUT }}
             title="Imports updated"
           />
         )}
@@ -85,7 +86,7 @@ function TreeRow({
       {isDir && (
         <div
           className="grid transition-[grid-template-rows] duration-300"
-          style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "cubic-bezier(0.23,1,0.32,1)" }}
+          style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}
         >
           <div className="overflow-hidden">
             {(node.children ?? []).map((child) => (

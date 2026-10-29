@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Play, Pause } from "lucide-react";
@@ -80,7 +81,7 @@ export function VoiceBubble({
             initial={{ scale: 0.6, rotate: -45, opacity: 0 }}
             animate={{ scale: 1, rotate: 0, opacity: 1 }}
             exit={{ scale: 0.6, rotate: 45, opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: motionTokens.duration.exit }}
             className="flex"
           >
             {playing ? <Pause className="size-4" strokeWidth={2} /> : <Play className="ml-0.5 size-4" strokeWidth={2} />}

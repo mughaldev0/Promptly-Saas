@@ -42,7 +42,7 @@ export function TextRevealFaqs({ items }: { items: FaqItem[] }) {
               className="grid"
               style={{
                 gridTemplateRows: isOpen ? "1fr" : "0fr",
-                transition: "grid-template-rows 400ms cubic-bezier(0.23, 1, 0.32, 1)",
+                transition: "grid-template-rows 400ms var(--st-ease-out-expo)",
               }}
             >
               <div className="overflow-hidden">

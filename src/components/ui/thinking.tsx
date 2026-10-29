@@ -221,7 +221,7 @@ export default function ThinkingState({
         style={{
           gridTemplateRows: expanded ? "1fr" : "0fr",
           opacity: expanded ? 1 : 0,
-          transitionTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
+          transitionTimingFunction: "var(--st-ease-out-expo)",
         }}
       >
         <div className="overflow-hidden">
@@ -232,7 +232,7 @@ export default function ThinkingState({
               style={{
                 top: -8,
                 height: lineHeight ? lineHeight - 2 : 0,
-                transition: "height 500ms cubic-bezier(0.23,1,0.32,1)",
+                transition: "height 500ms var(--st-ease-out-expo)",
               }}
             />
             <div ref={traceRef} className="flex flex-col gap-1 py-1">
@@ -241,7 +241,7 @@ export default function ThinkingState({
                   className="flex h-6 items-center gap-2 px-1.5"
                   style={{
                     animation: expanded
-                      ? "fade-up 300ms cubic-bezier(0.23,1,0.32,1) both"
+                      ? "fade-up 300ms var(--st-ease-out-expo) both"
                       : undefined,
                   }}
                 >
@@ -309,7 +309,7 @@ export default function ThinkingState({
                 const rowClass =
                   "flex min-h-7 w-full items-center gap-2 rounded-chip px-1.5 py-0.5 text-left";
                 const animation = {
-                  animation: `fade-up 320ms cubic-bezier(0.23,1,0.32,1) ${i * 120}ms both`,
+                  animation: `fade-up var(--st-dur-base) var(--st-ease-out-expo) ${i * 120}ms both`,
                 };
 
                 if (variant === "Search") {

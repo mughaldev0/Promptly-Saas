@@ -54,7 +54,7 @@ export function ToolCallCard({ rec, onSelect }: { rec: ToolCallRecord; onSelect?
         if (p && onSelect) onSelect(p);
       }}
       className="flex min-h-7 w-full max-w-[380px] items-center gap-2 rounded-chip px-1.5 py-0.5 text-left transition-colors duration-150 hover:bg-hover"
-      style={{ animation: "fade-up 320ms cubic-bezier(0.23,1,0.32,1) both" }}
+      style={{ animation: "fade-up var(--st-dur-base) var(--st-ease-out-expo) both" }}
     >
       <Icon className="size-3.5 shrink-0 text-ink-3" strokeWidth={2} />
       <span className="min-w-0 truncate text-ui-sm font-medium text-ink">{LABELS[rec.name] ?? rec.name}</span>

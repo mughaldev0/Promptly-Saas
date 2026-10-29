@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUp, X } from "lucide-react";
@@ -168,8 +169,8 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
 
 const bubbleMotion = (reduce: boolean | null) => ({
   initial: reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(8px)" },
-  animate: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.32, ease: EASE_OUT } },
-  exit: reduce ? { opacity: 0, transition: { duration: 0.14 } } : { opacity: 0, filter: "blur(6px)", transition: { duration: 0.16 } },
+  animate: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: motionTokens.duration.base, ease: EASE_OUT } },
+  exit: reduce ? { opacity: 0, transition: { duration: motionTokens.duration.micro } } : { opacity: 0, filter: "blur(6px)", transition: { duration: motionTokens.duration.exit } },
 });
 
 function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean; audio: MessageAudioController }) {
@@ -257,7 +258,7 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
               <motion.div
                 key="chips"
                 className="flex flex-wrap gap-2"
-                exit={reduce ? { opacity: 0, transition: { duration: 0.14 } } : { opacity: 0, filter: "blur(6px)", transition: { duration: 0.14 } }}
+                exit={reduce ? { opacity: 0, transition: { duration: motionTokens.duration.micro } } : { opacity: 0, filter: "blur(6px)", transition: { duration: motionTokens.duration.micro } }}
               >
                 <BlurReveal delay={0}>
                   <button

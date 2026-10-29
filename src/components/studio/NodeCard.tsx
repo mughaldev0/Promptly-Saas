@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useState } from "react";
 import { Reorder, motion, useDragControls, useReducedMotion } from "framer-motion";
 import { ChevronDown, GripVertical } from "lucide-react";
@@ -84,7 +85,7 @@ export function NodeCard({
           style={{ height: "calc(100% + 4px)" }}
           initial={{ scaleY: 0 }}
           animate={{ scaleY: 1 }}
-          transition={{ duration: 0.5, ease: EASE_OUT }}
+          transition={{ duration: motionTokens.duration.panel, ease: EASE_OUT }}
         />
       )}
       <motion.span
@@ -134,7 +135,7 @@ export function NodeCard({
 
         <div
           className="grid transition-[grid-template-rows] duration-[400ms]"
-          style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "cubic-bezier(0.23,1,0.32,1)" }}
+          style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}
         >
           <div className="overflow-hidden">
             {open && (

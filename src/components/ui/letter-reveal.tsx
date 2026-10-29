@@ -23,7 +23,7 @@ export function LetterReveal({ text, play, delay = 120, stagger, className }: Le
   const total = units;
   const letterStyle = (i: number): React.CSSProperties => ({
     display: "inline-block",
-    animation: "letter-blur-in 380ms cubic-bezier(0.23, 1, 0.32, 1) both",
+    animation: "letter-blur-in 380ms var(--st-ease-out-expo) both",
     animationDelay: `${delay + i * step}ms`,
     willChange: done ? undefined : "opacity, filter, transform",
   });

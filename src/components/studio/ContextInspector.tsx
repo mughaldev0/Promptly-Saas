@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 /**
  * Dev-only context inspector (Ctrl+Shift+K): token budget by layer and the
  * keep/summarize/drop report from the last buildContext run. Hidden in
@@ -88,7 +89,7 @@ export function ContextInspector({
           className="absolute inset-x-2 top-2 z-30 flex max-h-[70%] flex-col overflow-hidden rounded-xl border border-line bg-st-surface shadow-st-card"
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8, filter: "blur(8px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.24, ease: EASE_OUT } }}
-          exit={{ opacity: 0, transition: { duration: 0.14 } }}
+          exit={{ opacity: 0, transition: { duration: motionTokens.duration.micro } }}
         >
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <span className="text-[12px] font-semibold text-ink">Context inspector</span>

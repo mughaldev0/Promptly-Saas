@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import type { Activity, ThinkingSpec } from "@/lib/studio-reducer";
@@ -64,7 +65,7 @@ export function AgentFeed({
             key={a.id}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.32, ease: EASE_OUT, delay: Math.min(i, 4) * 0.06 }}
+            transition={{ duration: motionTokens.duration.base, ease: EASE_OUT, delay: Math.min(i, 4) * 0.06 }}
             className="flex min-h-7 items-center gap-2 rounded-chip px-1.5 py-0.5 transition-colors duration-100 hover:bg-hover"
           >
             {a.status === "running" ? (

@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import * as React from "react";
 import { Plus, Mic, ArrowUp, X, Square, Globe, Paperclip, Image } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -73,7 +74,7 @@ function PlusMenu({ onBrowse, onPick, }: { onBrowse: () => void; onPick: () => v
       <motion.div
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96, filter: "blur(6px)" }}
         animate={open ? (reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }) : (reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96, filter: "blur(6px)" })}
-        transition={open ? { duration: reduce ? 0.15 : 0.22, ease: MENU_EASE } : { duration: 0.14 }}
+        transition={open ? { duration: reduce ? 0.15 : 0.22, ease: MENU_EASE } : { duration: motionTokens.duration.micro }}
         className="browsing-menu"
         role="menu"
         aria-label="Attach"

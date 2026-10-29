@@ -96,7 +96,7 @@ export default function ApprovalCard({
             <span
               className="flex size-6 items-center justify-center rounded-full bg-green text-white"
               style={{
-                animation: "pop-in 300ms cubic-bezier(0.23,1,0.32,1) both",
+                animation: "pop-in 300ms var(--st-ease-out-expo) both",
               }}
             >
               <svg
@@ -116,7 +116,7 @@ export default function ApprovalCard({
               className="text-ui font-medium text-ink"
               style={{
                 animation:
-                  "fade-up 350ms cubic-bezier(0.23,1,0.32,1) 100ms both",
+                  "fade-up 350ms var(--st-ease-out-expo) 100ms both",
               }}
             >
               Answers sent
@@ -134,7 +134,7 @@ export default function ApprovalCard({
             key={qi}
             className="primitive-card-pad"
             style={{
-              animation: "fade-up 350ms cubic-bezier(0.23,1,0.32,1) both",
+              animation: "fade-up 350ms var(--st-ease-out-expo) both",
             }}
           >
             <div className="flex items-start justify-between gap-3">
