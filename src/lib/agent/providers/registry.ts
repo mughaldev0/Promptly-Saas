@@ -5,32 +5,26 @@
  */
 import { browsingConfig } from "../config";
 import { createMockProvider } from "./mock";
+import { createTavilyProvider } from "./tavily";
+import { createBraveProvider } from "./brave";
+import { createSerperProvider } from "./serper";
+import { createExaProvider } from "./exa";
+import { createFirecrawlProvider } from "./firecrawl";
 import type { BrowsingProvider } from "./types";
 
 export function getProvider(): BrowsingProvider {
   switch (browsingConfig.provider) {
     case "mock":
       return createMockProvider();
-    case "tavily": {
-      // Lazily imported so stub files never ship real code paths.
-      const { createTavilyProvider } = require("./tavily") as typeof import("./tavily");
+    case "tavily":
       return createTavilyProvider();
-    }
-    case "brave": {
-      const { createBraveProvider } = require("./brave") as typeof import("./brave");
+    case "brave":
       return createBraveProvider();
-    }
-    case "serper": {
-      const { createSerperProvider } = require("./serper") as typeof import("./serper");
+    case "serper":
       return createSerperProvider();
-    }
-    case "exa": {
-      const { createExaProvider } = require("./exa") as typeof import("./exa");
+    case "exa":
       return createExaProvider();
-    }
-    case "firecrawl": {
-      const { createFirecrawlProvider } = require("./firecrawl") as typeof import("./firecrawl");
+    case "firecrawl":
       return createFirecrawlProvider();
-    }
   }
 }
