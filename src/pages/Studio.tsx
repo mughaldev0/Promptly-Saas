@@ -217,6 +217,7 @@ export default function Studio() {
               id: mkId("m"),
               kind: "assistant",
               text: ev.answer,
+              voice: withVoice(ev.answer),
               browsing: { query: m.text, sources: ev.sources },
             },
           });
