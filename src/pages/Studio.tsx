@@ -139,6 +139,7 @@ export default function Studio() {
   };
 
   const onThinkingDone = (spec: ThinkingSpec) => {
+    if (spec.next === "browse") return; // browsing runs on agent events, not the thinking clock
     if (!isWorking(stateRef.current.phase)) return;
     stateRef.current.messages.filter((m) => m.kind === "thinking" && m.spec === spec).forEach((m) => dispatch({ type: "REMOVE_MESSAGE", id: m.id }));
     if (spec.next === "ask") {
@@ -255,7 +256,7 @@ export default function Studio() {
       const m = stateRef.current.queue[0];
       if (!m || stateRef.current.phase !== "done") return;
       dispatch({ type: "QUEUE_REMOVE", id: m.id });
-      runMessage(m);
+      send(m);
     }, 600);
     return () => clearTimeout(timer);
   }, [state.phase, state.queue]);
@@ -265,7 +266,7 @@ export default function Studio() {
       if (!message && !image) return;
       const m = { id: mkId("m"), text: message || `Attached ${image?.name}`, image };
       if (isWorking(stateRef.current.phase)) dispatch({ type: "QUEUE_ADD", message: m });
-      else runMessage(m);
+      else send(m);
     },
     onVoice: (duration) => {
       if (isWorking(stateRef.current.phase)) { dispatch({ type: "QUEUE_ADD", message: { id: mkId("m"), text: FAKE_TRANSCRIPT } }); return; }
@@ -326,6 +327,12 @@ export default function Studio() {
     onDiscard: () => { targetChain.current = []; pendingMutation.current = null; dispatch({ type: "DISCARD" }); },
     onQueueRemove: (id) => dispatch({ type: "QUEUE_REMOVE", id }),
     onSendQueued: () => { dispatch({ type: "PHASE", phase: "done" }); },
+    onRetryBrowse: () => {
+      const lastUser = [...stateRef.current.messages].reverse().find((m) => m.kind === "user");
+      if (!lastUser || lastUser.kind !== "user" || isWorking(stateRef.current.phase)) return;
+      stateRef.current.messages.filter((m) => m.kind === "assistant" && m.browsing?.error).forEach((m) => dispatch({ type: "REMOVE_MESSAGE", id: m.id }));
+      runBrowsing({ id: mkId("m"), text: lastUser.text });
+    },
   };
 
   const panel: PanelHandlers = {
@@ -389,7 +396,7 @@ export default function Studio() {
 
       <div className="flex min-h-0 flex-1">
         <motion.div layout transition={{ type: "spring", stiffness: 420, damping: 38 }} className="min-w-0 flex-1">
-          <ChatPane state={state} h={chat} initialIdea={initialIdea} />
+          <ChatPane state={state} h={chat} initialIdea={initialIdea} browsing={browsing} />
         </motion.div>
 
         {/* Desktop workspace */}
