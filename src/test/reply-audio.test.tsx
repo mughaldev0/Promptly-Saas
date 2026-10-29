@@ -25,15 +25,32 @@ describe("reply audio", () => {
     expect(audioStatus(result.current.audio.m1)).toBe("none");
   });
 
-  it("Listen creates one bubble; clicking again removes it and cancels speech", () => {
+  it("Listen speaks the reply directly; clicking again stops it", () => {
     const { result } = renderHook(() => useMessageAudio(0));
-    act(() => result.current.toggleListen("m1"));
+    act(() => result.current.toggleListen("m1", "Hello there."));
     expect(Object.values(result.current.audio).filter((a) => a.listen)).toHaveLength(1);
-    const { unmount } = render(<ReplyAudioBubble id="m1" text="Hello there. How are you?" mode="listen" autoPlay onClose={() => {}} />);
-    expect(synth.speak).toHaveBeenCalled();
-    act(() => result.current.toggleListen("m1"));
-    unmount();
+    expect(synth.speak.mock.calls.at(-1)?.[0].text).toBe("Hello there.");
+    act(() => result.current.toggleListen("m1", "Hello there."));
     expect(result.current.audio.m1.listen).toBe(false);
+    expect(synth.cancel).toHaveBeenCalled();
+  });
+
+  it("completion clears the inline listening state", () => {
+    const { result } = renderHook(() => useMessageAudio(0));
+    act(() => result.current.toggleListen("m1", "Hello there."));
+    const utterance = synth.speak.mock.calls.at(-1)?.[0] as FakeUtterance;
+    act(() => utterance.onend?.());
+    expect(result.current.audio.m1.listen).toBe(false);
+  });
+
+  it("listening to another reply clears the previous reply", () => {
+    const { result, unmount } = renderHook(() => useMessageAudio(0));
+    act(() => result.current.toggleListen("m1", "First reply."));
+    act(() => result.current.toggleListen("m2", "Second reply."));
+    expect(result.current.audio.m1.listen).toBe(false);
+    expect(result.current.audio.m2.listen).toBe(true);
+    synth.cancel.mockClear();
+    unmount();
     expect(synth.cancel).toHaveBeenCalled();
   });
 

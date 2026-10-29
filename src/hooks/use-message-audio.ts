@@ -1,5 +1,8 @@
+// @refresh reset
+// Remount consumers during live edits: this hook also contains the export reducer.
+// Keeping a stale flattened hook layout can assign a ref slot to that reducer.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { stopAllPlayback } from "@/lib/tts";
+import { claimPlayback, getTts, releasePlayback, stopAllPlayback, type TtsPlayback } from "@/lib/tts";
 import { useReplyExport } from "./use-reply-export";
 
 export type ExportStatus = "none" | "generating" | "ready" | "error";
@@ -18,13 +21,14 @@ export function audioStatus(a?: MessageAudio): AudioStatus {
 const EMPTY: MessageAudio = { listen: false, export: "none" };
 
 /**
- * On-demand audio for assistant messages. Lives only in UI state: these bubbles
+ * On-demand audio for assistant messages. Lives only in UI state: these controls
  * never enter the reducer, chain context or Inputs tab.
  */
 export function useMessageAudio(resetKey: unknown) {
   const [audio, setAudio] = useState<Record<string, MessageAudio>>({});
   const cache = useRef(new Map<string, { blob: Blob; url: string }>());
   const timers = useRef(new Map<string, number>());
+  const listening = useRef<{ id: string; playback: TtsPlayback } | null>(null);
 
   const patch = useCallback((id: string, p: Partial<MessageAudio>) => setAudio((s) => ({ ...s, [id]: { ...(s[id] ?? EMPTY), ...p } })), []);
 
@@ -40,13 +44,21 @@ export function useMessageAudio(resetKey: unknown) {
   useEffect(() => { clearAll(); }, [resetKey, clearAll]);
   useEffect(() => () => clearAll(), [clearAll]);
 
-  const toggleListen = useCallback((id: string) => {
-    setAudio((s) => {
-      const cur = s[id] ?? EMPTY;
-      if (cur.listen) stopAllPlayback();
-      return { ...s, [id]: { ...cur, listen: !cur.listen } };
-    });
-  }, []);
+  const toggleListen = useCallback((id: string, text: string) => {
+    if (listening.current?.id === id) { stopAllPlayback(); return; }
+    const playback = getTts().speak(text);
+    const finish = () => {
+      if (listening.current?.playback !== playback) return;
+      listening.current = null;
+      patch(id, { listen: false });
+      releasePlayback(playback);
+    };
+    claimPlayback(`listen:${id}`, playback, finish);
+    listening.current = { id, playback };
+    playback.onEnd(finish);
+    patch(id, { listen: true });
+    try { playback.play(); } catch { playback.stop(); finish(); }
+  }, [patch]);
 
   const closeListen = useCallback((id: string) => { stopAllPlayback(); patch(id, { listen: false }); }, [patch]);
 
