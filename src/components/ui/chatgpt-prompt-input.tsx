@@ -111,7 +111,7 @@ function PlusMenu({ onBrowse, onPick, }: { onBrowse: () => void; onPick: () => v
 
 /** Rounded chat composer: attach (+), auto-growing textarea, mic and send. */
 export const PromptBox = React.forwardRef<HTMLTextAreaElement, PromptBoxProps>(
-  ({ className, onSubmit, onMicClick, placeholder = "Message…", disabled, initialValue = "", working = false, onStop, ...props }, ref) => {
+  ({ className, onSubmit, onMicClick, placeholder = "Message…", disabled, initialValue = "", working = false, onStop, browsing, ...props }, ref) => {
     const [value, setValue] = React.useState(initialValue);
     const [image, setImage] = React.useState<{ name: string; url: string } | null>(null);
     const innerRef = React.useRef<HTMLTextAreaElement>(null);
@@ -183,14 +183,13 @@ export const PromptBox = React.forwardRef<HTMLTextAreaElement, PromptBoxProps>(
               e.target.value = "";
             }}
           />
-          <button
-            type="button"
-            aria-label="Attach image"
-            onClick={() => fileRef.current?.click()}
-            className="flex size-9 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-muted active:scale-[0.97]"
-          >
-            <Plus className="size-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <PlusMenu
+              onBrowse={() => browsing?.toggle()}
+              onPick={() => fileRef.current?.click()}
+            />
+            {browsing && <BrowsingChip enabled={browsing.enabled} status={browsing.status} onToggle={browsing.toggle} />}
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
