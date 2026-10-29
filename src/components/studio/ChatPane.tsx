@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowUp, X } from "lucide-react";
 import type { Message, StudioState, ThinkingSpec } from "@/lib/studio-reducer";
 import { QUESTIONS } from "@/lib/chain";
@@ -8,6 +8,12 @@ import ApprovalCard, { type ApprovalAnswers } from "@/components/ui/approval-car
 import { PromptBox, type PromptBoxSubmit } from "@/components/ui/chatgpt-prompt-input";
 import { VoiceBubble } from "@/components/ui/voice-bubble";
 import { BlurReveal, BlurRevealText, EASE_OUT } from "@/components/ui/blur-reveal";
+import { isWorking } from "@/lib/studio-reducer";
+import { useSpeech, speechSentences, type SpeechController } from "@/hooks/use-speech";
+import { MessageActions } from "./MessageActions";
+import { QueuePills } from "./QueuePills";
+import { Button } from "@/components/ui/button";
+import "./chat-enhancements.css";
 
 const EXAMPLES = [
   "A habit tracker for remote teams with weekly check-ins",
@@ -24,6 +30,11 @@ export type ChatHandlers = {
   onThinkingDone: (spec: ThinkingSpec) => void;
   onAction: (action: string) => void;
   onOpenChain: () => void;
+  onStop: () => void;
+  onContinue: () => void;
+  onDiscard: () => void;
+  onQueueRemove: (id: string) => void;
+  onSendQueued: () => void;
 };
 
 export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h: ChatHandlers; initialIdea?: string }) {
@@ -31,7 +42,12 @@ export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h
   const innerRef = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const [recording, setRecording] = useState(false);
-  const busy = state.phase === "thinking" || state.phase === "building" || state.phase === "asking";
+  const busy = isWorking(state.phase);
+  const userKey = state.messages.filter((m) => m.kind === "user" || m.kind === "user-voice").at(-1)?.id ?? "";
+  const speech = useSpeech(userKey);
+  const latest = state.messages.filter((m) => m.kind === "assistant").at(-1)?.id;
+  const reduce = useReducedMotion();
+  useEffect(() => { if (state.phase === "stopped" || state.phase === "idle") speech.stop(); }, [state.phase, speech.stop]);
 
   // Auto-scroll while the user is near the bottom; don't fight manual scrolling.
   useEffect(() => {
@@ -84,10 +100,11 @@ export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h
                 <motion.div
                   key={m.id}
                   layout="position"
+                  layoutId={m.kind === "user" && !reduce ? m.id : undefined}
                   exit={{ opacity: 0, height: 0, filter: "blur(6px)", transition: { duration: 0.3, ease: EASE_OUT } }}
                   className="overflow-visible"
                 >
-                  <MessageView m={m} h={h} state={state} />
+                  <MessageView m={m} h={h} state={state} speech={speech} latest={m.id === latest} />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -100,6 +117,13 @@ export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h
         <div className="h-16 bg-gradient-to-t from-background to-transparent" />
         <div className="pointer-events-auto bg-background px-4 pb-4">
           <div className="mx-auto w-full max-w-2xl">
+            <QueuePills queue={state.queue} onRemove={h.onQueueRemove} />
+            {state.phase === "stopped" && <div className="mb-2 flex flex-wrap gap-1.5">
+              <Button variant="ghost" size="sm" className="h-8 rounded-full text-xs text-ink-2" onClick={h.onContinue}>Continue</Button>
+              <Button variant="ghost" size="sm" className="h-8 rounded-full text-xs text-ink-2" onClick={h.onDiscard}>Discard</Button>
+              {state.queue.length > 0 && <Button variant="ghost" size="sm" className="h-8 rounded-full text-xs text-ink-2" onClick={h.onSendQueued}>Send queued</Button>}
+              <Button variant="ghost" size="icon-sm" className="size-8 text-ink-3" aria-label="Stop generating" onClick={h.onStop}><X className="size-3" /></Button>
+            </div>}
             <AnimatePresence mode="wait" initial={false}>
               {recording ? (
                 <Recorder
@@ -114,10 +138,11 @@ export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h
                 <motion.div key="box" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.18 }}>
                   <PromptBox
                     initialValue={empty ? initialIdea : ""}
-                    placeholder={busy ? "The agent is working…" : empty ? "Describe your product idea…" : "Ask for a change or a new idea…"}
-                    disabled={busy}
+                    placeholder={busy ? "Add a message to the queue…" : empty ? "Describe your product idea…" : "Ask for a change or a new idea…"}
+                    working={busy}
+                    onStop={() => { speech.stop(); h.onStop(); }}
                     onSubmit={(_e, data) => h.onSubmit(data)}
-                    onMicClick={() => !busy && setRecording(true)}
+                    onMicClick={() => setRecording(true)}
                   />
                 </motion.div>
               )}
@@ -129,7 +154,7 @@ export function ChatPane({ state, h, initialIdea = "" }: { state: StudioState; h
   );
 }
 
-function MessageView({ m, h, state }: { m: Message; h: ChatHandlers; state: StudioState }) {
+function MessageView({ m, h, state, speech, latest }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean }) {
   switch (m.kind) {
     case "user":
       return (
@@ -157,8 +182,9 @@ function MessageView({ m, h, state }: { m: Message; h: ChatHandlers; state: Stud
       );
     case "assistant":
       return (
-        <div className="flex flex-col gap-3">
-          <BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground">{m.text}</BlurReveal>
+        <div className="assistant-message flex flex-col gap-3">
+          <div><BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
+          <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>
           {m.voice && <VoiceBubble seed={m.voice.seed} duration={m.voice.duration} variant="light" />}
           {m.actions && (
             <BlurReveal delay={0.15} className="flex flex-wrap gap-2">
@@ -185,6 +211,21 @@ function MessageView({ m, h, state }: { m: Message; h: ChatHandlers; state: Stud
         </div>
       );
   }
+}
+
+function SpokenText({ text, id, speech }: { text: string; id: string; speech: SpeechController }) {
+  const active = speech.id === id ? speech.sentence : -1;
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    const el = ref.current?.querySelector(`[data-sentence="${active}"]`);
+    if (!el || active < 0) return;
+    const rect = el.getBoundingClientRect();
+    const scroll = el.closest(".overflow-y-auto");
+    const bounds = scroll?.getBoundingClientRect();
+    if (bounds && (rect.top < bounds.top || rect.bottom > bounds.bottom)) el.scrollIntoView({ block: "center", behavior: reduce ? "instant" : "smooth" });
+  }, [active, reduce]);
+  return <span ref={ref}>{speechSentences(text).map((sentence, i) => <span key={i} data-sentence={i} className="speech-sentence">{active === i && <motion.span layoutId={reduce ? undefined : `speech-highlight-${id}`} className="speech-highlight" transition={{ duration: reduce ? 0 : .18 }} />}{sentence}</span>)}</span>;
 }
 
 function Recorder({ onCancel, onSend }: { onCancel: () => void; onSend: (seconds: number) => void }) {
