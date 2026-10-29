@@ -1,3 +1,4 @@
+// design-check-ignore-file — exporters emit token values.
 import { zipSync, strToU8 } from "fflate";
 import { renderCss, modeValue } from "@/lib/design/token-core.js";
 import type { TokenSet, TokenDoc } from "../types";

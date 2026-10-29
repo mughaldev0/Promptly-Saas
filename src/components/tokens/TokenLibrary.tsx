@@ -19,7 +19,7 @@ import { ImportFlow } from "./ImportFlow";
 type View = "library" | "editor" | "import";
 
 function download(name: string, data: string | Uint8Array, type: string) {
-  const blob = new Blob([data], { type });
+  const blob = new Blob([data as BlobPart], { type });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;

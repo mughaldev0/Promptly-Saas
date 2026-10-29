@@ -1,3 +1,4 @@
+// design-check-ignore-file — contrast math compares against fixed black/white.
 import { modeValue } from "@/lib/design/token-core.js";
 import type { TokenDoc } from "./types";
 import { contrast, isValidHex, shiftLightness } from "./color";
