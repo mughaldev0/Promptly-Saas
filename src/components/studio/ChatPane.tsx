@@ -8,7 +8,7 @@ import ApprovalCard, { type ApprovalAnswers } from "@/components/ui/approval-car
 import { PromptBox, type PromptBoxSubmit } from "@/components/ui/chatgpt-prompt-input";
 import { VoiceBubble } from "@/components/ui/voice-bubble";
 import { BlurReveal, BlurRevealText, EASE_OUT } from "@/components/ui/blur-reveal";
-import { isWorking } from "@/lib/studio-reducer";
+import { isWorking, voiceDurationFor } from "@/lib/studio-reducer";
 import { useSpeech, speechSentences, type SpeechController } from "@/hooks/use-speech";
 import { MessageActions } from "./MessageActions";
 import { QueuePills } from "./QueuePills";
@@ -18,6 +18,12 @@ import "./chat-enhancements.css";
 
 const domainOf = (url: string) => {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+};
+// Stable per-message seed so an on-demand voice bubble renders a consistent waveform.
+const seedFromId = (id: string) => {
+  let hash = 0;
+  for (const c of id) hash = (hash * 31 + c.charCodeAt(0)) % 9999;
+  return hash + 1;
 };
 
 const EXAMPLES = [
@@ -53,6 +59,9 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
   const speech = useSpeech(userKey);
   const latest = state.messages.filter((m) => m.kind === "assistant").at(-1)?.id;
   const reduce = useReducedMotion();
+  // Messages the user asked to hear via the "Read aloud" action; a second click removes the bubble.
+  const [readAloud, setReadAloud] = useState<string[]>([]);
+  const toggleReadAloud = (id: string) => setReadAloud((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]));
   useEffect(() => { if (state.phase === "stopped" || state.phase === "idle") speech.stop(); }, [state.phase, speech.stop]);
 
   // Auto-scroll while the user is near the bottom; don't fight manual scrolling.
@@ -110,7 +119,7 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
                   exit={{ opacity: 0, height: 0, filter: "blur(6px)", transition: { duration: 0.3, ease: EASE_OUT } }}
                   className="overflow-visible"
                 >
-                  <MessageView m={m} h={h} state={state} speech={speech} latest={m.id === latest} />
+                  <MessageView m={m} h={h} state={state} speech={speech} latest={m.id === latest} readAloud={readAloud.includes(m.id)} onReadAloud={() => toggleReadAloud(m.id)} />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -161,7 +170,8 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
   );
 }
 
-function MessageView({ m, h, state, speech, latest }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean }) {
+function MessageView({ m, h, state, speech, latest, readAloud, onReadAloud }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean; readAloud: boolean; onReadAloud: () => void }) {
+  const reduce = useReducedMotion();
   switch (m.kind) {
     case "user":
       return (
@@ -203,7 +213,7 @@ function MessageView({ m, h, state, speech, latest }: { m: Message; h: ChatHandl
             </BlurReveal>
           )}
           {m.text && <div><BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
-          <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
+          <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} onReadAloud={onReadAloud} /></div>}
           {m.browsing && !m.browsing.error && (
             <ThinkingState
               variant="Search"
@@ -217,29 +227,42 @@ function MessageView({ m, h, state, speech, latest }: { m: Message; h: ChatHandl
               }}
             />
           )}
-          {m.voice && <VoiceBubble seed={m.voice.seed} duration={m.voice.duration} variant="light" />}
-          {m.actions && (
-            <BlurReveal delay={0.15} className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={h.onOpenChain}
-                className="rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.97]"
+          {m.voice ? (
+            <VoiceBubble seed={m.voice.seed} duration={m.voice.duration} variant="light" />
+          ) : readAloud && m.text ? (
+            <VoiceBubble seed={seedFromId(m.id)} duration={voiceDurationFor(m.text)} variant="light" />
+          ) : null}
+          {/* Quick actions: only under the latest assistant reply, once it is done. */}
+          <AnimatePresence initial={false}>
+            {m.actions && latest && state.phase === "done" && (
+              <motion.div
+                key="chips"
+                className="flex flex-wrap gap-2"
+                exit={reduce ? { opacity: 0, transition: { duration: 0.14 } } : { opacity: 0, filter: "blur(6px)", transition: { duration: 0.14 } }}
               >
-                Open chain
-              </button>
-              {ACTIONS.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  disabled={state.phase !== "done"}
-                  onClick={() => h.onAction(a)}
-                  className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.97] disabled:opacity-40"
-                >
-                  {a}
-                </button>
-              ))}
-            </BlurReveal>
-          )}
+                <BlurReveal delay={0}>
+                  <button
+                    type="button"
+                    onClick={h.onOpenChain}
+                    className="rounded-full bg-primary px-3.5 py-1.5 text-[13px] font-medium text-primary-foreground transition-transform duration-150 hover:opacity-90 active:scale-[0.97]"
+                  >
+                    Open chain
+                  </button>
+                </BlurReveal>
+                {ACTIONS.map((a, i) => (
+                  <BlurReveal key={a} delay={0.04 * (i + 1)}>
+                    <button
+                      type="button"
+                      onClick={() => h.onAction(a)}
+                      className="rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-foreground transition-colors duration-150 hover:bg-muted active:scale-[0.97] disabled:opacity-40"
+                    >
+                      {a}
+                    </button>
+                  </BlurReveal>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       );
   }

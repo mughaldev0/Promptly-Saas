@@ -4,7 +4,7 @@ import { Check, Copy, Pause, RotateCcw, Square, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SpeechController } from "@/hooks/use-speech";
 
-export function MessageActions({ id, text, latest, speech, onRegenerate, busy }: { id: string; text: string; latest: boolean; speech: SpeechController; onRegenerate: () => void; busy: boolean }) {
+export function MessageActions({ id, text, latest, speech, onRegenerate, onReadAloud, busy }: { id: string; text: string; latest: boolean; speech: SpeechController; onRegenerate: () => void; onReadAloud?: () => void; busy: boolean }) {
   const [copied, setCopied] = useState(false);
   const [speedOpen, setSpeedOpen] = useState(false);
   const timer = useRef<number>();
@@ -19,7 +19,7 @@ export function MessageActions({ id, text, latest, speech, onRegenerate, busy }:
       try { await navigator.clipboard.writeText(text.replace(/[#*_`]/g, "")); setCopied(true); clearTimeout(timer.current); timer.current = window.setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); }
     }}><AnimatePresence mode="wait" initial={false}><motion.span key={String(copied)} initial={{ opacity: 0, rotate: reduce ? 0 : -30, scale: reduce ? 1 : .6 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 520, damping: 30 }}>{copied ? <Check strokeWidth={1.75} /> : <Copy strokeWidth={1.75} />}</motion.span></AnimatePresence></Button></span>
     {speech.supported && <div className="relative flex items-center">
-      <span className="quiet-tooltip" data-tip={label}><Button variant="ghost" size="icon-sm" className="message-action" aria-label={label} aria-pressed={active} onContextMenu={(e) => { e.preventDefault(); setSpeedOpen(true); }} onPointerDown={() => { longPressed.current = false; press.current = window.setTimeout(() => { longPressed.current = true; setSpeedOpen(true); }, 500); }} onPointerUp={() => clearTimeout(press.current)} onPointerLeave={() => clearTimeout(press.current)} onClick={() => { if (!longPressed.current) { setSpeedOpen(false); speech.toggle(id, text); } }}>
+      <span className="quiet-tooltip" data-tip={label}><Button variant="ghost" size="icon-sm" className="message-action" aria-label={label} aria-pressed={active} onContextMenu={(e) => { e.preventDefault(); setSpeedOpen(true); }} onPointerDown={() => { longPressed.current = false; press.current = window.setTimeout(() => { longPressed.current = true; setSpeedOpen(true); }, 500); }} onPointerUp={() => clearTimeout(press.current)} onPointerLeave={() => clearTimeout(press.current)} onClick={() => { if (!longPressed.current) { setSpeedOpen(false); speech.toggle(id, text); onReadAloud?.(); } }}>
         {active && speech.status === "paused" ? <Pause strokeWidth={1.75} /> : active && !reduce ? <span className="speech-equalizer" aria-hidden="true"><i /><i /><i /></span> : <span className="relative"><Volume2 strokeWidth={1.75} />{active && <span className="speech-dot" />}</span>}
       </Button></span>
       <AnimatePresence>{active && <motion.span initial={{ opacity: 0, scale: reduce ? 1 : .6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}><span className="quiet-tooltip" data-tip="Stop reading"><Button variant="ghost" size="icon-sm" className="message-action" aria-label="Stop reading" onClick={speech.stop}><Square className="!size-3" /></Button></span></motion.span>}</AnimatePresence>
