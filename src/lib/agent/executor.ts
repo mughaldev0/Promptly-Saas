@@ -113,7 +113,7 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
   }
 
   // Zod validation against the tool's own schema.
-  const schema = (tool as { schema?: z.ZodTypeAny }).schema;
+  const schema = (tool as unknown as { schema?: z.ZodTypeAny }).schema;
   if (schema) {
     const parsed = schema.safeParse(call.args);
     if (!parsed.success) {
