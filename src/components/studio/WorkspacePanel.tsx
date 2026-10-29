@@ -94,6 +94,7 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
         </AnimatePresence>
       </div>
       <div className="relative min-h-0 flex-1">
+        <ContextInspector history={history} nodes={state.nodes} browsing={false} open={inspectorOpen} onClose={() => setInspectorOpen(false)} />
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={state.tab}
