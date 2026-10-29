@@ -8,7 +8,7 @@ import ApprovalCard, { type ApprovalAnswers } from "@/components/ui/approval-car
 import { PromptBox, type PromptBoxSubmit } from "@/components/ui/chatgpt-prompt-input";
 import { VoiceBubble } from "@/components/ui/voice-bubble";
 import { BlurReveal, BlurRevealText, EASE_OUT } from "@/components/ui/blur-reveal";
-import { isWorking } from "@/lib/studio-reducer";
+import { isWorking, voiceDurationFor } from "@/lib/studio-reducer";
 import { useSpeech, speechSentences, type SpeechController } from "@/hooks/use-speech";
 import { MessageActions } from "./MessageActions";
 import { QueuePills } from "./QueuePills";
@@ -53,6 +53,9 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
   const speech = useSpeech(userKey);
   const latest = state.messages.filter((m) => m.kind === "assistant").at(-1)?.id;
   const reduce = useReducedMotion();
+  // Messages the user asked to hear via the "Read aloud" action; a second click removes the bubble.
+  const [readAloud, setReadAloud] = useState<string[]>([]);
+  const toggleReadAloud = (id: string) => setReadAloud((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]));
   useEffect(() => { if (state.phase === "stopped" || state.phase === "idle") speech.stop(); }, [state.phase, speech.stop]);
 
   // Auto-scroll while the user is near the bottom; don't fight manual scrolling.
