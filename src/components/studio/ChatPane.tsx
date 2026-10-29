@@ -11,7 +11,6 @@ import { VoiceBubble } from "@/components/ui/voice-bubble";
 import { BlurReveal, BlurRevealText, EASE_OUT } from "@/components/ui/blur-reveal";
 import { isWorking } from "@/lib/studio-reducer";
 import { useMessageAudio, type MessageAudioController } from "@/hooks/use-message-audio";
-import { ReplyAudioBubble } from "./ReplyAudioBubble";
 import { ReplyExportBubble } from "./ReplyExportBubble";
 import { exportVisible } from "@/hooks/use-reply-export";
 import { useSpeech, speechSentences, type SpeechController } from "@/hooks/use-speech";
@@ -218,7 +217,7 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
             </BlurReveal>
           )}
           {m.text && <div><BlurReveal className="max-w-[90%] text-body leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
-          <MessageActions text={m.text} latest={latest} listening={!!audio.audio[m.id]?.listen} exporting={audio.exp.entry(m.id).status !== "idle"} onListen={() => audio.toggleListen(m.id)} onDownload={() => audio.exp.click(m.id, m.text)} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
+          <MessageActions text={m.text} latest={latest} listening={!!audio.audio[m.id]?.listen} exporting={audio.exp.entry(m.id).status !== "idle"} onListen={() => audio.toggleListen(m.id, m.text)} onDownload={() => audio.exp.click(m.id, m.text)} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
           {m.browsing && !m.browsing.error && (
             <ThinkingState
               variant="Search"
@@ -233,11 +232,6 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
             />
           )}
           <AnimatePresence initial={false}>
-            {m.text && audio.audio[m.id]?.listen && (
-              <motion.div key="listen" {...bubbleMotion(reduce)}>
-                <ReplyAudioBubble id={m.id} text={m.text} mode="listen" autoPlay onClose={() => audio.closeListen(m.id)} />
-              </motion.div>
-            )}
             {m.text && exportVisible(audio.exp.entry(m.id)) && (
               <motion.div key="export" {...bubbleMotion(reduce)}>
                 <ReplyExportBubble
