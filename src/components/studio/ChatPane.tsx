@@ -171,6 +171,7 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
 }
 
 function MessageView({ m, h, state, speech, latest, readAloud, onReadAloud }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean; readAloud: boolean; onReadAloud: () => void }) {
+  const reduce = useReducedMotion();
   switch (m.kind) {
     case "user":
       return (
