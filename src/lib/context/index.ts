@@ -18,6 +18,7 @@ export {
   type StoredConversation,
 } from "./store";
 export { ConversationHistory, type AppendInput } from "./history/history";
+export { getConversation, peekConversation, persist, unloadConversation } from "./history/manager";
 export { getPath, childrenOf, descendantsOf, naturalLeaf } from "./history/tree";
 export {
   getStrategy,
