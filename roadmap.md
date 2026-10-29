@@ -1,16 +1,9 @@
-# Roadmap
-- [x] Restore original colours, login pages, home design
-- [x] Build the /studio chat + workspace (from your spec file)
-- [x] Add and verify the hero social-proof pill from the uploaded specification
-- [x] Replace the legacy preview with a scripted Studio demo
-- [x] Verify loop, pause, replay, narrow-screen layout and reduced motion
-- [x] Add typed documentation pages, navigation and animated reading experience
-- [x] Verify docs search, pagination, copy, theme and mobile drawer
-- [x] Upgrade Ideas search, filters, cards and saved state while keeping all 12 original ideas
-- [x] Apply shared heading spacing to public content pages
-- [x] Verify filters, sharing, saving, copy and Studio prefill
-- [x] Upgrade AI stacks advisor, browsing, saved stacks, compare and starter bundles
-- [x] Verify stacks flows, original data, URL state, narrow screens and reduced motion
-- [x] Add quiet Studio message actions and browser speech
-- [x] Add stop/resume, memory-only queues and animated composer typing
-- [x] Verify Studio flow, cancellation, queue order, speech controls and narrow-screen behavior (speech controls simulated; audible output unavailable in headless browser)
+# Agent tool layer
+
+- [ ] Virtual FS (src/lib/agent/fs/): types, config, path safety, language, diff, history (undo/redo/snapshots), memory + indexeddb stores, seed, getFs
+- [ ] Tools (src/lib/agent/tools/): list/read/search/write/edit/rename/delete/mkdir, update_plan, ask_user_questions, finish + registry + names tuple
+- [ ] Executor (src/lib/agent/executor.ts): zod validation, permission policy, events, idempotency, limits, abort, mock "build" + "bad calls" scenarios
+- [ ] Context engine (src/lib/context/): atomic tool pairs, layers/system.ts, inspector stats
+- [ ] System instruction: prompts/system-instruction.md (uploaded text + motion module), prompts/loader.ts
+- [ ] UI: ToolCallCard, Files view in Artifacts tab, plan checklist in Agent tab, header undo/redo/copy/zip/reset, permission switch in settings
+- [ ] Tests: path safety, write/edit/rename, undo/redo, ask-questions, tool names match, >=8000 words
