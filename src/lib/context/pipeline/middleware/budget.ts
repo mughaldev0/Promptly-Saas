@@ -11,12 +11,12 @@ import type { Middleware } from "../types";
  */
 export const budgetMiddleware: Middleware = async (state, next) => {
   state.emit({ type: "status", status: "building_context" });
-  const layerInputs = state.input.options?.layers ?? {};
+  const layerInputs = state.input.options?.layers;
 
   const build = (historyBudgetScale: number) =>
     buildContext({
       history: state.history.getPath(),
-      systemText: layerInputs.systemText,
+      systemText: layerInputs?.systemText ?? "You are a helpful assistant.",
       ...layerInputs,
       config: {
         ...state.input.options?.config,

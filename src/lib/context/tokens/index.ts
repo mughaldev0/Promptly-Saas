@@ -19,5 +19,5 @@ export function setTokenCounter(counter: TokenCounter): void {
   active = counter;
 }
 
-export { estimateCounter } from "./estimate";
+export { estimateCounter, estimateTokens } from "./estimate";
 export { makeTokenCounter, MESSAGE_OVERHEAD_TOKENS, type TokenCounter } from "./counter";

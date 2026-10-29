@@ -26,7 +26,7 @@ import type { Middleware, PipelineEvent, PipelineState, RequestResult, RunReques
 /** Composes middleware into a single runnable function (first = outermost). */
 export function composeMiddleware(middleware: Middleware[]): Middleware {
   return middleware.reduceRight<Middleware>(
-    (next, mw) => (state) => mw(state, () => next(state)),
+    (next, mw) => (state, _next) => mw(state, () => next(state, _next)),
     async () => undefined,
   );
 }

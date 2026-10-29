@@ -90,7 +90,7 @@ export function useStudioHistory(state: StudioState): ConversationHistory | null
       const appended = history.append({
         role,
         content: parts,
-        meta: { source: m.kind === "user-voice" ? "voice" : m.browsing ? "web" : "typed" },
+        meta: { source: m.kind === "user-voice" ? "voice" : m.kind === "assistant" && m.browsing ? "web" : "typed" },
       });
       // The first user message states the idea — never let a strategy drop it.
       if (role === "user" && ![...seen.current.values()].some((v) => v !== "skipped")) {
