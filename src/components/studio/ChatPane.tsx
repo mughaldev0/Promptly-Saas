@@ -22,11 +22,6 @@ const domainOf = (url: string) => {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
 };
 // Stable per-message seed so an on-demand voice bubble renders a consistent waveform.
-const seedFromId = (id: string) => {
-  let hash = 0;
-  for (const c of id) hash = (hash * 31 + c.charCodeAt(0)) % 9999;
-  return hash + 1;
-};
 
 const EXAMPLES = [
   "A habit tracker for remote teams with weekly check-ins",
