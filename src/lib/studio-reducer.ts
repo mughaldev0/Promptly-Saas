@@ -115,6 +115,7 @@ export function studioReducer(s: StudioState, a: Action): StudioState {
       if (!isWorking(s.phase)) return s;
       return { ...s, phase: "stopped", stoppedFrom: s.phase,
         messages: [...s.messages.filter((m) => m.kind !== "thinking" && m.kind !== "approval"), { id: mkId("stop"), kind: "assistant", text: `Stopped. Kept ${s.nodes.length} of ${a.total} prompts.` }],
+        lastThinking: null,
         activity: s.activity.map((x) => ({ ...x, status: "done" })) };
     case "CONTINUE":
       return s.phase === "stopped" ? { ...s, phase: s.stoppedFrom === "thinking" ? "thinking" : "building" } : s;
