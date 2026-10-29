@@ -93,7 +93,7 @@ export interface BuildResult { tokens: TokenDoc; mapped: MappedRow[]; unmapped: 
  * Applies foreign entries onto a copy of the default doc using the mapping.
  * `addAsNew` lists unmapped names to add as new color tokens.
  */
-export function buildFromEntries(entries: ForeignEntry[], mapping: Mapping = {}, addAsNew: string[] = []): BuildResult {
+export function buildFromEntries(entries: ForeignEntry[], mapping: Mapping = {}, addAsNew: string[] = [], preferExact = false): BuildResult {
   const doc = defaultDoc();
   const mapped: MappedRow[] = [];
   const unmapped: ForeignEntry[] = [];
@@ -101,7 +101,9 @@ export function buildFromEntries(entries: ForeignEntry[], mapping: Mapping = {},
   const merged = { ...DEFAULT_MAPPING, ...mapping };
   for (const e of entries) {
     const key = clean(e.name);
-    const target = key in mapping ? mapping[key] : suggestTarget(e.name, merged);
+    // Token files (DTCG, Figma) usually use our own names; shadcn CSS uses its own semantics.
+    const exact = preferExact && key in doc.color ? `color.${key}` : "";
+    const target = key in mapping ? mapping[key] : exact || suggestTarget(e.name, merged);
     if (!target) {
       if (addAsNew.includes(e.name)) {
         const light = e.light ? normalizeColor(e.light) : null;

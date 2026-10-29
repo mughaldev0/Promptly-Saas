@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { FileUp, Wand2, X } from "lucide-react";
 import { importText, remap, expandFiles, mappingTargets, type ImportResult, type Mapping } from "@/lib/design/library/io";
@@ -68,7 +69,7 @@ export function ImportFlow({ onSave, onMerge, onCancel, canMerge }: {
         </label>
         <div className="flex flex-col gap-2">
           <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} aria-label="Paste tokens"
-            placeholder="Or paste CSS variables, a tailwind theme object or token JSON" className={`${inputClass} h-auto py-2 font-mono text-micro`} />
+            placeholder="Or paste CSS variables, a tailwind theme object or token JSON" className={cn(inputClass, "h-auto py-2 font-mono text-micro")} />
           <Btn size="sm" className="self-start" disabled={!paste.trim()} onClick={() => {
             const t = paste.trim();
             const name = t.startsWith("{") ? "pasted.json" : /theme\s*:|extend\s*:/.test(t) ? "pasted.tailwind.js" : "pasted.css";
@@ -110,7 +111,7 @@ export function ImportFlow({ onSave, onMerge, onCancel, canMerge }: {
                       <span className="w-28 truncate font-mono text-micro text-ink-3">{e.light ?? e.dark}</span>
                       <select aria-label={`Map ${e.name} to`} value={mappedRow?.to && !isNew ? mappedRow.to : ""}
                         onChange={(ev) => update(sel, (p) => ({ ...p, mapping: { ...p.mapping, [key]: ev.target.value }, addAsNew: p.addAsNew.filter((n) => n !== e.name) }))}
-                        className={`${inputClass} h-7 w-44 text-micro`}>
+                        className={cn(inputClass, "h-7 w-44 text-micro")}>
                         <option value="">Unmapped</option>
                         {targets.map((t) => <option key={t} value={t}>{t}</option>)}
                       </select>

@@ -1,16 +1,11 @@
-# Context & history engine
+# Roadmap
 
-- [x] Core types + zod schemas, ids, config, events bus (src/lib/context/)
-- [x] Tokens: counter interface + estimate heuristic
-- [x] Stores: memory + local (versioned, migrations, BroadcastChannel), getStore
-- [x] History tree: append/edit/branch/fork/pin/rollback/getPath, immutable + versioned
-- [x] Strategies: sliding-window, summarize (cached rolling summary), hybrid; tool-pair atomicity; pinned survive
-- [x] Layers: system (template+version), project, chain, memory (remember/forget/recall), retrieval stub
-- [x] Builder: budget plan, buildContext, explain
-- [x] Serializers: langchain, openai, anthropic
-- [x] Pipeline: validate/redact/inject-guard/budget/retry/timeout/stream/persist/telemetry, idempotency, concurrency, abort
-- [x] Model: ChatModel interface, mock, langchain adapter, registry
-- [x] Compat: keep engine.ts API working for executor.ts
-- [x] React: use-conversation hook; Studio records chat into history (no visual change)
-- [x] Dev inspector (Ctrl+Shift+K, dev-only) in workspace panel
-- [x] Tests in tests/context/ + vitest include; docs/CONTEXT.md
+## Design token system and Token Library
+- [x] design/tokens.json, generator (CSS, TS, Tailwind extension, DESIGN.md), tokens:build / tokens:check
+- [x] checkDesign linter (12 rules), ESLint rule, Vitest gate, REPORT.md, baseline lock-in of existing code
+- [x] Safe migration of one-off sizes, radii and motion values (identical look)
+- [x] Agent: check_design tool, finish gate, Design check plan step, red/green card, Files badges, DESIGN TOKENS module, seeded token files
+- [x] .lovable/rules.md, AGENTS.md, CLAUDE.md; dev-only /design-system style guide
+- [x] Token Library: model, store (IndexedDB + memory), validation with auto-fix, diff, importers/exporters, applyTokenSet, agent list/compare/pick tools
+- [x] Tokens tab in Studio workspace and /tokens page
+- [ ] Gradually clean the 875 locked-in violations in older pages (only when asked)

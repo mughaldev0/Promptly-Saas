@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Copy, LayoutGrid, List, Pencil, Star, Trash2 } from "lucide-react";
@@ -93,12 +94,12 @@ export function LibraryGrid({ sets, activeId, wide, actions }: { sets: TokenSet[
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or description" aria-label="Search token sets" className={`${inputClass} min-w-0 flex-1`} />
-        <select aria-label="Filter by tag" value={tag} onChange={(e) => setTag(e.target.value)} className={`${inputClass} w-auto`}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or description" aria-label="Search token sets" className={cn(inputClass, "min-w-0 flex-1")} />
+        <select aria-label="Filter by tag" value={tag} onChange={(e) => setTag(e.target.value)} className={cn(inputClass, "w-auto")}>
           <option value="">All tags</option>
           {tags.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as "recent" | "name")} className={`${inputClass} w-auto`}>
+        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as "recent" | "name")} className={cn(inputClass, "w-auto")}>
           <option value="recent">Recent</option>
           <option value="name">Name</option>
         </select>
