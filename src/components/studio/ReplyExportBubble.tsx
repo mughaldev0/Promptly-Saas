@@ -113,7 +113,7 @@ export function ReplyExportBubble({ id, entry, onCancel, onRetry, onDismiss, onC
             {ready ? (
               <motion.button key="play" type="button" {...fade} aria-label={playing ? "Pause audio" : "Play audio"} onClick={toggle}
                 className="flex size-9 items-center justify-center rounded-full bg-st-surface text-ink shadow-st-hairline transition-transform duration-micro active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-st-focus-ring">
-                {playing ? <Pause className="size-4" strokeWidth={2} /> : <Play className="ml-0.5 size-4" strokeWidth={2} />}
+                {playing ? <Pause className="size-4" strokeWidth={2} /> : <Play className="ml-1 size-4" strokeWidth={2} />}
               </motion.button>
             ) : generating ? (
               <motion.span key="spin" {...fade} className="flex"><Spinner value={progress} /></motion.span>
@@ -142,7 +142,7 @@ export function ReplyExportBubble({ id, entry, onCancel, onRetry, onDismiss, onC
                 if (e.key === "ArrowLeft") seekTo(Math.max(0, pos - 0.05));
                 if (e.key === " ") { e.preventDefault(); toggle(); }
               }}
-              className={cn("flex h-7 items-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-st-focus-ring", ready ? "cursor-pointer" : "cursor-wait")}
+              className={cn("flex h-7 items-center gap-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-st-focus-ring", ready ? "cursor-pointer" : "cursor-wait")}
             >
               {bars.map((h, i) => (
                 <motion.span

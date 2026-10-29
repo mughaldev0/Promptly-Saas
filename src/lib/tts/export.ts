@@ -41,7 +41,7 @@ async function resample(c: ChunkAudio, to: number): Promise<Float32Array> {
   const len = Math.ceil((c.samples.length * to) / c.sampleRate);
   const ctx = new Off(1, len, to);
   const buf = ctx.createBuffer(1, c.samples.length, c.sampleRate);
-  buf.copyToChannel(c.samples, 0);
+  buf.copyToChannel(new Float32Array(c.samples), 0);
   const src = ctx.createBufferSource();
   src.buffer = buf;
   src.connect(ctx.destination);
