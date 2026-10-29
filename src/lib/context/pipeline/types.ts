@@ -49,7 +49,10 @@ export interface PipelineState {
   history: ConversationHistory;
   model: ChatModel;
   signal: AbortSignal;
+  requestId: string;
   emit: (event: PipelineEvent) => void;
+  /** Set by the redact middleware when patterns matched. */
+  redactionsApplied?: boolean;
   /** Set by the budget middleware. */
   context?: ContextResult;
   /** Set by the stream middleware. */
