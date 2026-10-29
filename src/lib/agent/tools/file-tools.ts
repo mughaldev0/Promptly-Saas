@@ -325,6 +325,20 @@ export const updatePlanTool = tool(
 
 export const finishTool = tool(
   async ({ summary, filesChanged, followUps }) => {
+    // Design gate: finish is refused while touched UI files break the token rules.
+    const { checkVirtualFiles } = await import("./design-tools");
+    const existing = new Set((await fs().list()).map((f) => f.path));
+    const touched = filesChanged.filter((p) => existing.has(p));
+    if (touched.length) {
+      const violations = (await checkVirtualFiles(touched)).filter((v) => v.severity === "error");
+      if (violations.length) {
+        return fail(
+          "DESIGN_VIOLATIONS",
+          `${violations.length} design violation(s) in files you changed, e.g. ${violations[0].path}:${violations[0].line} ${violations[0].rule} "${violations[0].found}".`,
+          "Call check_design on the files you touched, fix every violation using tokens, then call finish again.",
+        );
+      }
+    }
     return JSON.stringify({ ok: true, summary, filesChanged, followUps: followUps ?? [] });
   },
   {
