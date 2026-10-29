@@ -1457,3 +1457,152 @@ loop();
 return () => { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); document.removeEventListener("visibilitychange", onVis); material.dispose(); renderer.dispose(); };
 ```
 This skeleton already satisfies the pause-offscreen, cap-dpr, resize and cleanup rules — start every shader background from it.
+
+### 41. Advanced Framer Motion: layout internals
+
+How `layout` works: before render, Framer Motion snapshots the element's bounding box; after render it measures again, computes the delta, and applies an inverse transform so the element visually stays put — then animates that transform to zero. Consequences:
+
+- The element must not change layout via a property the transform cannot fake. Border-radius changes, font-size changes and reflowing text inside a layout-animating element cause visible warping mid-animation. Animate the container with `layout`, keep the contents static.
+- `layout="position"` animates only position (cheaper, safe with content changes); `layout="size"` only size; `layout` both. Pick the narrowest.
+- `layoutScroll` and `layoutRoot` are for scrollable/fixed containers — the file tree and bottom sheet use them so layout math accounts for scroll offset.
+- `transition={{ layout: { type: "spring", stiffness: 400, damping: 36 } }}` tunes layout springs separately from the visual transition. Layout springs should be stiffer than attention springs: the interface settling late feels broken, not delightful.
+
+Crossfade for content swaps:
+
+```tsx
+<AnimatePresence mode="wait" initial={false}>
+  <motion.div
+    key={tab}
+    initial={{ opacity: 0, y: 8 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -6 }}
+    transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+  >
+    {content}
+  </motion.div>
+</AnimatePresence>
+```
+The `key` is the animation trigger — changing tabs must change the key. Exit y is negative (leaves upward) while enter y is positive (arrives from below): elements pass through each other in a consistent vertical flow.
+
+Shared tab indicator:
+
+```tsx
+{tabs.map((tab) => (
+  <button key={tab} onClick={() => setActive(tab)}>
+    {tab === active && <motion.span layoutId="tab-pill" className="pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+    {tab}
+  </button>
+))}
+```
+
+Accordion height animation without layout thrash: animate `grid-template-rows: 0fr → 1fr` in CSS (compositor-friendly in modern browsers) instead of measuring heights in JS. The thinking trace in this codebase uses exactly this technique — reuse it.
+
+### 42. Advanced GSAP: ScrollTrigger scenes that tell stories
+
+A scroll scene is a three-act structure: approach (element enters and scales to attention), dwell (the pinned or scrubbed moment where the content is the star), release (element exits and the page continues). Design all three; most broken scroll experiences only designed the dwell.
+
+Scene template:
+
+```ts
+const tl = gsap.timeline({
+  scrollTrigger: { trigger: scene, start: "top 70%", end: "+=120%", scrub: 0.5 },
+});
+tl.fromTo(visual, { scale: 0.85, opacity: 0 }, { scale: 1, opacity: 1, ease: "none" })   // approach
+  .to(visual, { scale: 1.05, ease: "none" })                                             // dwell
+  .to(visual, { scale: 0.95, opacity: 0.15, ease: "none" });                             // release
+```
+
+With `scrub`, eases inside the timeline are usually `"none"` — scrubbing already maps scroll to progress; adding power eases double-eases and kills the 1:1 feel. Use `"none"` for scrub, curves for triggered.
+
+Staggering a group in a scrubbed scene: give each child its own small window of the timeline (`tl.from(el, {...}, i * 0.15)`) rather than `stagger`, so the scroll distance each child occupies is explicit.
+
+Horizontal-scroll math, fully worked: track width W, viewport V. Travel = W − V. `end: "+=" + travel`. If cards have gaps and padding, measure `track.scrollWidth` after fonts load and set `invalidateOnRefresh: true`. On mobile, skip the horizontal pin entirely (`gsap.matchMedia` with `(min-width: 768px)`) and let the cards stack — touch users scroll vertically by reflex.
+
+Scroll-triggered counters: trigger `gsap.to(obj, { val: target, onUpdate })` with `once: true` — the counter is DOM text updated in onUpdate; never a React setState.
+
+### 43. Advanced shader techniques (still cheap)
+
+Domain warping — warp the noise input by another noise sample for organic clouds:
+
+```glsl
+float pattern(vec2 p) {
+  vec2 q = vec2(fbm(p + uTime * 0.05), fbm(p + vec2(5.2, 1.3)));
+  return fbm(p + 1.6 * q);
+}
+```
+Two extra fbm calls; still fine at 0.75x render scale. Do not nest a third warp on mobile.
+
+Mouse-trail metaballs via SDF:
+
+```glsl
+float sdCircle(vec2 p, float r) { return length(p) - r; }
+float field = 0.0;
+for (int i = 0; i < 4; i++) field += 0.02 / max(sdCircle(uv - uBlobs[i], 0.12), 0.001);
+vec3 col = mix(bg, fg, smoothstep(0.8, 1.2, field));
+```
+Fixed loop bounds (4, never dynamic) keep the compiler happy on mobile GLSL.
+
+Scanline shimmer for "processing" states:
+
+```glsl
+float scan = smoothstep(0.02, 0.0, abs(fract(uv.y - uTime * 0.3) - 0.5) - 0.48);
+col += scan * 0.15;
+```
+
+Chromatic aberration for emphasis moments only:
+
+```glsl
+float r = tex(uv + off).r, g = tex(uv).g, b = tex(uv - off).b;
+```
+`off` magnitude under 0.003 of screen size; anything more is a VHS effect, not a product effect.
+
+DPR-aware crispness: multiply line widths and smoothstep edges by `fwidth(uv.x) * k` so strokes stay one physical pixel at any pixel ratio:
+
+```glsl
+float w = fwidth(uv.x) * 1.5;
+float line = smoothstep(-w, w, value);
+```
+
+### 44. Physics-based motion without a physics engine
+
+Most "physics" UI needs are solved by springs. But when you need more:
+
+- Momentum: on release, `velocity = last delta / dt`; animate with `animate(value, value + velocity * 0.2, { type: "spring" })` — Framer Motion's drag does this internally; replicate it for custom gesture surfaces.
+- Gravity bounce for dropped elements: `type: "spring", stiffness: 300, damping: 12` gives 2–3 visible bounces; damping 8 is a cartoon.
+- Chained follow (cursor followers, trailing dots): each follower lerps toward the previous with decreasing factor (0.2, 0.15, 0.11…) — a three-line per-frame loop, no library.
+- Avoid real physics engines (matter.js, cannon) for UI. They are 50+ KB and their determinism works against interruptibility.
+
+### 45. Gesture design
+
+- Drag is a conversation: the element must track the pointer 1:1 while held. Any lag during the drag itself (spring smoothing on the tracking value) feels like mud. Springs apply after release, never during tracking.
+- Rubber-banding past constraints: `dragElastic` maps overflow through a resistance curve; 0.5 elastic means 100 px of over-drag moves the element 50 px.
+- Swipe vs drag: decide intent from the first 10 px — horizontal locks the gesture horizontal. Framer Motion's `dragDirectionLock` does this; enable it on any drag surface inside a scrollable page or the page scrolls mid-drag.
+- Hover does not exist on touch: every hover-revealed control needs a tap path. Long-press is not an acceptable substitute for critical actions.
+- Hit areas: gesture targets at least 44×44 CSS px; enlarge with padding, not visual size.
+
+### 46. Orchestrating many elements
+
+- One timeline per scene, not one tween per element scattered through effects. Scenes you cannot see in one code block are scenes you cannot tune.
+- Labels over time offsets for long timelines: `tl.addLabel("reveal").from(a, {...}, "reveal").from(b, {...}, "reveal+=0.1")` — inserting a step no longer re-times everything.
+- Randomization: seed it. `gsap.utils.random` with a seeded function, or a mulberry32 — unseeded randomness makes bugs un-reproducible and screenshots non-deterministic.
+- Cap concurrent animating elements around 60; beyond that, batch (animate the container) or virtualize.
+
+### 47. Testing motion
+
+- Unit-test the logic, not the pixels: spring configs are constants (assert the band), choreography order is data (assert the sequence), reduced-motion branches are conditionals (assert both paths render).
+- Playwright for behavior: assert `data-animating` attributes appear and clear, assert final computed styles (`opacity: 1`, `transform: none`), assert reduced-motion emulation (`page.emulateMedia({ reducedMotion: "reduce" })`) produces the static state.
+- Never assert intermediate frames of an animation — they are timing-dependent and flaky by definition.
+- Visual regression on animated screens: capture after animations settle (wait for the settle attribute or a fixed generous timeout), never during.
+
+### 48. Motion debt
+
+Motion debt is real debt. Audit quarterly:
+
+- One-off easings creep in: grep for `cubic-bezier(` and `ease:` values; anything outside the house curve and the standard set needs a comment justifying it or gets normalized.
+- Springs outside the 400–520/32–40 band: same treatment.
+- Dead animation code: keyframes no selector uses, variants never triggered, ScrollTriggers for removed sections. Delete them — dead motion code still parses and still confuses.
+- Dependency check: if GSAP powers two hovers, replace with CSS and drop the dependency.
+
+### 49. What great feels like
+
+Great product motion is invisible in the specific and obvious in the aggregate: nobody can point at one animation, but everyone describes the product as "fast" and "polished". It respects the user's time (short), attention (one thing at a time), body (reduced motion honored), and hardware (60 fps on a mid-range phone). When choosing between a more impressive animation and a more reliable one, choose reliable. When choosing between adding motion and removing a beat of stillness, stillness is sometimes the design. The goal is not a page that moves; it is a product that feels alive without ever asking to be watched.
