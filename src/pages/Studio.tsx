@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Cloud, PanelRightClose, PanelRightOpen, RotateCcw } from "lucide-react";
 import { ChatPane, type ChatHandlers } from "@/components/studio/ChatPane";
 import { WorkspacePanel, type PanelHandlers } from "@/components/studio/WorkspacePanel";
-import { getVoiceRepliesMode, initialState, isWorking, mkId, shouldAttachVoice, studioReducer, voiceDurationFor, type ThinkingSpec, type QueuedMessage } from "@/lib/studio-reducer";
+import { initialState, isWorking, mkId, studioReducer, voiceDurationFor, type ThinkingSpec, type QueuedMessage } from "@/lib/studio-reducer";
 import { addQAStep, generateChain, makeStricter, shorten, type ChainAnswers } from "@/lib/chain";
 import { EASE_OUT } from "@/components/ui/blur-reveal";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -45,14 +45,6 @@ export default function Studio() {
   };
 
   const log = (label: string, detail?: string) => dispatch({ type: "LOG", activity: { id: mkId("a"), label, detail, status: "running", at: Date.now() } });
-
-  // Assistants reply with text only by default. A voice bubble is attached only
-  // when the user's last message was a voice message (or the setting is "Always").
-  const withVoice = (text: string) => {
-    const lastUser = [...stateRef.current.messages].reverse().find((m) => m.kind === "user" || m.kind === "user-voice");
-    if (!shouldAttachVoice(getVoiceRepliesMode(), lastUser?.kind === "user-voice")) return undefined;
-    return { seed: Math.floor(Math.random() * 9999) + 1, duration: voiceDurationFor(text) };
-  };
 
   const think = (spec: ThinkingSpec) => {
     dispatch({ type: "THINKING", spec });
@@ -137,7 +129,7 @@ export default function Studio() {
     const text = `Your ${count}-step chain is ready. Each prompt is a standalone agent spec with its own role, context, rules, boundaries and negative prompt, and hands named variables to the next step. Built for ${s.answers["Which AI builder will run these prompts?"]?.[0] ?? "Lovable"}.`;
     dispatch({
       type: "ADD_MESSAGE",
-      message: { id: mkId("m"), kind: "assistant", text, voice: withVoice(text), actions: true },
+      message: { id: mkId("m"), kind: "assistant", text, actions: true },
     });
   };
 
@@ -168,7 +160,7 @@ export default function Studio() {
             : "Trimmed each prompt to its 3 most important instructions, boundaries and negatives.";
       dispatch({
         type: "ADD_MESSAGE",
-        message: { id: mkId("m"), kind: "assistant", text, voice: withVoice(text), actions: true },
+        message: { id: mkId("m"), kind: "assistant", text, actions: true },
       });
     }
   };
@@ -217,7 +209,6 @@ export default function Studio() {
               id: mkId("m"),
               kind: "assistant",
               text: ev.answer,
-              voice: withVoice(ev.answer),
               browsing: { query: m.text, sources: ev.sources },
             },
           });

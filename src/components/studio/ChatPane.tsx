@@ -8,7 +8,9 @@ import ApprovalCard, { type ApprovalAnswers } from "@/components/ui/approval-car
 import { PromptBox, type PromptBoxSubmit } from "@/components/ui/chatgpt-prompt-input";
 import { VoiceBubble } from "@/components/ui/voice-bubble";
 import { BlurReveal, BlurRevealText, EASE_OUT } from "@/components/ui/blur-reveal";
-import { isWorking, voiceDurationFor } from "@/lib/studio-reducer";
+import { isWorking } from "@/lib/studio-reducer";
+import { useMessageAudio, type MessageAudioController } from "@/hooks/use-message-audio";
+import { ReplyAudioBubble } from "./ReplyAudioBubble";
 import { useSpeech, speechSentences, type SpeechController } from "@/hooks/use-speech";
 import { MessageActions } from "./MessageActions";
 import { QueuePills } from "./QueuePills";
@@ -20,11 +22,6 @@ const domainOf = (url: string) => {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
 };
 // Stable per-message seed so an on-demand voice bubble renders a consistent waveform.
-const seedFromId = (id: string) => {
-  let hash = 0;
-  for (const c of id) hash = (hash * 31 + c.charCodeAt(0)) % 9999;
-  return hash + 1;
-};
 
 const EXAMPLES = [
   "A habit tracker for remote teams with weekly check-ins",
@@ -59,9 +56,8 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
   const speech = useSpeech(userKey);
   const latest = state.messages.filter((m) => m.kind === "assistant").at(-1)?.id;
   const reduce = useReducedMotion();
-  // Messages the user asked to hear via the "Read aloud" action; a second click removes the bubble.
-  const [readAloud, setReadAloud] = useState<string[]>([]);
-  const toggleReadAloud = (id: string) => setReadAloud((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]));
+  // On-demand reply audio (Listen / Download audio). Reset when a new chat starts.
+  const audio = useMessageAudio(state.messages.length === 0 ? state.startedAt ?? 0 : "chat");
   useEffect(() => { if (state.phase === "stopped" || state.phase === "idle") speech.stop(); }, [state.phase, speech.stop]);
 
   // Auto-scroll while the user is near the bottom; don't fight manual scrolling.
@@ -119,7 +115,7 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
                   exit={{ opacity: 0, height: 0, filter: "blur(6px)", transition: { duration: 0.3, ease: EASE_OUT } }}
                   className="overflow-visible"
                 >
-                  <MessageView m={m} h={h} state={state} speech={speech} latest={m.id === latest} readAloud={readAloud.includes(m.id)} onReadAloud={() => toggleReadAloud(m.id)} />
+                  <MessageView m={m} h={h} state={state} speech={speech} latest={m.id === latest} audio={audio} />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -170,7 +166,13 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
   );
 }
 
-function MessageView({ m, h, state, speech, latest, readAloud, onReadAloud }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean; readAloud: boolean; onReadAloud: () => void }) {
+const bubbleMotion = (reduce: boolean | null) => ({
+  initial: reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: "blur(8px)" },
+  animate: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.32, ease: EASE_OUT } },
+  exit: reduce ? { opacity: 0, transition: { duration: 0.14 } } : { opacity: 0, filter: "blur(6px)", transition: { duration: 0.16 } },
+});
+
+function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean; audio: MessageAudioController }) {
   const reduce = useReducedMotion();
   switch (m.kind) {
     case "user":
@@ -213,7 +215,7 @@ function MessageView({ m, h, state, speech, latest, readAloud, onReadAloud }: { 
             </BlurReveal>
           )}
           {m.text && <div><BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
-          <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} onReadAloud={onReadAloud} /></div>}
+          <MessageActions text={m.text} latest={latest} listening={!!audio.audio[m.id]?.listen} exporting={(audio.audio[m.id]?.export ?? "none") !== "none"} onListen={() => audio.toggleListen(m.id)} onDownload={() => audio.toggleExport(m.id, m.text)} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
           {m.browsing && !m.browsing.error && (
             <ThinkingState
               variant="Search"
@@ -227,11 +229,28 @@ function MessageView({ m, h, state, speech, latest, readAloud, onReadAloud }: { 
               }}
             />
           )}
-          {m.voice ? (
-            <VoiceBubble seed={m.voice.seed} duration={m.voice.duration} variant="light" />
-          ) : readAloud && m.text ? (
-            <VoiceBubble seed={seedFromId(m.id)} duration={voiceDurationFor(m.text)} variant="light" />
-          ) : null}
+          <AnimatePresence initial={false}>
+            {m.text && audio.audio[m.id]?.listen && (
+              <motion.div key="listen" {...bubbleMotion(reduce)}>
+                <ReplyAudioBubble id={m.id} text={m.text} mode="listen" autoPlay onClose={() => audio.closeListen(m.id)} />
+              </motion.div>
+            )}
+            {m.text && (audio.audio[m.id]?.export ?? "none") !== "none" && (
+              <motion.div key="export" {...bubbleMotion(reduce)}>
+                <ReplyAudioBubble
+                  id={m.id}
+                  text={m.text}
+                  mode="export"
+                  status={audio.audio[m.id]!.export as "generating" | "ready" | "error"}
+                  blob={audio.getBlob(m.id)}
+                  demo={audio.demo}
+                  error={audio.audio[m.id]?.error}
+                  onClose={() => audio.closeExport(m.id)}
+                  onRetry={() => audio.retry(m.id, m.text)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
           {/* Quick actions: only under the latest assistant reply, once it is done. */}
           <AnimatePresence initial={false}>
             {m.actions && latest && state.phase === "done" && (

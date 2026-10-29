@@ -16,7 +16,7 @@ export type BrowsingResult = { query: string; sources: { title: string; url: str
 export type Message =
   | { id: string; kind: "user"; text: string }
   | { id: string; kind: "user-voice"; seed: number; duration: number }
-  | { id: string; kind: "assistant"; text: string; voice?: { seed: number; duration: number }; actions?: boolean; browsing?: BrowsingResult }
+  | { id: string; kind: "assistant"; text: string; actions?: boolean; browsing?: BrowsingResult }
   | { id: string; kind: "thinking"; spec: ThinkingSpec }
   | { id: string; kind: "approval" };
 
@@ -65,37 +65,11 @@ export const initialState: StudioState = {
 let n = 0;
 export const mkId = (p = "id") => `${p}_${Date.now().toString(36)}${(n++).toString(36)}`;
 
-// Voice replies: assistants answer with text only by default. A voice bubble is
-// attached only when the setting allows it (see shouldAttachVoice) or the user
-// clicks "Read aloud". Never attach one unconditionally.
-export type VoiceRepliesMode = "off" | "voice" | "always";
-export const VOICE_REPLIES_KEY = "promptly:voice-replies";
-
-export function getVoiceRepliesMode(): VoiceRepliesMode {
-  try {
-    const v = typeof localStorage !== "undefined" ? localStorage.getItem(VOICE_REPLIES_KEY) : null;
-    return v === "off" || v === "always" ? v : "voice";
-  } catch {
-    return "voice";
-  }
-}
-
-export function setVoiceRepliesMode(mode: VoiceRepliesMode) {
-  try {
-    localStorage.setItem(VOICE_REPLIES_KEY, mode);
-  } catch {
-    /* storage unavailable */
-  }
-}
+// Assistants reply with text only. Audio is created on demand from message actions (see src/lib/tts).
 
 /** Estimate spoken seconds from text length: ~14 chars/sec, clamped to 3–60s. */
 export function voiceDurationFor(text: string): number {
   return Math.min(60, Math.max(3, Math.round(text.length / 14)));
-}
-
-/** An assistant reply gets a voice bubble only for voice users or in "always" mode. */
-export function shouldAttachVoice(mode: VoiceRepliesMode, lastUserWasVoice: boolean): boolean {
-  return mode === "always" || (mode === "voice" && lastUserWasVoice);
 }
 
 export type Action =
