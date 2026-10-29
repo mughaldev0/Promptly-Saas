@@ -1,6 +1,8 @@
 import type { PromptNode, ChainAnswers } from "./chain";
 
-export type Phase = "idle" | "thinking" | "asking" | "building" | "done";
+export type Phase = "idle" | "thinking" | "asking" | "building" | "done" | "stopped";
+export type QueuedMessage = { id: string; text: string; image?: { name: string; url: string }; action?: string };
+export const isWorking = (phase: Phase) => phase === "thinking" || phase === "building";
 
 export type ThinkingSpec = {
   variant: "Steps" | "Reasoning" | "Coding";
@@ -35,6 +37,8 @@ export type StudioState = {
   panelStarted: boolean;
   tab: "agent" | "artifacts" | "inputs";
   lastThinking: ThinkingSpec | null;
+  queue: QueuedMessage[];
+  stoppedFrom: Phase | null;
 };
 
 export const initialState: StudioState = {
@@ -52,6 +56,8 @@ export const initialState: StudioState = {
   panelStarted: false,
   tab: "agent",
   lastThinking: null,
+  queue: [],
+  stoppedFrom: null,
 };
 
 let n = 0;
@@ -59,6 +65,12 @@ export const mkId = (p = "id") => `${p}_${Date.now().toString(36)}${(n++).toStri
 
 export type Action =
   | { type: "START"; idea: string }
+  | { type: "QUEUE_ADD"; message: QueuedMessage }
+  | { type: "QUEUE_REMOVE"; id: string }
+  | { type: "QUEUE_FLUSH" }
+  | { type: "STOP"; total: number }
+  | { type: "CONTINUE" }
+  | { type: "DISCARD" }
   | { type: "PHASE"; phase: Phase }
   | { type: "ADD_MESSAGE"; message: Message }
   | { type: "REMOVE_MESSAGE"; id: string }
@@ -89,7 +101,26 @@ export function studioReducer(s: StudioState, a: Action): StudioState {
         panelStarted: true,
         startedAt: s.startedAt ?? Date.now(),
         tab: "agent",
+        stoppedFrom: null,
+        nodes: [],
+        messages: s.messages.filter((m) => m.kind !== "thinking" && m.kind !== "approval"),
       };
+    case "QUEUE_ADD":
+      return { ...s, queue: [...s.queue, a.message] };
+    case "QUEUE_REMOVE":
+      return { ...s, queue: s.queue.filter((m) => m.id !== a.id) };
+    case "QUEUE_FLUSH":
+      return { ...s, queue: [] };
+    case "STOP":
+      if (!isWorking(s.phase)) return s;
+      return { ...s, phase: "stopped", stoppedFrom: s.phase,
+        messages: [...s.messages.filter((m) => m.kind !== "thinking" && m.kind !== "approval"), { id: mkId("stop"), kind: "assistant", text: `Stopped. Kept ${s.nodes.length} of ${a.total} prompts.` }],
+        lastThinking: null,
+        activity: s.activity.map((x) => ({ ...x, status: "done" })) };
+    case "CONTINUE":
+      return s.phase === "stopped" ? { ...s, phase: s.stoppedFrom === "thinking" ? "thinking" : "building" } : s;
+    case "DISCARD":
+      return { ...s, phase: "done", nodes: [], stoppedFrom: null };
     case "PHASE":
       return { ...s, phase: a.phase };
     case "ADD_MESSAGE":

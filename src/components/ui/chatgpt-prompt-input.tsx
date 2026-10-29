@@ -1,6 +1,9 @@
 import * as React from "react";
-import { Plus, Mic, ArrowUp, X } from "lucide-react";
+import { Plus, Mic, ArrowUp, X, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AnimatedCaretField } from "./animated-caret-field";
+import { Button } from "./button";
+import { motion, useReducedMotion } from "framer-motion";
 
 export type PromptBoxSubmit = { message: string; image?: { name: string; url: string } };
 
@@ -10,23 +13,23 @@ export interface PromptBoxProps extends Omit<React.FormHTMLAttributes<HTMLFormEl
   placeholder?: string;
   disabled?: boolean;
   initialValue?: string;
+  working?: boolean;
+  onStop?: () => void;
 }
 
 /** Rounded chat composer: attach (+), auto-growing textarea, mic and send. */
 export const PromptBox = React.forwardRef<HTMLTextAreaElement, PromptBoxProps>(
-  ({ className, onSubmit, onMicClick, placeholder = "Message…", disabled, initialValue = "", ...props }, ref) => {
+  ({ className, onSubmit, onMicClick, placeholder = "Message…", disabled, initialValue = "", working = false, onStop, ...props }, ref) => {
     const [value, setValue] = React.useState(initialValue);
     const [image, setImage] = React.useState<{ name: string; url: string } | null>(null);
     const innerRef = React.useRef<HTMLTextAreaElement>(null);
     const fileRef = React.useRef<HTMLInputElement>(null);
-    React.useImperativeHandle(ref, () => innerRef.current!);
-
-    React.useLayoutEffect(() => {
-      const el = innerRef.current;
-      if (!el) return;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-    }, [value]);
+    const reduce = useReducedMotion();
+    const fieldRef = React.useCallback((el: HTMLTextAreaElement | null) => {
+      innerRef.current = el;
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+    }, [ref]);
 
     const canSend = (value.trim().length > 0 || !!image) && !disabled;
 
@@ -60,21 +63,21 @@ export const PromptBox = React.forwardRef<HTMLTextAreaElement, PromptBoxProps>(
             </button>
           </div>
         )}
-        <textarea
-          ref={innerRef}
+        <AnimatedCaretField
+          ref={fieldRef}
           name="message"
-          rows={1}
           value={value}
           disabled={disabled}
-          onChange={(e) => setValue(e.target.value)}
+          onValue={setValue}
+          working={working}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.key === "Escape" && working) { e.preventDefault(); onStop?.(); }
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               e.currentTarget.form?.requestSubmit();
             }
           }}
           placeholder={placeholder}
-          className="min-h-11 w-full resize-none bg-transparent px-3 py-2.5 text-[15px] text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
         />
         <div className="flex items-center justify-between gap-2 px-1 pb-0.5">
           <input
@@ -105,14 +108,19 @@ export const PromptBox = React.forwardRef<HTMLTextAreaElement, PromptBoxProps>(
             >
               <Mic className="size-4" />
             </button>
-            <button
-              type="submit"
-              aria-label="Send message"
-              disabled={!canSend}
-              className="flex size-9 items-center justify-center rounded-full bg-foreground text-background transition-all active:scale-[0.97] disabled:bg-muted-foreground/40"
+            <Button
+              type={working ? "button" : "submit"}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={working ? "Stop generating" : "Send message"}
+              disabled={!working && !canSend}
+              onClick={working ? onStop : undefined}
+              className="relative flex size-9 items-center justify-center rounded-full bg-foreground text-background hover:bg-foreground hover:text-background active:scale-[0.97] disabled:bg-muted-foreground/40 disabled:opacity-100"
             >
-              <ArrowUp className="size-4" />
-            </button>
+              <motion.span className="absolute flex items-center justify-center" animate={{ opacity: working ? 0 : 1, rotate: working && !reduce ? 90 : 0, scale: working && !reduce ? .6 : 1, filter: working && !reduce ? "blur(4px)" : "blur(0px)" }} transition={{ duration: reduce ? 0 : .2 }}><ArrowUp className="size-4" /></motion.span>
+              <motion.span className="absolute flex items-center justify-center" animate={{ opacity: working ? 1 : 0, rotate: working || reduce ? 0 : -90, scale: working || reduce ? 1 : .6, filter: !working && !reduce ? "blur(4px)" : "blur(0px)" }} transition={{ duration: reduce ? 0 : .2 }}><Square className="!size-3" fill="currentColor" /></motion.span>
+              {working && <svg aria-hidden="true" className="composer-progress !size-11 absolute" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="34 92" className="text-ink-3" /></svg>}
+            </Button>
           </div>
         </div>
       </form>

@@ -13,7 +13,7 @@ function useSequence(steps: number[], autoStart: boolean) {
     if (stage >= steps.length - 1) return;
     const t = setTimeout(() => setStage((s) => s + 1), steps[stage]);
     return () => clearTimeout(t);
-  }, [stage, steps]);
+  }, [stage, steps, autoStart]);
   return stage;
 }
 

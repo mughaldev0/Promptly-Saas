@@ -93,6 +93,7 @@ export function AgentFeed({
             variant={lastThinking.variant}
             override={lastThinking.override}
             speed={lastThinking.speed}
+            autoStart={working}
             defaultExpanded={false}
           />
         </div>

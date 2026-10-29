@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Cloud, PanelRightClose, PanelRightOpen, RotateCcw } from "lucide-react";
 import { ChatPane, type ChatHandlers } from "@/components/studio/ChatPane";
 import { WorkspacePanel, type PanelHandlers } from "@/components/studio/WorkspacePanel";
-import { initialState, mkId, studioReducer, type ThinkingSpec } from "@/lib/studio-reducer";
+import { initialState, isWorking, mkId, studioReducer, type ThinkingSpec, type QueuedMessage } from "@/lib/studio-reducer";
 import { addQAStep, generateChain, makeStricter, shorten, type ChainAnswers } from "@/lib/chain";
 import { EASE_OUT } from "@/components/ui/blur-reveal";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -21,6 +21,8 @@ export default function Studio() {
   stateRef.current = state;
   const timers = useRef<number[]>([]);
   const pendingMutation = useRef<string | null>(null);
+  const targetChain = useRef<ReturnType<typeof generateChain>>([]);
+  const lastStop = useRef(0);
   const isMobile = useIsMobile();
   const reduce = useReducedMotion();
 
@@ -37,6 +39,10 @@ export default function Studio() {
   };
 
   const startIdea = useCallback((idea: string) => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    targetChain.current = [];
+    pendingMutation.current = null;
     dispatch({ type: "START", idea });
     // On phones the workspace is a bottom sheet; keep the chat visible until the user opens it.
     if (window.matchMedia("(max-width: 767px)").matches) dispatch({ type: "PANEL", open: false });
@@ -60,6 +66,7 @@ export default function Studio() {
     const s = stateRef.current;
     dispatch({ type: "PHASE", phase: "building" });
     dispatch({ type: "SET_NODES", nodes: [] });
+    targetChain.current = [];
     if (!window.matchMedia("(max-width: 767px)").matches) dispatch({ type: "PANEL", open: true });
     log("Planning chain structure");
     think({
@@ -74,9 +81,12 @@ export default function Studio() {
     });
   };
 
-  const writeNodes = () => {
+  const writeNodes = (resume = false) => {
     const s = stateRef.current;
-    const chain = generateChain(s.idea, s.answers);
+    const chain = resume && targetChain.current.length ? targetChain.current : generateChain(s.idea, s.answers);
+    targetChain.current = chain;
+    const offset = resume ? s.nodes.length : 0;
+    dispatch({ type: "PHASE", phase: "building" });
     dispatch({ type: "TAB", tab: "artifacts" });
     think({
       variant: "Coding",
@@ -87,18 +97,20 @@ export default function Studio() {
         rows: chain.slice(0, 3).map((n) => ({ primary: "Write", secondary: `${n.title.toLowerCase().replace(/[^a-z]+/g, "-")}.md`, mono: true })),
       },
     });
-    chain.forEach((node, i) => {
+    chain.slice(offset).forEach((node, i) => {
       later(() => {
+        if (!isWorking(stateRef.current.phase)) return;
         dispatch({ type: "PUSH_NODE", node });
-        log(`Writing node ${i + 1}`, node.title);
+        log(`Writing node ${offset + i + 1}`, node.title);
       }, 900 * (i + 1));
     });
-    later(() => finish(chain.length), 900 * (chain.length + 1));
+    later(() => finish(chain.length), 900 * (chain.length - offset + 1));
   };
 
   const finish = (count: number) => {
     const s = stateRef.current;
     dispatch({ type: "PHASE", phase: "done" });
+    s.messages.filter((m) => m.kind === "thinking").forEach((m) => dispatch({ type: "REMOVE_MESSAGE", id: m.id }));
     log("Chain ready", `${count} prompts`);
     later(() => dispatch({ type: "LOG_DONE", id: stateRef.current.activity.at(-1)?.id ?? "" }), 400);
     dispatch({
@@ -114,6 +126,8 @@ export default function Studio() {
   };
 
   const onThinkingDone = (spec: ThinkingSpec) => {
+    if (!isWorking(stateRef.current.phase)) return;
+    stateRef.current.messages.filter((m) => m.kind === "thinking" && m.spec === spec).forEach((m) => dispatch({ type: "REMOVE_MESSAGE", id: m.id }));
     if (spec.next === "ask") {
       dispatch({ type: "PHASE", phase: "asking" });
       log("Asking clarifying questions", "4 questions");
@@ -146,22 +160,47 @@ export default function Studio() {
     }
   };
 
+  const stop = () => {
+    const now = Date.now();
+    if (now - lastStop.current < 600) dispatch({ type: "QUEUE_FLUSH" });
+    lastStop.current = now;
+    if (!isWorking(stateRef.current.phase)) return;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    dispatch({ type: "STOP", total: targetChain.current.length || generateChain(stateRef.current.idea, stateRef.current.answers).length });
+  };
+  const runMessage = (m: QueuedMessage) => {
+    if (m.action) { chat.onAction(m.action); return; }
+    if (m.image) dispatch({ type: "ADD_UPLOAD", upload: { id: mkId("u"), ...m.image } });
+    dispatch({ type: "ADD_MESSAGE", message: { id: m.id, kind: "user", text: m.text } });
+    dispatch({ type: "SET_ANSWERS", answers: {} });
+    startIdea(m.text);
+  };
+
+  useEffect(() => {
+    if (state.phase !== "done" || !state.queue.length) return;
+    const timer = window.setTimeout(() => {
+      const m = stateRef.current.queue[0];
+      if (!m || stateRef.current.phase !== "done") return;
+      dispatch({ type: "QUEUE_REMOVE", id: m.id });
+      runMessage(m);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [state.phase, state.queue]);
+
   const chat: ChatHandlers = {
     onSubmit: ({ message, image }) => {
-      if (image) dispatch({ type: "ADD_UPLOAD", upload: { id: mkId("u"), ...image } });
       if (!message && !image) return;
-      dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "user", text: message || `Attached ${image?.name}` } });
-      const phase = stateRef.current.phase;
-      if (phase === "done" && message) {
-        // A new message after a finished chain starts a fresh idea.
-        dispatch({ type: "SET_ANSWERS", answers: {} });
-      }
-      startIdea(message || image?.name || "Untitled idea");
+      const m = { id: mkId("m"), text: message || `Attached ${image?.name}`, image };
+      if (isWorking(stateRef.current.phase)) dispatch({ type: "QUEUE_ADD", message: m });
+      else runMessage(m);
     },
     onVoice: (duration) => {
+      if (isWorking(stateRef.current.phase)) { dispatch({ type: "QUEUE_ADD", message: { id: mkId("m"), text: FAKE_TRANSCRIPT } }); return; }
       const seed = Math.floor(Math.random() * 9999) + 1;
       dispatch({ type: "ADD_VOICE", voice: { id: mkId("v"), seed, duration, transcript: FAKE_TRANSCRIPT } });
       dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "user-voice", seed, duration } });
+      dispatch({ type: "PHASE", phase: "thinking" });
       later(() => {
         dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "assistant", text: `Transcribed: “${FAKE_TRANSCRIPT}”` } });
         startIdea(FAKE_TRANSCRIPT);
@@ -172,6 +211,7 @@ export default function Studio() {
       result.forEach((r) => (answers[r.q] = r.answers));
       dispatch({ type: "SET_ANSWERS", answers });
       log("Answers received", `${result.filter((r) => r.answers.length).length}/4`);
+      dispatch({ type: "PHASE", phase: "building" });
       later(() => {
         const approval = stateRef.current.messages.find((m) => m.kind === "approval");
         if (approval) dispatch({ type: "REMOVE_MESSAGE", id: approval.id });
@@ -185,6 +225,7 @@ export default function Studio() {
     },
     onThinkingDone,
     onAction: (action) => {
+      if (isWorking(stateRef.current.phase)) { dispatch({ type: "QUEUE_ADD", message: { id: mkId("m"), text: action, action } }); return; }
       dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "user", text: action } });
       if (action === "Regenerate") {
         build();
@@ -199,6 +240,20 @@ export default function Studio() {
       dispatch({ type: "PANEL", open: true });
       dispatch({ type: "TAB", tab: "artifacts" });
     },
+    onStop: stop,
+    onContinue: () => {
+      const s = stateRef.current;
+      dispatch({ type: "CONTINUE" });
+      if (pendingMutation.current) {
+        think({ variant: "Steps", next: "mutate", speed: .35, override: { rows: [{ primary: `Applying “${pendingMutation.current}”` }] } });
+      } else if (s.stoppedFrom === "thinking") {
+        think({ variant: "Steps", next: "ask", override: { rows: [{ primary: "Resuming idea review" }] } });
+      } else if (targetChain.current.length) writeNodes(true);
+      else build();
+    },
+    onDiscard: () => { targetChain.current = []; pendingMutation.current = null; dispatch({ type: "DISCARD" }); },
+    onQueueRemove: (id) => dispatch({ type: "QUEUE_REMOVE", id }),
+    onSendQueued: () => { dispatch({ type: "PHASE", phase: "done" }); },
   };
 
   const panel: PanelHandlers = {
@@ -208,6 +263,7 @@ export default function Studio() {
     onIdea: (idea) => dispatch({ type: "EDIT_IDEA", idea }),
     onAnswer: (q, a) => dispatch({ type: "EDIT_ANSWER", q, answers: a }),
     onRegenerate: () => {
+      if (isWorking(stateRef.current.phase)) { dispatch({ type: "QUEUE_ADD", message: { id: mkId("m"), text: "Regenerate", action: "Regenerate" } }); return; }
       dispatch({ type: "CLEAR_EDITED" });
       dispatch({ type: "ADD_MESSAGE", message: { id: mkId("m"), kind: "user", text: "Regenerate the chain with my edited inputs" } });
       build();
@@ -236,6 +292,8 @@ export default function Studio() {
                 }
                 timers.current.forEach(clearTimeout);
                 timers.current = [];
+                targetChain.current = [];
+                pendingMutation.current = null;
                 setConfirmReset(false);
                 dispatch({ type: "RESET" });
               }}
