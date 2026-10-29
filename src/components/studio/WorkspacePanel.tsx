@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { PromptNode } from "@/lib/chain";
@@ -57,8 +58,8 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
             key={state.tab}
             className="absolute inset-0"
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.32, ease: EASE_OUT } }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(6px)", transition: { duration: 0.16 } }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: motionTokens.duration.base, ease: EASE_OUT } }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(6px)", transition: { duration: motionTokens.duration.exit } }}
           >
             {state.tab === "agent" && (
               <AgentFeed activity={state.activity} startedAt={state.startedAt} working={working} waiting={state.phase === "asking"} lastThinking={state.lastThinking} />

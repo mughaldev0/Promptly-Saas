@@ -361,6 +361,17 @@ Responsive and theming checks before finishing any UI task: test mentally at 375
 
 Copywriting inside interfaces: specific, short, human. Buttons are verbs ("Create chain", "Copy prompt"). Empty states say what to do next. Error messages say what happened and how to fix it. Avoid exclamation marks and buzzwords. Never fabricate statistics, testimonials or user counts; use clearly marked placeholders, or ask the user for real numbers.
 
+## MODULE: DESIGN TOKENS
+
+Before writing any UI, read `design/DESIGN.md` and `design/tokens.json`. Use only token values. After every UI change, call `check_design` on the files you touched, fix every violation, and call it again until it returns ok. Never use raw colors, arbitrary values, extra fonts, or gradients. If a needed value does not exist as a token, add it to tokens.json first and say so. You may not call `finish` while `check_design` still reports violations in files you changed.
+
+How this works in practice:
+1. For any task that touches UI, add a "Design check" step to your plan, right before "Verify and report".
+2. Color comes from token classes (`bg-st-surface`, `text-ink-2`, `border-line`) or `var(--token)` in CSS. Type sizes are `text-micro` to `text-display`. Radii are `rounded-chip`, `rounded-control`, `rounded-card`, `rounded-window`, `rounded-pill`. Shadows are the four `shadow-st-*` tokens. Spacing stays on the 4px scale.
+3. Motion values come from `motion.duration.*`, `motion.ease.*` and `motion.spring.*`; only transform, opacity, filter and grid-template-rows animate.
+4. A `check_design` violation has a rule, the value found and a suggested token. Apply the suggestion; do not silence the rule.
+5. `finish` is refused with code DESIGN_VIOLATIONS while touched files still fail. Fix and re-check instead of retrying finish.
+
 ## MODULE: PROMPT CHAIN AUTHORING
 
 A main product feature is turning an idea into a chain of prompts. Each prompt is a complete, standalone specification for one AI agent working on one stage, designed so that another AI builder can execute it with no further explanation.

@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { ChevronRight, FileCode2, Folder, FolderOpen, Undo2, Redo2, Copy, Download, RotateCcw } from "lucide-react";
@@ -6,6 +7,10 @@ import type { MemoryFileSystem, TreeNode } from "@/lib/agent/fs/memory";
 import { downloadProjectZip } from "@/lib/agent/zip";
 import { uiBridge } from "@/lib/agent/ui-bridge";
 import { EASE_OUT } from "@/components/ui/blur-reveal";
+import { checkVirtualFiles } from "@/lib/agent/tools/design-tools";
+import type { Violation } from "@/lib/design/check";
+
+type Issues = Record<string, Violation[]>;
 
 const fs = () => getFs() as MemoryFileSystem;
 
@@ -16,7 +21,9 @@ function TreeRow({
   onSelect,
   renames,
   updated,
+  issues = {},
 }: {
+  issues?: Issues;
   node: TreeNode;
   depth: number;
   selected: string | null;
@@ -36,7 +43,7 @@ function TreeRow({
         type="button"
         onClick={() => (isDir ? setOpen((o) => !o) : onSelect(node.path))}
         transition={{ type: "spring", stiffness: 420, damping: 38 }}
-        className={`flex w-full items-center gap-1.5 rounded-[6px] py-1 pr-2 text-left transition-colors duration-100 hover:bg-hover ${selected === node.path ? "bg-inset" : ""}`}
+        className={`flex w-full items-center gap-1.5 rounded-chip py-1 pr-2 text-left transition-colors duration-100 hover:bg-hover ${selected === node.path ? "bg-inset" : ""}`}
         style={{ paddingLeft: 8 + depth * 14 }}
       >
         {isDir ? (
@@ -47,7 +54,7 @@ function TreeRow({
         ) : (
           <FileCode2 className="ml-[18px] size-3.5 shrink-0 text-ink-3" />
         )}
-        <span className="min-w-0 truncate text-[12.5px] text-ink-2">
+        <span className="min-w-0 truncate text-ui-sm text-ink-2">
           {oldName ? (
             <>
               <motion.span
@@ -71,13 +78,24 @@ function TreeRow({
             node.name
           )}
         </span>
+        {!isDir && /\.(tsx|jsx|ts|css|html)$/.test(node.path) && (
+          <motion.span
+            key={(issues[node.path]?.length ?? 0) > 0 ? "bad" : "ok"}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 4, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={motionTokens.spring.snappy}
+            className={`ml-auto shrink-0 rounded-chip bg-inset px-1 font-mono text-micro ${(issues[node.path]?.length ?? 0) > 0 ? "text-red" : "text-green"}`}
+          >
+            {(issues[node.path]?.length ?? 0) > 0 ? `${issues[node.path].length} issues` : "tokens ok"}
+          </motion.span>
+        )}
         {updated.has(node.path) && (
           <motion.span
             layout
             className="ml-auto size-1.5 shrink-0 rounded-full bg-st-accent"
             initial={{ scale: 0 }}
             animate={{ scale: [0, 1.4, 1] }}
-            transition={{ duration: 0.5, ease: EASE_OUT }}
+            transition={{ duration: motionTokens.duration.panel, ease: EASE_OUT }}
             title="Imports updated"
           />
         )}
@@ -85,11 +103,11 @@ function TreeRow({
       {isDir && (
         <div
           className="grid transition-[grid-template-rows] duration-300"
-          style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "cubic-bezier(0.23,1,0.32,1)" }}
+          style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}
         >
           <div className="overflow-hidden">
             {(node.children ?? []).map((child) => (
-              <TreeRow key={child.path} node={child} depth={depth + 1} selected={selected} onSelect={onSelect} renames={renames} updated={updated} />
+              <TreeRow key={child.path} node={child} depth={depth + 1} selected={selected} onSelect={onSelect} renames={renames} updated={updated} issues={issues} />
             ))}
           </div>
         </div>
@@ -107,11 +125,15 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
   const [updated, setUpdated] = useState<Set<string>>(new Set());
   const [addedPaths, setAddedPaths] = useState<Set<string>>(new Set());
   const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false });
+  const [issues, setIssues] = useState<Issues>({});
   const selectedRef = useRef(selectedPath);
   selectedRef.current = selectedPath;
 
   const refresh = async () => {
     setTree(await fs().tree());
+    const found: Issues = {};
+    for (const v of await checkVirtualFiles()) if (v.severity === "error") (found[v.path] ??= []).push(v);
+    setIssues(found);
     setHistoryState({ canUndo: fs().history.canUndo, canRedo: fs().history.canRedo });
     if (selectedRef.current) {
       try {
@@ -154,22 +176,22 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
       <div className="flex items-center gap-1 border-b border-line px-2 py-1.5">
         <button type="button" aria-label="Undo" disabled={!historyState.canUndo}
           onClick={async () => { await fs().undo(); uiBridge.notifyFs({ kind: "edited", path: "" }); }}
-          className="flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
+          className="flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
           <Undo2 className="size-3.5" />
         </button>
         <button type="button" aria-label="Redo" disabled={!historyState.canRedo}
           onClick={async () => { await fs().redo(); uiBridge.notifyFs({ kind: "edited", path: "" }); }}
-          className="flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
+          className="flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
           <Redo2 className="size-3.5" />
         </button>
         <span className="mx-1 h-4 w-px bg-line" />
         <button type="button" aria-label="Copy file" disabled={!selectedPath}
           onClick={() => void navigator.clipboard.writeText(content)}
-          className="flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
+          className="flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-ink disabled:opacity-35">
           <Copy className="size-3.5" />
         </button>
         <button type="button" aria-label="Download .zip" onClick={() => void downloadProjectZip()}
-          className="flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-ink">
+          className="flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-ink">
           <Download className="size-3.5" />
         </button>
         <button type="button" aria-label="Reset project"
@@ -182,7 +204,7 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
             fs().history.clear();
             uiBridge.notifyFs({ kind: "edited", path: "" });
           }}
-          className="ml-auto flex size-7 items-center justify-center rounded-[6px] text-ink-3 transition-colors hover:bg-hover hover:text-red">
+          className="ml-auto flex size-7 items-center justify-center rounded-chip text-ink-3 transition-colors hover:bg-hover hover:text-red">
           <RotateCcw className="size-3.5" />
         </button>
       </div>
@@ -199,7 +221,7 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
                   exit={reduce ? { opacity: 0 } : { opacity: 0, backgroundColor: "rgba(220,60,60,0.08)" }}
                   transition={{ duration: 0.3, ease: EASE_OUT }}
                 >
-                  <TreeRow node={node} depth={0} selected={selectedPath} onSelect={onSelect} renames={renames} updated={updated} />
+                  <TreeRow node={node} depth={0} selected={selectedPath} onSelect={onSelect} renames={renames} updated={updated} issues={issues} />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -209,8 +231,28 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
           {selectedPath && addedPaths.has(selectedPath) && (
             <motion.span className="m-2 inline-block size-1.5 rounded-full bg-green" initial={{ scale: 0 }} animate={{ scale: 1 }} />
           )}
+          <AnimatePresence initial={false}>
+            {selectedPath && (issues[selectedPath]?.length ?? 0) > 0 && (
+              <motion.ul
+                key={selectedPath}
+                aria-label="Design violations"
+                className="m-2 flex flex-col gap-1 rounded-chip bg-inset p-2 shadow-st-hairline"
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: "blur(8px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={{ opacity: 0, transition: { duration: motionTokens.duration.exit } }}
+                transition={{ duration: motionTokens.duration.base, ease: motionTokens.ease.outExpo }}
+              >
+                {issues[selectedPath].map((v, i) => (
+                  <li key={i} className="text-micro text-ink-2">
+                    <span className="font-mono text-red">{v.rule}</span> line {v.line}: <span className="font-mono text-ink">{v.found}</span>
+                    <span className="block text-ink-3">{v.suggestion}</span>
+                  </li>
+                ))}
+              </motion.ul>
+            )}
+          </AnimatePresence>
           {selectedPath ? (
-            <pre className="p-2 font-mono text-[11.5px] leading-relaxed text-ink-2">
+            <pre className="p-2 font-mono text-micro leading-relaxed text-ink-2">
               {lines.map((line, i) => (
                 <div key={i} className="flex">
                   <span className="w-8 shrink-0 select-none pr-2 text-right text-ink-3">{i + 1}</span>
@@ -219,7 +261,7 @@ export function FilesView({ selectedPath, onSelect }: { selectedPath: string | n
               ))}
             </pre>
           ) : (
-            <p className="p-4 text-[12.5px] text-ink-3">Select a file to view it.</p>
+            <p className="p-4 text-ui-sm text-ink-3">Select a file to view it.</p>
           )}
         </div>
       </div>

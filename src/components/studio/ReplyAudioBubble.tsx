@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Download, Pause, Play, X } from "lucide-react";
@@ -102,7 +103,7 @@ export function ReplyAudioBubble({ id, text, mode, status = "ready", blob, demo,
           className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-st-surface text-ink shadow-[0_0_0_1px_var(--line-strong)] transition-transform duration-150 active:scale-[0.94] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--st-accent)]"
         >
           <AnimatePresence mode="wait" initial={false}>
-            <motion.span key={playing ? "pause" : "play"} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ duration: 0.16 }} className="flex">
+            <motion.span key={playing ? "pause" : "play"} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }} transition={{ duration: motionTokens.duration.exit }} className="flex">
               {playing ? <Pause className="size-4" strokeWidth={2} /> : <Play className="ml-0.5 size-4" strokeWidth={2} />}
             </motion.span>
           </AnimatePresence>

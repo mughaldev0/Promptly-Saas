@@ -43,3 +43,12 @@ export function subscribePlan(fn: Listener): () => void {
   fn([...steps]);
   return () => listeners.delete(fn);
 }
+
+const UI_HINT = /\b(ui|component|page|screen|layout|style|styles|css|button|card|modal|form|design|theme|view)\b/i;
+
+/** UI plans always get a "Design check" step before the final step. */
+export function withDesignStep(next: PlanStep[]): PlanStep[] {
+  if (!next.some((s) => UI_HINT.test(s.title)) || next.some((s) => /design check/i.test(s.title))) return next;
+  const step: PlanStep = { id: "design-check", title: "Design check", status: "pending" };
+  return next.length > 1 ? [...next.slice(0, -1), step, next[next.length - 1]] : [...next, step];
+}

@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 /**
  * Dev-only context inspector (Ctrl+Shift+K): token budget by layer and the
  * keep/summarize/drop report from the last buildContext run. Hidden in
@@ -17,6 +18,7 @@ import {
   type ConversationHistory,
 } from "@/lib/context";
 import type { PromptNode } from "@/lib/chain";
+import { MODULE_NAMES } from "@/lib/agent/prompts/loader";
 
 const LAYER_COLORS: Record<string, string> = {
   system: "bg-[var(--st-accent)]",
@@ -88,7 +90,7 @@ export function ContextInspector({
           className="absolute inset-x-2 top-2 z-30 flex max-h-[70%] flex-col overflow-hidden rounded-xl border border-line bg-st-surface shadow-st-card"
           initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8, filter: "blur(8px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.24, ease: EASE_OUT } }}
-          exit={{ opacity: 0, transition: { duration: 0.14 } }}
+          exit={{ opacity: 0, transition: { duration: motionTokens.duration.micro } }}
         >
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <span className="text-[12px] font-semibold text-ink">Context inspector</span>
@@ -128,6 +130,17 @@ export function ContextInspector({
                     <span key={layer} className="flex items-center gap-1 text-[11px] text-ink-2">
                       <span className={`inline-block size-1.5 rounded-full ${LAYER_COLORS[layer] ?? "bg-ink-3"}`} />
                       {layer} ~{tokens.toLocaleString()}
+                    </span>
+                  ))}
+                </div>
+                {/* System modules, design tokens module highlighted */}
+                <div className="mt-2 flex flex-wrap gap-1" aria-label="System instruction modules">
+                  {MODULE_NAMES.map((name) => (
+                    <span
+                      key={name}
+                      className={`rounded-md px-1 font-mono text-micro ${name === "DESIGN TOKENS" ? "bg-st-surface text-accent-ink shadow-st-hairline" : "bg-inset text-ink-3"}`}
+                    >
+                      {name.toLowerCase()}
                     </span>
                   ))}
                 </div>

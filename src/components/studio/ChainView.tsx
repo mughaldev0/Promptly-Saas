@@ -49,8 +49,8 @@ export function ChainView({
   if (!nodes.length) {
     return (
       <BlurReveal className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center">
-        <p className="text-[13px] font-medium text-ink">No prompts yet</p>
-        <p className="text-[12.5px] text-ink-3">Your prompt chain appears here, one step at a time.</p>
+        <p className="text-ui font-medium text-ink">No prompts yet</p>
+        <p className="text-ui-sm text-ink-3">Your prompt chain appears here, one step at a time.</p>
       </BlurReveal>
     );
   }
@@ -74,7 +74,7 @@ export function ChainView({
           <button
             type="button"
             onClick={download}
-            className="inline-flex h-6 items-center gap-1 rounded-[6px] px-1.5 text-[11.5px] font-medium text-ink-3 transition-colors duration-100 hover:bg-hover hover:text-ink active:scale-[0.97]"
+            className="inline-flex h-6 items-center gap-1 rounded-chip px-1.5 text-micro font-medium text-ink-3 transition-colors duration-100 hover:bg-hover hover:text-ink active:scale-[0.97]"
           >
             <Download className="size-3.5" /> .md
           </button>
@@ -103,7 +103,7 @@ export function ChainView({
                 ))}
               </Reorder.Group>
             ) : (
-              <pre className="whitespace-pre-wrap break-words rounded-card bg-inset p-3 font-mono text-[11.5px] leading-relaxed text-ink-2 shadow-[inset_0_0_0_1px_var(--line)]">
+              <pre className="whitespace-pre-wrap break-words rounded-card bg-inset p-3 font-mono text-micro leading-relaxed text-ink-2 shadow-[inset_0_0_0_1px_var(--line)]">
                 {view === "markdown" ? md : JSON.stringify(nodes, null, 2)}
               </pre>
             )}

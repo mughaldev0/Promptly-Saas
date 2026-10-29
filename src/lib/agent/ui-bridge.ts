@@ -9,6 +9,8 @@ export interface ToolCallRecord {
   status: "running" | "done" | "error";
   stats?: DiffStats;
   message?: string;
+  /** check_design outcome, used to tint the card red (issues) or green (clean). */
+  design?: { ok: boolean; violations: { path: string; line: number; rule: string; found: string; suggestion: string }[] };
 }
 
 type Listener = () => void;
@@ -79,6 +81,10 @@ class UiBridge {
             removed?: number;
             linesAdded?: number;
           };
+          if (rec.name === "check_design" && event.type === "tool_result") {
+            const d = parsed as { ok?: boolean; violations?: NonNullable<ToolCallRecord["design"]>["violations"] };
+            rec.design = { ok: !!d.ok, violations: d.violations ?? [] };
+          }
           const added = parsed.added ?? parsed.linesAdded;
           const removed = parsed.removed ?? 0;
           if (added !== undefined) rec.stats = { added, removed, hunks: [] };

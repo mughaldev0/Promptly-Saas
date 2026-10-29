@@ -1,3 +1,4 @@
+import { motion as motionTokens } from "@/lib/design/tokens";
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Globe, X } from "lucide-react";
@@ -78,7 +79,7 @@ export function BrowsingChip({
             id="browsing-tip"
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: flip ? -6 : 6, filter: "blur(6px)" }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, transition: { duration: 0.14 } }}
+            exit={{ opacity: 0, transition: { duration: motionTokens.duration.micro } }}
             transition={{ duration: 0.22, ease: EASE }}
             className={`browsing-tip ${flip ? "browsing-tip-below" : ""}`}
           >
@@ -97,7 +98,7 @@ export function BrowsingChip({
             animate={{ opacity: 1, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.8 }}
             transition={{
-              layout: { type: "spring", stiffness: 500, damping: 38 },
+              layout: motionTokens.spring.snappy,
               duration: reduce ? 0.15 : 0.2,
             }}
             aria-pressed={enabled}

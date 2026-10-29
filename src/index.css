@@ -305,9 +305,8 @@
   }
 }
 
-/* ── Studio tokens (prefixed where names collide with the site theme) ── */
+/* Studio palette, shadows and motion come from tokens.generated.css (design/tokens.json). */
 :root {
-  --st-accent: #0285ff;
   --stack-mint: 152 30% 92%;
   --stack-mint-ink: 155 45% 28%;
   --stack-rose: 350 50% 95%;
@@ -317,28 +316,8 @@
   --stack-gold: 45 60% 93%;
   --stack-gold-ink: 40 65% 30%;
   --stack-border-glow: conic-gradient(from 0deg, var(--line), var(--accent-ink), var(--line), var(--green), var(--line));
-  --page: #fafafb;
-  --canvas: #f1f2f3;
-  --st-surface: #ffffff;
-  --inset: #f7f8f9;
-  --hover: #f4f5f6;
-  --hover-2: #e7e9eb;
-  --ink: #1f2124;
-  --ink-2: #62656b;
-  --ink-3: #9a9da3;
-  --line: #ecedef;
-  --line-strong: #e0e2e5;
-  --field: #f2f2f3;
-  --accent-ink: #0170dd;
-  --green: #189a4d;
-  --orange: #ef720c;
-  --red: #e3474c;
-  --st-shadow-btn: 0 0 0 1px var(--line-strong), 0 1px 2px #1018280d;
-  --st-shadow-card: 0 0 0 1px var(--line), 0 1px 2px #1018280a, 0 2px 6px #10182808;
-  --ease-out-studio: cubic-bezier(0.23, 1, 0.32, 1);
 }
 .dark {
-  --st-accent: #3d9aff;
   --stack-mint: 152 20% 20%;
   --stack-mint-ink: 155 45% 75%;
   --stack-rose: 350 25% 22%;
@@ -347,24 +326,6 @@
   --stack-sky-ink: 200 60% 78%;
   --stack-gold: 45 25% 22%;
   --stack-gold-ink: 40 65% 75%;
-  --page: #17181a;
-  --canvas: #1c1d1f;
-  --st-surface: #232427;
-  --inset: #1f2022;
-  --hover: #2a2b2e;
-  --hover-2: #313236;
-  --ink: #f2f3f4;
-  --ink-2: #a5a8ad;
-  --ink-3: #6c6f75;
-  --line: #2e3033;
-  --line-strong: #3a3c40;
-  --field: #2b2c2f;
-  --accent-ink: #7ec0ff;
-  --green: #3dbb72;
-  --orange: #f68f3c;
-  --red: #ee5c61;
-  --st-shadow-btn: 0 0 0 1px var(--line-strong), 0 1px 2px #0000004d;
-  --st-shadow-card: 0 0 0 1px var(--line), 0 1px 2px #0003, 0 2px 6px #0003;
 }
 
 @keyframes shimmer-text { 0% { background-position: 150%; } 100% { background-position: -50%; } }

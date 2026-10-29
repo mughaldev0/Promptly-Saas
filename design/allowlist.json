@@ -1,0 +1,15 @@
+{
+  "$description": "Layout-specific arbitrary values and named gradients that are allowed. Every entry needs a reason.",
+  "arbitrary": [
+    {
+      "value": "max-w-[380px]",
+      "reason": "Tool call card width in the chat column."
+    }
+  ],
+  "gradients": [
+    {
+      "id": "input-fade",
+      "reason": "The single soft fade above the chat input."
+    }
+  ]
+}
