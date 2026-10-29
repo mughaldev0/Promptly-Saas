@@ -707,3 +707,358 @@ Before declaring animation work done, verify all of the following:
 5. Enter animations total under 600 ms per screen; nothing blocks reading or clicking while animating.
 6. Pixel ratio is capped, off-screen canvases are paused, and WebGL failure has a static fallback.
 7. Easing and spring constants match the product's motion system — no one-off curves without a reason.
+
+### 10. Framer Motion recipe book
+
+Copy these patterns; do not reinvent them per task.
+
+Fade-up enter (the house default):
+```tsx
+<motion.div
+  initial={{ opacity: 0, y: 8, filter: "blur(8px)" }}
+  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+  exit={{ opacity: 0, y: -6, filter: "blur(6px)" }}
+  transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}
+/>
+```
+
+Spring panel (interruptible, user-facing surfaces):
+```tsx
+<motion.aside
+  initial={{ opacity: 0, x: 40, width: 0 }}
+  animate={{ opacity: 1, x: 0, width: 496 }}
+  exit={{ opacity: 0, x: 40, width: 0 }}
+  transition={{ type: "spring", stiffness: 380, damping: 40, opacity: { duration: 0.3 } }}
+/>
+```
+Note the `opacity` override: springs on opacity can oscillate visibly; give opacity a short tween while position uses the spring.
+
+List stagger without orchestration props:
+```tsx
+{items.map((item, i) => (
+  <motion.li
+    key={item.id}
+    initial={{ opacity: 0, y: 10 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ delay: i * 0.06, duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+  />
+))}
+```
+Prefer per-item `delay` over `staggerChildren` when items mount at different times — orchestration only staggers on the parent's mount.
+
+Shared element (rename, expand, master-detail):
+```tsx
+<motion.div layoutId={`row-${file.id}`}>{file.name}</motion.div>
+```
+Rules: one `layoutId` per logical element, unique across the page; both instances must be `motion` components under the same `LayoutGroup` (or the default global group); wrap the swap in `AnimatePresence` if one unmounts as the other mounts.
+
+Drag with constraints (bottom sheets, reorder):
+```tsx
+<motion.div
+  drag="y"
+  dragConstraints={{ top: 0, bottom: 0 }}
+  dragElastic={{ top: 0, bottom: 0.6 }}
+  onDragEnd={(_, info) => {
+    if (info.offset.y > 120 || info.velocity.y > 600) close();
+  }}
+/>
+```
+`dragElastic` above 0.7 feels rubbery; 0.2–0.5 is the physical range. Always decide dismiss by distance OR velocity — velocity-only feels twitchy.
+
+Scroll-linked parallax:
+```tsx
+const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+const y = useTransform(scrollYProgress, [0, 1], [40, -40]);
+const smoothY = useSpring(y, { stiffness: 120, damping: 30 });
+return <motion.div style={{ y: smoothY }} />;
+```
+The spring around the scroll value is what makes parallax feel expensive; raw scroll-linked values feel mechanical.
+
+Number tickers and count-ups:
+```tsx
+const value = useMotionValue(0);
+const rounded = useTransform(value, (v) => Math.round(v).toLocaleString());
+useEffect(() => {
+  const controls = animate(value, target, { duration: 1.2, ease: [0.23, 1, 0.32, 1] });
+  return controls.stop;
+}, [target]);
+return <motion.span>{rounded}</motion.span>;
+```
+Never count up with `setInterval` + state — that re-renders every tick and drops frames under load.
+
+Presence in lists (add/remove):
+```tsx
+<AnimatePresence initial={false} mode="popLayout">
+  {rows.map((row) => (
+    <motion.div key={row.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      ...
+    </motion.div>
+  ))}
+</AnimatePresence>
+```
+`mode="popLayout"` pops exiting items out of flow so siblings slide into place via `layout` — this is how deletions should look: red fade out, siblings float up.
+
+### 11. GSAP recipe book
+
+Hero timeline (load sequence):
+```ts
+useLayoutEffect(() => {
+  const ctx = gsap.context(() => {
+    gsap.timeline({ defaults: { ease: "power3.out" } })
+      .from(".hero-title", { y: 40, opacity: 0, duration: 0.7 })
+      .from(".hero-sub", { y: 24, opacity: 0, duration: 0.5 }, "-=0.35")
+      .from(".hero-cta", { y: 16, opacity: 0, duration: 0.4 }, "-=0.25");
+  }, scopeRef);
+  return () => ctx.revert();
+}, []);
+```
+The negative position parameters overlap the tweens — this overlap is what makes a sequence feel directed rather than queued.
+
+Scroll reveal batch:
+```ts
+gsap.utils.toArray<HTMLElement>(".reveal").forEach((el) => {
+  gsap.from(el, {
+    y: 32,
+    opacity: 0,
+    duration: 0.6,
+    ease: "power3.out",
+    scrollTrigger: { trigger: el, start: "top 85%", once: true },
+  });
+});
+```
+
+Pinned horizontal section (use only when the content genuinely is a sequence):
+```ts
+gsap.to(track, {
+  x: () => -(track.scrollWidth - window.innerWidth),
+  ease: "none",
+  scrollTrigger: {
+    trigger: section,
+    start: "top top",
+    end: () => `+=${track.scrollWidth - window.innerWidth}`,
+    scrub: 0.5,
+    pin: true,
+    invalidateOnRefresh: true,
+  },
+});
+```
+`invalidateOnRefresh: true` re-reads measurements on resize — without it, pinned sections break on window resize and mobile URL-bar collapse.
+
+Magnetic button:
+```ts
+const xTo = gsap.quickTo(btn, "x", { duration: 0.3, ease: "power3.out" });
+const yTo = gsap.quickTo(btn, "y", { duration: 0.3, ease: "power3.out" });
+btn.addEventListener("pointermove", (e) => {
+  const r = btn.getBoundingClientRect();
+  xTo((e.clientX - r.left - r.width / 2) * 0.3);
+  yTo((e.clientY - r.top - r.height / 2) * 0.3);
+});
+btn.addEventListener("pointerleave", () => { xTo(0); yTo(0); });
+```
+`quickTo` reuses one tween instead of creating hundreds — this is the correct way to animate on pointermove.
+
+### 12. Shader cookbook
+
+Every shader here is cheap enough for integrated GPUs at devicePixelRatio 2.
+
+Soft animated gradient (hero backgrounds):
+```glsl
+precision mediump float;
+uniform float uTime; uniform vec2 uRes;
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float a = sin(uv.x * 3.0 + uTime * 0.4) * 0.5 + 0.5;
+  float b = cos(uv.y * 2.0 - uTime * 0.3) * 0.5 + 0.5;
+  vec3 col = mix(vec3(0.05, 0.06, 0.12), vec3(0.16, 0.24, 0.45), a * b);
+  gl_FragColor = vec4(col, 1.0);
+}
+```
+
+Value noise (one octave — the building block):
+```glsl
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
+             mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+```
+
+Two-octave fbm (clouds, fog, grain — do not exceed two octaves on mobile):
+```glsl
+float fbm(vec2 p) {
+  return noise(p) * 0.65 + noise(p * 2.1) * 0.35;
+}
+```
+
+Vignette (compositing helper, multiply over any scene):
+```glsl
+float vignette(vec2 uv, float strength) {
+  float d = distance(uv, vec2(0.5));
+  return smoothstep(0.85, 0.35, d * strength);
+}
+```
+
+Film grain (static texture alternative — sample a 256px noise texture instead when possible):
+```glsl
+float grain(vec2 uv, float t) {
+  return hash(uv * vec2(1920.0, 1080.0) + fract(t) * 100.0) * 0.04;
+}
+```
+
+Ripple (pointer-reactive water, cheap version):
+```glsl
+vec2 p = uv - uPointer;
+float d = length(p);
+float ripple = sin(d * 40.0 - uTime * 4.0) * exp(-d * 6.0) * uStrength;
+uv += normalize(p + 1e-5) * ripple * 0.02;
+```
+`uStrength` decays to 0 on the CPU so the shader does no work when idle.
+
+Palette helper (cosine palettes — one line, endless schemes):
+```glsl
+vec3 pal(float t, vec3 a, vec3 b, vec3 c, vec3 d) {
+  return a + b * cos(6.28318 * (c * t + d));
+}
+```
+
+Grid / blueprint background:
+```glsl
+vec2 grid = abs(fract(uv * uRes / 48.0) - 0.5);
+float line = smoothstep(0.48, 0.5, max(grid.x, grid.y));
+vec3 col = mix(baseColor, lineColor, line * 0.35);
+```
+
+Three.js shader material wiring:
+```ts
+const material = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uRes: { value: new THREE.Vector2() } },
+  vertexShader: `void main() { gl_Position = vec4(position, 1.0); }`,
+  fragmentShader,
+});
+// per frame:
+material.uniforms.uTime.value = clock.getElapsedTime();
+```
+Update `uRes` only on resize, in the resize handler — never per frame.
+
+### 13. Three.js scene patterns
+
+Floating card field (instanced):
+```ts
+const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
+const dummy = new THREE.Object3D();
+// per frame — update matrices, no allocations:
+for (let i = 0; i < COUNT; i++) {
+  dummy.position.set(x[i], y[i] + Math.sin(t + i) * 0.2, z[i]);
+  dummy.updateMatrix();
+  mesh.setMatrixAt(i, dummy.matrix);
+}
+mesh.instanceMatrix.needsUpdate = true;
+```
+Preallocate arrays and the dummy object outside the loop. Allocation inside the frame loop is the classic GC-hitch bug.
+
+Damped camera follow:
+```ts
+camera.position.lerp(target, 0.05);
+camera.lookAt(focus);
+```
+Lerp factor 0.04–0.08 gives weight; above 0.15 it feels glued.
+
+Points-based particles:
+```ts
+const geo = new THREE.BufferGeometry();
+geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+const mat = new THREE.PointsMaterial({ size: 0.02, transparent: true, opacity: 0.7, depthWrite: false });
+```
+`depthWrite: false` on transparent points avoids sorting artifacts. Cap at ~20k points for mobile.
+
+Post-processing: prefer none. If bloom is required, use half-resolution bloom and test on the slowest target device first. SSAO and motion blur are almost never worth their frame cost on the web.
+
+Canvas sizing:
+```ts
+function resize() {
+  const w = container.clientWidth, h = container.clientHeight;
+  renderer.setSize(w, h, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+```
+Use a `ResizeObserver` on the container, not window resize — containers change size for many reasons.
+
+### 14. Lenis recipes
+
+Anchor links with Lenis:
+```ts
+document.querySelectorAll('a[href^="#"]').forEach((a) =>
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    lenis.scrollTo(a.getAttribute("href")!, { offset: -80 });
+  }),
+);
+```
+
+Stopping scroll for modals:
+```ts
+lenis.stop();   // on open
+lenis.start();  // on close — always in a finally/cleanup, never leave it stopped
+```
+
+Syncing with react-three-fiber scroll rigs: pass Lenis's animated scroll value into the rig's scroll state each frame from the same `gsap.ticker` callback. One authority, one loop.
+
+### 15. anime.js recipes
+
+SVG line drawing:
+```ts
+anime({
+  targets: ".draw-path",
+  strokeDashoffset: [anime.setDashoffset, 0],
+  duration: 1200,
+  delay: anime.stagger(150),
+  easing: "easeInOutSine",
+});
+```
+
+Elastic pop-in for badges:
+```ts
+anime({ targets: el, scale: [0, 1], duration: 600, easing: "easeOutElastic(1, 0.6)" });
+```
+Elastic easings overshoot — never use them for layout-critical elements, only decoration.
+
+Timeline chaining:
+```ts
+anime.timeline({ easing: "easeOutExpo" })
+  .add({ targets: ".a", translateY: [20, 0], opacity: [0, 1], duration: 500 })
+  .add({ targets: ".b", translateY: [20, 0], opacity: [0, 1], duration: 400 }, "-=300");
+```
+
+### 16. Choosing between them — decision table
+
+| Need | Tool |
+| --- | --- |
+| Hover, press, toggle states | CSS transitions |
+| React component enter/exit | Framer Motion + AnimatePresence |
+| Layout/size changes in React | Framer Motion `layout` / `layoutId` |
+| Drag, swipe, sheets | Framer Motion gestures |
+| Scroll-linked React values | Framer Motion `useScroll` + `useSpring` |
+| Multi-step directed sequence | GSAP timeline |
+| Precise scroll scrubbing, pinning | GSAP ScrollTrigger |
+| Animating SVG/canvas/CSS vars | GSAP (or anime.js if bundle matters) |
+| Smooth scrolling | Lenis, driven by gsap.ticker |
+| SVG line drawing, small vanilla widgets | anime.js |
+| 3D, particles, shader backgrounds | Three.js / react-three-fiber |
+| Full-screen generative backgrounds | Raw WebGL fragment shader on a quad |
+
+### 17. Debugging jank
+
+1. Open DevTools Performance, throttle CPU 4x, record the interaction.
+2. Purple (layout) blocks: something animates a layout property or reads layout per frame — find it with "Layout shift" markers.
+3. Green (paint) storms: large blurs, box-shadows, or background-attachment — replace with transform/opacity equivalents.
+4. Long yellow (script) blocks: per-frame React renders (move to motion values), per-frame allocations (preallocate), or heavy shader compile (precompile, never at runtime).
+5. Dropped frames only during scroll: a scroll listener doing sync work — move to rAF or use the library's scrub.
+6. Fine on desktop, bad on phone: pixel ratio (cap at 2), fragment shader cost (downscale canvas), or too many draw calls (instance).
+
+### 18. Motion and honesty
+
+Motion must never lie about state: a skeleton that loops forever implies progress that is not happening; a success check before the work finished is a false claim. Animate what is true — spinners while working, checks when done, and nothing celebratory until the result is confirmed.
