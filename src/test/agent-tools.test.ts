@@ -213,7 +213,9 @@ describe("system instruction", () => {
     const catalog = text.match(/<tool_catalog>([\s\S]*?)<\/tool_catalog>/)?.[1] ?? "";
     const inCatalog = [...catalog.matchAll(/`(\w+)`/g)].map((m) => m[1]);
     if (inCatalog.length > 0) {
-      expect([...inCatalog].sort()).toEqual([...TOOL_NAMES].sort());
+      // The catalog lists the always-on tools; browsing tools are gated behind the toggle.
+      const alwaysOn = TOOL_NAMES.filter((n) => !["web_search", "read_page", "extract_facts"].includes(n));
+      expect([...inCatalog].sort()).toEqual([...alwaysOn].sort());
     }
     // The generated {{tool_list}} must contain every registered tool name.
     const toolList = buildToolList();
