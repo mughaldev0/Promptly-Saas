@@ -23,7 +23,7 @@ async function updateReferences(from: string, to: string): Promise<string[]> {
       const fileDir = parentDir(file.path) ?? "";
       const resolved = resolveRelative(fileDir, spec);
       if (resolved !== from && resolved !== fromNoExt) return whole;
-      const newSpec = relativeImport(parentDir(to) ?? "", toNoExt(to), spec.endsWith("/") );
+      const newSpec = relativeImport(fileDir, toNoExt(to));
       touched = true;
       return `${prefix}"${newSpec}"`;
     });
