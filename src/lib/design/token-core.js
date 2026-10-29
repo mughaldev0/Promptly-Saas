@@ -99,7 +99,7 @@ export function tailwindExtend(doc) {
     borderRadius: obj(Object.keys(doc.radius ?? {}), (k) => `var(--st-radius-${k})`),
     colors: Object.fromEntries(
       Object.keys(doc.color ?? {})
-        .filter((k) => !UNPREFIXED_COLORS.has(k) && k !== "surface" && k !== "accent")
+        .filter((k) => !UNPREFIXED_COLORS.has(k) && k !== "surface")
         .map((k) => [`st-${k}`, `var(${colorVar(k)})`]),
     ),
     boxShadow: Object.fromEntries(

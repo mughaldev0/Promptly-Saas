@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, Loader2, Mic } from "lucide-react";
@@ -35,7 +36,7 @@ export function PreviewKit({ doc, mode }: { doc: TokenDoc; mode?: "light" | "dar
         <Btn variant="outline" disabled>Disabled</Btn>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label="Preview input" className={`${inputClass} max-w-56`} placeholder="Describe the prompt" />
+        <input aria-label="Preview input" className={cn(inputClass, "max-w-56")} placeholder="Describe the prompt" />
         <span className="inline-flex h-6 items-center rounded-chip bg-inset px-2 text-micro text-ink-2">editorial</span>
         <span className="inline-flex h-6 items-center rounded-chip bg-st-surface px-2 text-micro text-ink shadow-st-btn">selected</span>
         <span className="text-micro text-red">Error text</span>

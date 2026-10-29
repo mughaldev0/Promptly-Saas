@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link2, Link2Off, Play } from "lucide-react";
@@ -33,9 +34,9 @@ function ColorInput({ value, onChange, label }: { value: string; onChange: (v: s
         className="size-7 shrink-0 cursor-pointer rounded-chip bg-transparent" />
       <input aria-label={`${label} hex`} aria-invalid={!ok} value={text} onChange={(e) => setText(e.target.value)} onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && commit((e.target as HTMLInputElement).value)}
-        className={`${inputClass} h-7 w-24 font-mono text-micro ${ok ? "" : "ring-2 ring-st-danger"}`} />
+        className={cn(inputClass, "h-7 w-24 font-mono text-micro ${ok ? "" : "ring-2 ring-st-danger"}")} />
       <input aria-label={`${label} oklch`} defaultValue={hexToOklchString(value)} key={value} onBlur={(e) => commit(e.target.value)}
-        className={`${inputClass} hidden h-7 w-40 font-mono text-micro sm:block`} />
+        className={cn(inputClass, "hidden h-7 w-40 font-mono text-micro sm:block")} />
     </div>
   );
 }
@@ -101,7 +102,7 @@ function Num({ label, value, onChange, min, max, step = 1 }: { label: string; va
     <label className="flex min-w-0 items-center gap-2">
       <span className="w-24 shrink-0 truncate text-micro text-ink-3">{label}</span>
       <input type="range" min={min} max={max} step={step} value={value} aria-label={`${label} slider`} onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-st-accent" />
-      <input type="number" min={min} max={max} step={step} value={value} aria-label={label} onChange={(e) => onChange(Number(e.target.value))} className={`${inputClass} h-7 w-20 font-mono text-micro`} />
+      <input type="number" min={min} max={max} step={step} value={value} aria-label={label} onChange={(e) => onChange(Number(e.target.value))} className={cn(inputClass, "h-7 w-20 font-mono text-micro")} />
     </label>
   );
 }
@@ -160,7 +161,7 @@ function ShadowPanel({ doc, edit }: { doc: TokenDoc; edit: Edit }) {
           <span className="font-mono text-micro text-ink">{k}</span>
           {(["light", "dark"] as const).map((m) => (
             <Field key={m} label={m}>
-              <input value={t.value[m]} className={`${inputClass} font-mono text-micro`} onChange={(e) => edit((d) => { d.tokens.shadow[k].value[m] = e.target.value; return d; })} />
+              <input value={t.value[m]} className={cn(inputClass, "font-mono text-micro")} onChange={(e) => edit((d) => { d.tokens.shadow[k].value[m] = e.target.value; return d; })} />
             </Field>
           ))}
         </li>
@@ -177,7 +178,7 @@ function SpacePanel({ doc, edit }: { doc: TokenDoc; edit: Edit }) {
           <span className="w-10 font-mono text-micro text-ink-3">{k}</span>
           <input type="number" step={4} min={0} max={256} value={t.value} aria-label={`space ${k}`}
             onChange={(e) => edit((d) => { d.tokens.space[k].value = Math.round(Number(e.target.value) / 4) * 4; return d; })}
-            className={`${inputClass} h-7 w-24 font-mono text-micro`} />
+            className={cn(inputClass, "h-7 w-24 font-mono text-micro")} />
           <span className="h-2 bg-st-accent" style={{ width: t.value }} aria-hidden />
         </label>
       ))}
@@ -220,7 +221,7 @@ function BezierEditor({ value, onChange, label }: { value: number[]; onChange: (
         {value.map((n, i) => (
           <input key={i} type="number" step={0.01} value={n} aria-label={`${label} control ${i + 1}`}
             onChange={(e) => { const next = [...value]; next[i] = Number(e.target.value); onChange(next); }}
-            className={`${inputClass} h-7 w-20 font-mono text-micro`} />
+            className={cn(inputClass, "h-7 w-20 font-mono text-micro")} />
         ))}
       </div>
     </div>
@@ -284,7 +285,7 @@ function MetaPanel({ meta, edit, readOnly }: { meta: Meta; edit: Edit; readOnly:
     <div className="flex flex-col gap-3">
       <Field label="Name"><input disabled={readOnly} value={meta.name} className={inputClass} onChange={(e) => edit((d) => { d.meta.name = e.target.value; return d; })} /></Field>
       <Field label="Description" hint="One or two sentences. The agent reads this when picking a set.">
-        <textarea disabled={readOnly} value={meta.description} rows={3} className={`${inputClass} h-auto py-2`} onChange={(e) => edit((d) => { d.meta.description = e.target.value; return d; })} />
+        <textarea disabled={readOnly} value={meta.description} rows={3} className={cn(inputClass, "h-auto py-2")} onChange={(e) => edit((d) => { d.meta.description = e.target.value; return d; })} />
       </Field>
       <Field label="Tags (comma separated)"><input disabled={readOnly} defaultValue={meta.tags.join(", ")} className={inputClass} onBlur={(e) => edit((d) => { d.meta.tags = list(e.target.value); return d; })} /></Field>
       <Field label="Mood (comma separated)"><input disabled={readOnly} defaultValue={(meta.mood ?? []).join(", ")} className={inputClass} onBlur={(e) => edit((d) => { d.meta.mood = list(e.target.value); return d; })} /></Field>
@@ -302,7 +303,7 @@ export function TokenEditor({ doc, meta, edit, wide, readOnly }: { doc: TokenDoc
   };
   return (
     <div className={`flex gap-4 ${wide ? "flex-col md:flex-row" : "flex-col"}`}>
-      <select aria-label="Token category" value={cat} onChange={(e) => setCat(e.target.value as Category)} className={`${inputClass} ${wide ? "md:hidden" : ""}`}>
+      <select aria-label="Token category" value={cat} onChange={(e) => setCat(e.target.value as Category)} className={cn(inputClass, "${wide ? "md:hidden" : ""}")}>
         {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
       </select>
       {wide && (
