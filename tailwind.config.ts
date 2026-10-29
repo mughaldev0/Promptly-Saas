@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { tokenExtend } from "./src/styles/tokens.tailwind.generated";
 
 export default {
   darkMode: ["class"],
@@ -16,7 +17,14 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },
+      fontSize: tokenExtend.fontSize,
+      lineHeight: tokenExtend.lineHeight,
+      letterSpacing: tokenExtend.letterSpacing,
+      transitionDuration: tokenExtend.transitionDuration,
+      transitionTimingFunction: tokenExtend.transitionTimingFunction,
+      zIndex: tokenExtend.zIndex,
       colors: {
+        ...tokenExtend.colors,
         page: "var(--page)",
         canvas: "var(--canvas)",
         inset: "var(--inset)",
@@ -95,16 +103,14 @@ export default {
         sm: "calc(var(--radius) - 4px)",
         xl: "calc(var(--radius) + 4px)",
         "2xl": "calc(var(--radius) + 8px)",
-        chip: "6px",
-        control: "8px",
-        card: "10px",
-        window: "14px",
+        ...tokenExtend.borderRadius,
       },
       boxShadow: {
         'card': 'var(--shadow-card)',
         'elevated': 'var(--shadow-elevated)',
         'st-btn': 'var(--st-shadow-btn)',
         'st-card': 'var(--st-shadow-card)',
+        ...tokenExtend.boxShadow,
       },
       keyframes: {
         "accordion-down": {
