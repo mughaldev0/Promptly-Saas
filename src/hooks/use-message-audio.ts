@@ -1,3 +1,6 @@
+// @refresh reset
+// Remount consumers during live edits: this hook also contains the export reducer.
+// Keeping a stale flattened hook layout can assign a ref slot to that reducer.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { claimPlayback, getTts, releasePlayback, stopAllPlayback, type TtsPlayback } from "@/lib/tts";
 import { useReplyExport } from "./use-reply-export";
