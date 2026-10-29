@@ -1,0 +1,7 @@
+/* Color-only cross-fade while a token set is applied (class set for ~360ms by applyTokenSet). */
+.token-theme-fade body,
+.token-theme-fade body * {
+  transition-property: color, background-color, border-color, fill, stroke, box-shadow !important;
+  transition-duration: var(--st-dur-base) !important;
+  transition-timing-function: var(--st-ease-out-expo) !important;
+}
