@@ -18,6 +18,7 @@ import {
   type ConversationHistory,
 } from "@/lib/context";
 import type { PromptNode } from "@/lib/chain";
+import { MODULE_NAMES } from "@/lib/agent/prompts/loader";
 
 const LAYER_COLORS: Record<string, string> = {
   system: "bg-[var(--st-accent)]",
@@ -129,6 +130,17 @@ export function ContextInspector({
                     <span key={layer} className="flex items-center gap-1 text-[11px] text-ink-2">
                       <span className={`inline-block size-1.5 rounded-full ${LAYER_COLORS[layer] ?? "bg-ink-3"}`} />
                       {layer} ~{tokens.toLocaleString()}
+                    </span>
+                  ))}
+                </div>
+                {/* System modules, design tokens module highlighted */}
+                <div className="mt-2 flex flex-wrap gap-1" aria-label="System instruction modules">
+                  {MODULE_NAMES.map((name) => (
+                    <span
+                      key={name}
+                      className={`rounded-chip px-1 font-mono text-micro ${name === "DESIGN TOKENS" ? "bg-st-surface text-accent-ink shadow-st-hairline" : "bg-inset text-ink-3"}`}
+                    >
+                      {name.toLowerCase()}
                     </span>
                   ))}
                 </div>

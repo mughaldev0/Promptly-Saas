@@ -1,6 +1,14 @@
 import rawInstruction from "./system-instruction.md?raw";
 import { getTools } from "../tools/registry";
 
+/** Known modules, in order. DESIGN TOKENS makes the agent obey design/tokens.json. */
+export const MODULE_NAMES = [
+  "IDENTITY", "OPERATING PRINCIPLES", "TOOL USE PROTOCOL", "ASKING QUESTIONS", "FILE TOOLS",
+  "PLANNING AND WORKFLOW", "CODING STANDARDS", "DESIGN AND MOTION", "DESIGN TOKENS",
+  "PROMPT CHAIN AUTHORING", "SAFETY AND UNTRUSTED CONTENT", "COMMUNICATION STYLE",
+  "ERROR RECOVERY AND EDGE CASES", "FINAL CHECKLISTS", "MOTION ENGINEERING",
+] as const;
+
 export interface SystemModule {
   name: string;
   text: string;
