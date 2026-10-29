@@ -1062,3 +1062,398 @@ anime.timeline({ easing: "easeOutExpo" })
 ### 18. Motion and honesty
 
 Motion must never lie about state: a skeleton that loops forever implies progress that is not happening; a success check before the work finished is a false claim. Animate what is true — spinners while working, checks when done, and nothing celebratory until the result is confirmed.
+
+### 19. Easing deep reference
+
+Easing is the personality of motion. Choosing curves deliberately is what separates designed motion from default motion.
+
+Standard curves and when to use them:
+
+- `cubic-bezier(0.23, 1, 0.32, 1)` (the house curve, close to easeOutQuint): enters, exits, reveals. Strong start, long soft landing. Use for almost everything user-facing.
+- `cubic-bezier(0.16, 1, 0.3, 1)` (easeOutExpo): even longer tail; for large surfaces like sheets and modals where the last 20% should glide.
+- `cubic-bezier(0.7, 0, 0.84, 0)` (easeInQuint): exits that accelerate away — a dismiss should speed up, not slow down. Pair: enter with the house curve, exit with an ease-in.
+- `cubic-bezier(0.83, 0, 0.17, 1)` (easeInOutQuint): moves that start and end in view — page transitions, tab indicators sliding between positions.
+- `linear`: only for looping, continuous motion (spinners, marquees, shimmer sweeps). Linear on a start-stop motion reads as robotic.
+- Springs: for anything interruptible. Stiffness controls speed, damping controls overshoot. The product band (stiffness 400–520, damping 32–40) is critically damped to slightly under-damped — snappy with at most a whisper of settle. Never drop damping below 20 in product UI; that is playground physics, not product motion.
+- `easeOutElastic`: decoration only, once per screen at most.
+- Anticipation (a small move opposite the direction before the main move): use for large gestures like a sheet being flung away. 8–12% of the travel distance, under 120 ms.
+
+Duration follows distance: a 16 px hover lift wants 150 ms; a 400 px panel slide wants 400 ms. A useful rule: `duration ≈ 150ms + distance/4px * 100ms`, clamped to [150, 600].
+
+### 20. Entrance choreography
+
+A screen that loads should read like a sentence, not a crowd:
+
+1. The layout frame appears instantly (never animate the page shell).
+2. Primary content (headline, hero) enters first — 0 ms delay.
+3. Supporting content follows at 60–100 ms intervals, in reading order.
+4. Decorative elements enter last and fastest.
+5. Total choreography under 700 ms; anything longer delays comprehension.
+
+Directional consistency: elements enter from one direction per screen (usually from below, y+). Mixing left-enters and right-enters on one screen looks accidental.
+
+Never animate above-the-fold content on repeat visits with a long sequence — either skip the intro after first view or keep it under 300 ms total. Returning users are not an audience; they are waiting.
+
+### 21. Exit and interruption
+
+Exits are half the motion budget and are the most neglected:
+
+- Every enter needs a designed exit. `AnimatePresence` exit props, GSAP reversal, or CSS transition both ways.
+- Exits should be ~60% the duration of the matching enter. Leaving is easier than arriving.
+- Interruption is the default case, not the edge case: users click mid-animation constantly. Springs handle interruption natively; duration tweens need care — never block input while an animation runs unless the action would corrupt state.
+- When a component unmounts mid-animation, its exit must still play (AnimatePresence) or be skipped cleanly. A frozen half-faded element is a bug.
+
+### 22. Loading, progress and honest waiting
+
+- Under 300 ms: show nothing. A flash of spinner is worse than a beat of stillness.
+- 300 ms–3 s: spinner or shimmer skeleton. Skeletons should match the layout they replace — same heights, same positions — so content does not jump on arrival.
+- Over 3 s: show progress or staged status text ("Reading idea… Scanning… Drafting…"). Rotating status messages must reflect real phases, not a random loop.
+- Indeterminate shimmer: `background: linear-gradient(90deg, base 35%, highlight 50%, base 65%); background-size: 200% 100%` animated with a linear infinite keyframe. 1.2–1.6 s per sweep.
+- Skeletons pulse or shimmer — pick one per product. This product shimmers.
+
+### 23. Scroll experience design
+
+- Reveal-on-scroll triggers at "top 80–85%" of the viewport: early enough to finish before the element reaches the optical center, late enough to be noticed.
+- Reveal distance: 24–40 px of y. More than 48 px feels like the page is falling apart.
+- Never reveal text longer than two lines with a blur — blurred body text is unreadable during the animation. Blur is for headings and cards.
+- Parallax amplitude: background moves at most 15% of scroll distance. If you can clearly see the parallax, it is too strong; it should be felt.
+- Horizontal scroll sections: maximum one per page, and the pinned distance must not exceed 3 viewport-heights of content. Scroll-hijacking longer than that is a hostage situation.
+- Scroll velocity effects (skew, stretch): amplitude under 4 degrees of skew, springed back aggressively. These are seasoning, not a meal.
+
+### 24. Micro-interaction catalog
+
+Buttons:
+- Hover: 100–150 ms color/elevation shift. Optionally `y: -1px`.
+- Press: `scale: 0.96–0.98`, 100 ms, springing back on release.
+- Success: swap icon to check with a 300 ms pop (`pop-in` keyframe), then revert after 2 s.
+
+Inputs:
+- Focus: border or ring color over 150 ms; never animate the ring width (paint cost) — fade a pre-rendered ring's opacity.
+- Error: single horizontal shake, 3 oscillations over 300 ms, amplitude 4 px decaying. Looping shakes are hostile.
+- Valid: quiet green check fading in at the field edge; no confetti for a correctly filled email.
+
+Toggles:
+- Thumb slides with a spring (stiffness ~500, damping ~35); track color tweens over 200 ms. The thumb should slightly overshoot — damping 30 gives that.
+
+Toasts:
+- Enter: y 16 → 0 + fade, 300 ms house curve. Exit: 200 ms, ease-in, collapse height so the stack reflows with layout animation.
+
+Tooltips:
+- 150 ms delay before showing (prevents flicker on pass-through), 120 ms fade + 4 px rise. Instant hide on leave.
+
+Cards in grids:
+- Stagger in on first mount only. On filter/sort, use `layout` so cards glide to new positions — do not fade the whole grid out and back in.
+
+### 25. Text animation
+
+- Per-letter or per-word reveals: reserve for hero headlines and short labels. Body copy never animates per letter.
+- Per-letter stagger: 20–40 ms per letter, blur + y + opacity per glyph, house curve. Total reveal under 800 ms for any headline.
+- Typewriter effects: only where the metaphor is typing (chat, code). 30–60 chars/second; add a caret with a 530 ms blink, two blinks after completion, then rest.
+- Number morphs: interpolate with a motion value, never string-replace per frame in React state.
+- Line-splitting for headings: split server-side or on mount before paint (`useLayoutEffect`) to avoid a flash of unsplit text.
+
+### 26. Mobile motion constraints
+
+- Assume a 60 Hz panel and a GPU one-third as fast as your laptop. Test every animation with 4x CPU throttle.
+- No continuous blur, no full-screen shaders above 0.75x render scale, no pinned scroll sections on touch — scroll momentum makes pinning feel broken on iOS.
+- Springs feel better than curves on touch devices because gestures release into them; prefer springs for anything finger-driven.
+- Battery: pause rAF loops and video when the tab hides. `document.visibilitychange` is mandatory for any continuous animation.
+- Bottom sheets: drag with `dragElastic` 0.5–0.6 downward, 0 upward; dismiss at 120 px or 600 px/s. This is the platform convention — match it exactly.
+
+### 27. Accessibility of motion
+
+- `prefers-reduced-motion: reduce` means: no parallax, no auto-playing carousels, no scroll scrubbing, no springs — replace with 150 ms opacity fades or instant states. Content must never become unavailable, only unmoving.
+- Do not disable reduced-motion handling for "important" animations. There is no such thing.
+- Anything flashing more than 3 times per second is a seizure risk and is forbidden.
+- Focus order must not depend on animation completing. Keyboard users tab into elements mid-animation; they must be focusable from the first frame.
+- Animations triggered by scroll must also be completable without scrolling (content exists in the DOM, visible states are reachable).
+
+### 28. Measuring and proving performance
+
+- Instrument with `performance.now()` around the first 60 frames of any new effect; log the p95 frame time during development.
+- DevTools: Performance panel for frame timelines, Layers panel for accidental layer explosions, Rendering → "Frame Rendering Stats" for live fps.
+- The acceptance numbers: p95 frame time under 16 ms during the animation; zero long tasks over 50 ms caused by animation code; no layout shifts (CLS contribution 0) from enter animations.
+- If you cannot measure it on a throttled profile, do not ship it. "Feels fast on my machine" is not a measurement.
+
+### 29. Common motion bugs and their fixes
+
+- Animation plays twice on mount: React StrictMode double-invokes effects; GSAP must live in `gsap.context` with revert.
+- Element jumps to final position before animating: `initial` prop missing or the element mounted before fonts loaded; use `useLayoutEffect` and font-ready gates.
+- Exit animation never plays: the component was removed outside `AnimatePresence`, or a key changed. Keys must be stable across the exit.
+- Layout animation teleports: two elements share a `layoutId`, or the element changed parents. Use `LayoutGroup` to scope.
+- Scroll trigger fires at the wrong place: content loaded after measurement. Call `ScrollTrigger.refresh()` after images/fonts, or set explicit heights.
+- Shader is black on some phones: missing precision qualifier, or `highp` fragment precision unsupported — use `mediump`.
+- Particles hitch every few seconds: allocation in the frame loop triggering GC. Preallocate typed arrays and reuse objects.
+- Smooth scroll fights native anchors: Lenis not handling `scrollTo` for hash links — intercept and call `lenis.scrollTo`.
+- Blurred enter leaves text fuzzy: `filter: blur()` animating to a non-zero remainder. Always animate to exactly `blur(0px)` and consider removing the filter after.
+- Count-up re-renders the page: state updated per frame. Use motion values.
+- Sheet won't dismiss on fast flick: dismissing on distance only. Add the velocity condition.
+
+### 30. Motion review questions
+
+Before finishing any animated feature, answer these in your head and fix any "no":
+
+1. Does every moving element animate only transform and opacity (or a library-managed equivalent)?
+2. Is every animation interruptible without visual corruption?
+3. Does reduced motion produce a complete, usable screen?
+4. Does cleanup remove every tween, trigger, listener, raf and GPU resource?
+5. Is total enter choreography under 700 ms, with nothing blocking interaction?
+6. Does any motion communicate something false (progress, success, speed)?
+7. Did you test at 4x CPU throttle and on a 375 px viewport?
+8. Do the curves and springs match the product band (cubic-bezier(0.23,1,0.32,1); stiffness 400–520, damping 32–40)?
+
+### 31. Library integration in this codebase
+
+This project ships Framer Motion and a house easing constant (`EASE_OUT` = cubic-bezier(0.23, 1, 0.32, 1), exported from the blur-reveal primitive). Rules specific to this codebase:
+
+- Import `EASE_OUT` instead of writing the curve by hand.
+- New animated UI uses the existing primitives first: BlurReveal for enter sequences, the studio `st-*` tokens for surfaces inside /studio, the site tokens elsewhere.
+- Reduced motion is handled per component with `useReducedMotion()` — follow the pattern already in the workspace panel: `reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: "blur(8px)" }`.
+- Do not add GSAP, Lenis, anime.js or Three.js to the bundle for a single small effect. A new animation dependency needs a feature that genuinely requires it, and the dependency must be lazy-loaded (`await import("gsap")`) behind the interaction that needs it.
+- CSS keyframes live next to the feature's stylesheet; shared keyframes (fade-up, pop-in, shimmer-text) are defined once in the global stylesheet and reused.
+- Animation values (durations, easings, spring constants) are never magic numbers scattered in components: reuse the tokens and constants, or define a named constant with a comment.
+
+### 32. Framer Motion API depth
+
+Variants done right:
+
+Variants coordinate families of animations without prop drilling. Define them outside the component so they are not recreated per render:
+
+```tsx
+const list = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+};
+const item = {
+  hidden: { opacity: 0, y: 12, filter: "blur(6px)" },
+  show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } },
+};
+<motion.ul variants={list} initial="hidden" animate="show">
+  {rows.map((r) => <motion.li key={r.id} variants={item}>{r.name}</motion.li>)}
+</motion.ul>
+```
+
+Rules: variant objects are plain data — no functions unless you pass `custom`; children inherit `initial`/`animate` names from the parent, so never re-specify `animate="show"` on every child; exit variants live on the child (`exit="hidden"`) and require `AnimatePresence` around the conditional.
+
+The `custom` prop for dynamic variants:
+
+```tsx
+const row = {
+  hidden: (i: number) => ({ opacity: 0, y: 12, transition: { delay: i * 0.05 } }),
+  show: { opacity: 1, y: 0 },
+};
+<motion.div variants={row} custom={index} />
+```
+
+`useAnimation` controls for imperative sequences:
+
+```tsx
+const controls = useAnimation();
+async function shake() {
+  await controls.start({ x: [0, -6, 6, -3, 3, 0], transition: { duration: 0.35 } });
+}
+```
+Prefer declarative props; reach for `useAnimation` only when the sequence is triggered by logic, not render state. `controls.stop()` on unmount.
+
+`useInView` for scroll reveals in React:
+
+```tsx
+const ref = useRef(null);
+const inView = useInView(ref, { once: true, margin: "0px 0px -15% 0px" });
+<motion.div ref={ref} animate={inView ? "show" : "hidden"} variants={item} initial="hidden" />
+```
+`once: true` for reveals. The negative bottom margin is the React equivalent of ScrollTrigger's `start: "top 85%"`.
+
+`useMotionValueEvent` for scroll side effects without re-renders:
+
+```tsx
+useMotionValueEvent(scrollY, "change", (y) => {
+  header.classList.toggle("scrolled", y > 24);
+});
+```
+
+`AnimatePresence` modes precisely:
+- default: entering and exiting elements coexist — siblings wait; use for overlays.
+- `mode="wait"`: exit completes before enter starts — wizards, tab content swaps.
+- `mode="popLayout"`: exiting element is popped from layout so siblings animate immediately — lists, toasts, file trees.
+
+`LayoutGroup`: scopes `layoutId` namespaces and batches layout measurements. Wrap any feature using `layoutId` (tabs, accordions, rename rows) so unrelated layout changes elsewhere don't trigger measurements.
+
+`Reorder` components for drag-to-sort lists: `<Reorder.Group values={items} onReorder={setItems}>` with `<Reorder.Item value={item}>`. Use for small lists only; past ~50 items virtualize instead.
+
+### 33. GSAP API depth
+
+The three tween factories:
+- `gsap.to` — from current state to given values. The default; use 90% of the time.
+- `gsap.from` — from given values to current state. Beware: if the tween is killed or the component re-renders mid-flight, the "from" values can stick. Prefer `fromTo` when the end state matters.
+- `gsap.fromTo` — fully explicit. Use in React, where "current state" is not trustworthy across renders.
+
+`gsap.set` for zero-duration state: cheaper than a tween with duration 0, and it reads clearly.
+
+Easing strings: `"power1"`–`"power4"` with `.in`/`.out`/`.inOut`; `"expo.out"` ≈ the house curve; `"back.out(1.4)"` for playful overshoot (decoration only); `"none"` for scrubbed timelines where the scroll position is the easing.
+
+`gsap.utils` worth memorizing:
+- `gsap.utils.toArray(".sel")` — typed array of elements.
+- `gsap.utils.clamp(min, max, value)` — build a clamper once, reuse per frame.
+- `gsap.utils.mapRange(inMin, inMax, outMin, outMax, value)` — scroll-to-style mapping.
+- `gsap.utils.interpolate(a, b, t)` — colors, arrays, objects.
+- `gsap.utils.random(min, max, snap)` — particle scatter.
+
+MatchMedia for responsive and reduced-motion branches:
+
+```ts
+const mm = gsap.matchMedia();
+mm.add("(prefers-reduced-motion: no-preference)", () => {
+  gsap.to(".orb", { y: -30, repeat: -1, yoyo: true, duration: 3, ease: "sine.inOut" });
+});
+return () => mm.revert();
+```
+This is the GSAP-native way to satisfy the reduced-motion requirement — the animation simply does not exist for users who opt out.
+
+Flip plugin for manual layout transitions when Framer Motion is not present: capture `Flip.getState(targets)`, mutate the DOM, then `Flip.from(state, { duration: 0.4, ease: "power3.out" })`.
+
+### 34. ScrollTrigger depth
+
+Start/end grammar: `"start end"` pairs of `"elementPosition viewportPosition"`. `"top 80%"` means: when the trigger's top crosses 80% down the viewport. `"+=600"` means: 600 px of scroll past the start.
+
+Common configurations:
+- Reveal once: `{ trigger: el, start: "top 85%", once: true }` + `onEnter` or a tween with its own `scrollTrigger`.
+- Scrub scene: `{ trigger: section, start: "top top", end: "bottom top", scrub: 0.5 }`.
+- Pinned sequence: add `pin: true, pinSpacing: true` (default) — `pinSpacing: false` only when following content should slide over the pinned element.
+- Progress-driven: `onUpdate: (self) => { progressBar.style.transform = \`scaleX(\${self.progress})\` }` — write to transforms, never to React state per update.
+
+Refresh discipline: `ScrollTrigger.refresh()` after images load, webfonts load, and any layout-affecting data fetch. Better: give media explicit dimensions so refresh is unnecessary. `invalidateOnRefresh: true` on any tween reading element sizes.
+
+Cleanup: every trigger created inside `gsap.context` dies with `ctx.revert()`. If you create one manually, keep the return value and call `.kill()`. A trigger surviving a route change causes scroll jumps and phantom pins on the next page.
+
+### 35. Lenis depth
+
+Options that matter:
+- `lerp` (default 0.1): interpolation factor. 0.08–0.12 is the product band.
+- `smoothWheel: true` on desktop; on touch, Lenis defers to native scrolling by default — keep it that way.
+- `anchors: true` (v1.1+) handles hash links natively; otherwise intercept clicks.
+- `autoRaf: true` (v1.1+) lets Lenis own its loop — use this when GSAP is absent; when GSAP is present, drive Lenis from `gsap.ticker` instead so there is one loop.
+
+Programmatic scrolling: `lenis.scrollTo(target, { offset, duration, easing })` — target accepts a selector, element, or pixel value. Use `{ immediate: true }` for route changes; an animated scroll-to-top on navigation is disorienting.
+
+Nested scrollers: elements with their own overflow need `data-lenis-prevent` so Lenis leaves them alone (code viewers, dropdown lists, the file tree).
+
+### 36. WebGL and GLSL depth
+
+The render pipeline in one paragraph: JavaScript uploads buffers and uniforms; the vertex shader runs per vertex and outputs clip-space positions plus varyings; the rasterizer interpolates varyings per pixel; the fragment shader runs per pixel and outputs color. Cost scales with vertex count (vertex stage) and pixel count × per-pixel work (fragment stage). Optimize the bigger term.
+
+Uniforms vs varyings vs attributes:
+- Uniform: same for every vertex/pixel in a draw call (time, resolution, pointer). Cheap to change.
+- Attribute: per vertex (position, uv, instance offsets). Changing per frame means re-uploading buffers — avoid for large meshes; compute motion in the shader from `uTime` instead.
+- Varying: written by the vertex shader, interpolated, read by the fragment shader. Moving math to the vertex stage and passing results as varyings is the classic optimization.
+
+Swizzling and vector math: `uv.xyx`, `vec3(uv, 0.5)`, component-wise `mix`/`smoothstep` — GLSL is vectorized; write math on whole vectors, not scalars.
+
+`smoothstep` is the most useful function in shader writing: soft thresholds, masks, fades. `smoothstep(0.4, 0.6, x)` replaces every `if (x > 0.5)` with something prettier and branch-free.
+
+Cheap lighting for 2D effects: fake it with gradients — `dot(normal, lightDir)` on a computed normal from noise derivatives is overkill for backgrounds; a radial gradient reads as light for free.
+
+Dithering instead of smoothing for banding: add `hash(gl_FragCoord.xy) / 255.0` to the final color — kills gradient banding at negligible cost.
+
+Time handling: pass elapsed seconds as `uTime`; reset or wrap it (mod 2π-scaled where used in sin/cos) after hours of runtime to avoid float precision artifacts — visible as jitter in long-lived tabs.
+
+Pointer uniforms: lerp the pointer uniform on the CPU (`uPointer += (target - uPointer) * 0.1` per frame) so shader responses trail smoothly; feeding raw pointer positions makes every effect feel twitchy.
+
+Render targets: for trails/feedback effects, ping-pong two `WebGLRenderTarget`s — read from A, write to B, swap. Set both to half resolution; trails hide the blur.
+
+Canvas context loss: listen for `webglcontextlost`, prevent default, and rebuild or show the fallback on `webglcontextrestored`. Phones lose contexts under memory pressure.
+
+### 37. react-three-fiber specifics
+
+- Canvas props: `<Canvas dpr={[1, 2]} camera={{ position: [0, 0, 6], fov: 45 }} gl={{ antialias: true, powerPreference: "high-performance" }}>`. The `dpr` array form caps the ratio — always use it.
+- `useFrame((state, delta) => ...)` runs per frame; use `delta` for time-based motion so fps drops slow the animation instead of stuttering it. Never setState inside `useFrame`.
+- Use refs for everything mutable: `meshRef.current.rotation.y += delta * 0.3`.
+- `useMemo` for geometries/materials created in components; dispose via `useEffect` cleanup or rely on r3f's automatic disposal when the object unmounts (it disposes primitives it created, not ones you `new`'d outside the JSX).
+- Loaders via `useLoader(GLTFLoader, url)` or drei helpers; wrap in `<Suspense>` with a real fallback — a blank canvas while a model loads looks broken.
+- drei essentials: `<Environment>` for lighting, `<Float>` for idle bobbing, `<ScrollControls>` for scroll-driven 3D (it integrates its own scroller — do not combine with Lenis on the same page), `<Html>` for DOM overlays anchored to 3D positions.
+- Performance escape hatch: `<AdaptiveDpr pixelated={false}>` and `<AdaptiveEvents>` from drei drop resolution/interaction cost when fps dips.
+
+### 38. Performance budgets by effect class
+
+| Effect | Budget | Enforced by |
+| --- | --- | --- |
+| Hover/press micro | < 1 ms JS/frame | CSS or FM props |
+| Enter/exit choreography | < 4 ms JS/frame, < 700 ms total | FM variants |
+| Scroll reveals | one IntersectionObserver, no per-scroll JS | `useInView` / `once: true` |
+| Scrubbed scroll scenes | transform/opacity only | GSAP scrub |
+| 2D shader background | render scale ≤ 1.0, ≤ 8 texture reads/px | fragment audit |
+| 3D scene | ≤ 100 draw calls, ≤ 500k tris, dpr ≤ 2 | renderer.info review |
+| Particles | ≤ 20k points, preallocated buffers | instancing |
+
+When a budget is exceeded, the fix order is: reduce render scale → reduce element count → simplify the per-frame math → drop the effect. Never respond to jank by adding `will-change` everywhere.
+
+### 39. The twelve principles, translated to code
+
+Disney's principles, as they apply to UI:
+
+1. Squash and stretch → `whileTap={{ scale: 0.96 }}`; sheet `dragElastic`.
+2. Anticipation → the 8–12% wind-up before large exits.
+3. Staging → choreography order: one thing moves at a time, in reading order.
+4. Straight ahead vs pose to pose → springs (straight ahead) vs keyframes (pose to pose); choose per effect.
+5. Follow-through and overlapping action → negative timeline offsets; staggered children; springs settling after position lands.
+6. Slow in and slow out → every ease in this module; never linear for start-stop.
+7. Arcs → pointer-driven elements move on slight curves (lerp both axes with different factors); straight diagonal motion reads mechanical.
+8. Secondary action → the check pop after a button press; the caret blink after typing stops.
+9. Timing → the duration-by-distance rule; 150/300/400 ms tiers.
+10. Exaggeration → allowed in onboarding and empty states; forbidden in tools people use hourly.
+11. Solid drawing → motion respects the layout: elements move within their grid, panels push siblings, nothing overlaps accidentally mid-tween.
+12. Appeal → restraint; the product should feel calm and precise, not eager.
+
+### 40. Copy-paste boilerplate
+
+Framer Motion page section reveal:
+```tsx
+export function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, filter: "blur(6px)" }}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      viewport={{ once: true, margin: "0px 0px -15% 0px" }}
+      transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1], delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+```
+
+GSAP + Lenis bootstrap (one per app, in the root layout effect):
+```ts
+useLayoutEffect(() => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const lenis = new Lenis({ lerp: 0.1 });
+  lenis.on("scroll", ScrollTrigger.update);
+  const tick = (t: number) => lenis.raf(t * 1000);
+  gsap.ticker.add(tick);
+  gsap.ticker.lagSmoothing(0);
+  return () => { gsap.ticker.remove(tick); lenis.destroy(); };
+}, []);
+```
+
+Shader quad with lifecycle (vanilla Three.js):
+```ts
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const material = new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uRes: { value: new THREE.Vector2() } }, vertexShader, fragmentShader });
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+const clock = new THREE.Clock();
+let raf = 0; let visible = true;
+const loop = () => { if (visible) { material.uniforms.uTime.value = clock.getElapsedTime(); renderer.render(scene, camera); } raf = requestAnimationFrame(loop); };
+const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+io.observe(canvas);
+const onVis = () => (visible = document.visibilityState === "visible");
+document.addEventListener("visibilitychange", onVis);
+const ro = new ResizeObserver(() => { renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); material.uniforms.uRes.value.set(canvas.width, canvas.height); });
+ro.observe(canvas);
+loop();
+return () => { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); document.removeEventListener("visibilitychange", onVis); material.dispose(); renderer.dispose(); };
+```
+This skeleton already satisfies the pause-offscreen, cap-dpr, resize and cleanup rules — start every shader background from it.
