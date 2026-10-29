@@ -6,6 +6,10 @@ import type { BrowsingProvider, PageContent, SearchResult } from "./types";
 
 const delay = (signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
     const ms = 400 + Math.random() * 500;
     const t = setTimeout(resolve, ms);
     signal?.addEventListener("abort", () => {
