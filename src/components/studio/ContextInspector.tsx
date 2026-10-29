@@ -138,7 +138,7 @@ export function ContextInspector({
                   {MODULE_NAMES.map((name) => (
                     <span
                       key={name}
-                      className={`rounded-chip px-1 font-mono text-micro ${name === "DESIGN TOKENS" ? "bg-st-surface text-accent-ink shadow-st-hairline" : "bg-inset text-ink-3"}`}
+                      className={`rounded-md px-1 font-mono text-micro ${name === "DESIGN TOKENS" ? "bg-st-surface text-accent-ink shadow-st-hairline" : "bg-inset text-ink-3"}`}
                     >
                       {name.toLowerCase()}
                     </span>

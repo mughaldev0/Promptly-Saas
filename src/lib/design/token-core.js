@@ -92,7 +92,7 @@ export function tailwindExtend(doc) {
   const sizes = Object.keys(t.size ?? {});
   const obj = (keys, fn) => Object.fromEntries(keys.map((k) => [k, fn(k)]));
   return {
-    fontSize: obj(sizes, (k) => `${t.size[k].value.size}px`),
+    fontSize: obj(sizes, (k) => `var(--st-text-${k})`),
     lineHeight: obj(sizes, (k) => `var(--st-leading-${k})`),
     letterSpacing: obj(sizes, (k) => `var(--st-tracking-${k})`),
     borderRadius: obj(Object.keys(doc.radius ?? {}), (k) => `var(--st-radius-${k})`),
