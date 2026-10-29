@@ -14,7 +14,7 @@ export function normalizePath(raw: string): string {
   if (trimmed.split("").some((c) => c.charCodeAt(0) === 0)) {
     throw new FsError(fsErrors.INVALID_PATH, "Path contains a null byte");
   }
-  if (trimmed.split("").some((c) => c.charCodeAt(0) === 0)) {
+  if (trimmed.includes("\\")) {
     throw new FsError(fsErrors.INVALID_PATH, "Backslashes are not allowed", "Use forward slashes: src/App.tsx");
   }
   if (trimmed.startsWith("/") || /^[a-zA-Z]:[\\/]/.test(trimmed)) {

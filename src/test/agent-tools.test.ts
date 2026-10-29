@@ -218,7 +218,7 @@ describe("system instruction", () => {
       expect([...inCatalog].sort()).toEqual([...alwaysOn].sort());
     }
     // The generated {{tool_list}} must contain every registered tool name.
-    const toolList = buildToolList();
+    const toolList = buildToolList(true);
     for (const name of TOOL_NAMES) expect(toolList).toContain(`\`${name}\``);
   });
 
