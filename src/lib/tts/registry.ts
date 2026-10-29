@@ -1,25 +1,38 @@
 import type { TtsProvider } from "./types";
 import { browserTts } from "./browser";
-import { demoExportTts } from "./demo-export";
-import { HttpTtsProvider } from "./server";
+import { DemoToneProvider, HttpTtsProvider, LocalNeuralTtsProvider, type SpeechProvider } from "./providers";
 
-/** The one switch: set to an endpoint (e.g. "/api/tts") once a server TTS function exists. */
+/** Set to "/api/tts" (a server function holding the TTS key) to enable the production voice. */
 export const TTS_SERVER_ENDPOINT: string | null = null;
 
-let cached: TtsProvider | null = null;
+/** The one config value that orders the export providers. */
+export const TTS_PROVIDER_ORDER: ("server" | "local")[] = ["server", "local"];
 
+let chain: SpeechProvider[] | null = null;
+
+export function getProviderChain(): SpeechProvider[] {
+  if (chain) return chain;
+  const byName = { server: new HttpTtsProvider(TTS_SERVER_ENDPOINT), local: new LocalNeuralTtsProvider() };
+  chain = [...TTS_PROVIDER_ORDER.map((k) => byName[k]), new DemoToneProvider()];
+  return chain;
+}
+
+/** Tests can swap the provider chain. */
+export function setProviderChainForTests(next: SpeechProvider[] | null) {
+  chain?.forEach((p) => p.dispose?.());
+  chain = next;
+}
+
+export function disposeProviders() { chain?.forEach((p) => p.dispose?.()); }
+
+/**
+ * Listen playback only. Browsers cannot capture speechSynthesis output into a file,
+ * which is why export uses a server voice or an in-browser neural model instead.
+ */
 export function getTts(): TtsProvider {
-  if (cached) return cached;
-  const exporter = TTS_SERVER_ENDPOINT ? new HttpTtsProvider(TTS_SERVER_ENDPOINT) : demoExportTts;
-  cached = {
-    speak: browserTts.speak,
-    synthesize: (text, opts) => exporter.synthesize(text, opts),
-    supportsExport: true,
-    exportKind: exporter.exportKind,
-  };
-  return cached;
+  return { speak: browserTts.speak, synthesize: () => Promise.reject(new Error("Use generateReplyAudio for export")), supportsExport: false };
 }
 
 export function exportExtension(blob: Blob) {
-  return /mpeg|mp3/.test(blob.type) ? "mp3" : "wav";
+  return /wav/.test(blob.type) ? "wav" : "mp4";
 }
