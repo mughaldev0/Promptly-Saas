@@ -98,7 +98,7 @@ export class LocalMockTransport implements AgentTransport {
       ].join("\n");
       onEvent({ type: "final", answer, sources: results });
     } catch (err) {
-      if ((err as Error)?.name === "AbortError") return;
+      if ((err as Error)?.name === "AbortError" || signal?.aborted) return;
       onEvent({ type: "tool_error", tool: "agent", message: (err as Error)?.message ?? "Browsing failed" });
     } finally {
       clearTimeout(timeout);
