@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Settings2 } from "lucide-react";
 import type { PromptNode } from "@/lib/chain";
-import type { StudioState } from "@/lib/studio-reducer";
+import { getVoiceRepliesMode, setVoiceRepliesMode, type StudioState, type VoiceRepliesMode } from "@/lib/studio-reducer";
 import { PillTabs } from "./primitives";
 import { ChainView } from "./ChainView";
 import { AgentFeed } from "./AgentFeed";
