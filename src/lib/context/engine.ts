@@ -1,18 +1,49 @@
-import type { ContextLayer, ContextMessage, ContextResult, ToolPair } from "./types";
+/**
+ * Compatibility shim for the original lightweight context engine used by
+ * the agent executor. New code should use the full engine (./index):
+ * ConversationHistory, buildContext and runRequest.
+ */
+
 import { buildSystemLayer } from "./layers/system";
+
+export type MessageRole = "user" | "assistant" | "system" | "tool";
+
+export interface ContextMessage {
+  role: MessageRole;
+  content: string;
+}
+
+/** A tool call and its result are stored atomically — never one without the other. */
+export interface ToolPair {
+  toolCallId: string;
+  name: string;
+  args: Record<string, unknown>;
+  result: string;
+  ok: boolean;
+  at: number;
+}
+
+export interface ContextLayer {
+  name: string;
+  cacheable: boolean;
+  messages: ContextMessage[];
+}
+
+export interface LegacyContextResult {
+  messages: ContextMessage[];
+  layers: ContextLayer[];
+  totalTokens: number;
+  budget: number;
+  stats: { systemWords: number; systemTokens: number };
+}
 
 export const CONTEXT_BUDGET = 32_000; // tokens
 
 const estimate = (text: string) => Math.ceil(text.split(/\s+/).filter(Boolean).length * 1.33);
 
-export interface ProjectFact {
-  key: string;
-  value: string;
-}
-
 /**
- * The context engine. Holds the conversation, atomic tool call/result pairs
- * and the project layer (facts the user confirmed, e.g. question answers).
+ * Legacy engine: conversation log, atomic tool call/result pairs and the
+ * project layer. Kept byte-compatible with the executor's expectations.
  */
 export class ContextEngine {
   private conversation: ContextMessage[] = [];
@@ -32,7 +63,6 @@ export class ContextEngine {
     return [...this.toolPairs];
   }
 
-  /** Write a confirmed fact into the project layer (e.g. an answered question). */
   setProjectFact(key: string, value: string): void {
     this.projectFacts.set(key, value);
   }
@@ -41,8 +71,7 @@ export class ContextEngine {
     return this.projectFacts.get(key);
   }
 
-  /** Assemble the full context for one request, respecting the token budget. */
-  build(opts: { browsing?: boolean; mode?: string } = {}): ContextResult {
+  build(opts: { browsing?: boolean; mode?: string } = {}): LegacyContextResult {
     const { layer, footer, stats } = buildSystemLayer({ browsing: opts.browsing, mode: opts.mode });
     const layers: ContextLayer[] = [layer];
 
@@ -63,15 +92,14 @@ export class ContextEngine {
     layers.push({ name: "conversation", cacheable: false, messages: [...this.conversation] });
     layers.push(footer);
 
-    // Trim oldest conversation messages until within budget.
     let totalTokens = layers.reduce(
       (sum, l) => sum + l.messages.reduce((s, m) => s + estimate(m.content), 0),
       0,
     );
-    const convo = layers.find((l) => l.name === "conversation")!;
-    while (totalTokens > CONTEXT_BUDGET && convo.messages.length > 1) {
-      const dropped = convo.messages.shift()!;
-      totalTokens -= estimate(dropped.content);
+    const convo = layers.find((l) => l.name === "conversation");
+    while (convo && totalTokens > CONTEXT_BUDGET && convo.messages.length > 1) {
+      const dropped = convo.messages.shift();
+      if (dropped) totalTokens -= estimate(dropped.content);
     }
 
     return {
