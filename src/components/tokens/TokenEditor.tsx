@@ -34,7 +34,7 @@ function ColorInput({ value, onChange, label }: { value: string; onChange: (v: s
         className="size-7 shrink-0 cursor-pointer rounded-chip bg-transparent" />
       <input aria-label={`${label} hex`} aria-invalid={!ok} value={text} onChange={(e) => setText(e.target.value)} onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && commit((e.target as HTMLInputElement).value)}
-        className={cn(inputClass, "h-7 w-24 font-mono text-micro ${ok ? "" : "ring-2 ring-st-danger"}")} />
+        className={cn(inputClass, "h-7 w-24 font-mono text-micro", !ok && "ring-2 ring-st-danger")} />
       <input aria-label={`${label} oklch`} defaultValue={hexToOklchString(value)} key={value} onBlur={(e) => commit(e.target.value)}
         className={cn(inputClass, "hidden h-7 w-40 font-mono text-micro sm:block")} />
     </div>
@@ -303,7 +303,7 @@ export function TokenEditor({ doc, meta, edit, wide, readOnly }: { doc: TokenDoc
   };
   return (
     <div className={`flex gap-4 ${wide ? "flex-col md:flex-row" : "flex-col"}`}>
-      <select aria-label="Token category" value={cat} onChange={(e) => setCat(e.target.value as Category)} className={cn(inputClass, "${wide ? "md:hidden" : ""}")}>
+      <select aria-label="Token category" value={cat} onChange={(e) => setCat(e.target.value as Category)} className={cn(inputClass, wide && "md:hidden")}>
         {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
       </select>
       {wide && (
