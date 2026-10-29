@@ -206,7 +206,7 @@ function MessageView({ m, h, state, speech, latest, readAloud, onReadAloud }: { 
             </BlurReveal>
           )}
           {m.text && <div><BlurReveal className="max-w-[90%] text-[14px] leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
-          <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
+          <MessageActions id={m.id} text={m.text} latest={latest} speech={speech} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} onReadAloud={onReadAloud} /></div>}
           {m.browsing && !m.browsing.error && (
             <ThinkingState
               variant="Search"
