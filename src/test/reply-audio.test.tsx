@@ -51,7 +51,8 @@ describe("reply audio", () => {
   it("demo-export returns a valid WAV for the text estimate", async () => {
     const text = "x".repeat(140);
     const blob = await demoExportTts.synthesize(text);
-    const v = new DataView(await blob.arrayBuffer());
+    const buf = await new Promise<ArrayBuffer>((r) => { const f = new FileReader(); f.onload = () => r(f.result as ArrayBuffer); f.readAsArrayBuffer(blob); });
+    const v = new DataView(buf);
     const tag = (o: number) => String.fromCharCode(...[0, 1, 2, 3].map((i) => v.getUint8(o + i)));
     expect(tag(0)).toBe("RIFF");
     expect(tag(8)).toBe("WAVE");
