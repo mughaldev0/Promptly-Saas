@@ -21,9 +21,11 @@ export type PanelHandlers = {
 export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandlers }) {
   const reduce = useReducedMotion();
   const working = state.phase === "thinking" || state.phase === "building";
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [voiceMode, setVoiceMode] = useState<VoiceRepliesMode>(() => getVoiceRepliesMode());
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-window bg-st-surface shadow-st-card">
-      <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+      <div className="relative flex items-center justify-between border-b border-line px-3 py-2.5">
         <PillTabs
           id="workspace"
           value={state.tab}
@@ -34,6 +36,46 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
             { value: "inputs", label: "Inputs" },
           ]}
         />
+        <button
+          type="button"
+          aria-label="Workspace settings"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen((o) => !o)}
+          className="flex size-8 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-inset hover:text-ink active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--st-accent)]"
+        >
+          <Settings2 className="size-4" />
+        </button>
+        <AnimatePresence>
+          {settingsOpen && (
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setSettingsOpen(false)} />
+              <motion.div
+                role="dialog"
+                aria-label="Workspace settings"
+                className="absolute right-2 top-full z-20 mt-1.5 w-64 rounded-xl border border-line bg-st-surface p-3 shadow-st-card"
+                initial={reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: "blur(6px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.18, ease: EASE_OUT } }}
+                exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                onKeyDown={(e) => { if (e.key === "Escape") setSettingsOpen(false); }}
+              >
+                <div className="flex flex-col gap-2">
+                  <span className="text-[12px] font-medium text-ink">Voice replies</span>
+                  <PillTabs
+                    id="voice-replies"
+                    size="sm"
+                    value={voiceMode}
+                    onChange={(v) => { setVoiceMode(v); setVoiceRepliesMode(v); }}
+                    items={[
+                      { value: "off", label: "Off" },
+                      { value: "voice", label: "Only when I use voice" },
+                      { value: "always", label: "Always" },
+                    ]}
+                  />
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </div>
       <div className="relative min-h-0 flex-1">
         <AnimatePresence mode="popLayout" initial={false}>
