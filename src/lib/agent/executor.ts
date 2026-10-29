@@ -1,0 +1,207 @@
+import { z } from "zod";
+import { getTools, READ_ONLY_TOOLS, ASK_TOOLS } from "./tools/registry";
+import { askSchema, type AskRequest, type AskResult } from "./tools/ask-user";
+import { getFs } from "./fs";
+import type { MemoryFileSystem } from "./fs/memory";
+import { contextEngine } from "../context/engine";
+
+export type PermissionPolicy = "auto" | "ask" | "readonly";
+
+export interface ToolCall {
+  toolCallId: string;
+  name: string;
+  args: Record<string, unknown>;
+}
+
+export interface ToolResult {
+  toolCallId: string;
+  name: string;
+  /** Compact JSON string returned to the model. */
+  result: string;
+  ok: boolean;
+}
+
+export type ExecutorEvent =
+  | { type: "tool_start"; toolCallId: string; name: string; args: Record<string, unknown> }
+  | { type: "tool_progress"; toolCallId: string; message: string }
+  | { type: "tool_result"; toolCallId: string; name: string; ok: boolean; result: string }
+  | { type: "tool_error"; toolCallId: string; name: string; message: string }
+  | { type: "awaiting_user"; toolCallId: string; request: AskRequest };
+
+export interface ExecutorContext {
+  policy: PermissionPolicy;
+  browsing?: boolean;
+  signal?: AbortSignal;
+  onEvent?: (event: ExecutorEvent) => void;
+  /** Resolves a pending ask_user_questions call with the user's response. */
+  askUser?: (request: AskRequest, toolCallId: string) => Promise<AskResult>;
+  /** Resolves a pending destructive-action confirmation. */
+  confirm?: (message: string) => Promise<boolean>;
+  /** True if the question id was already answered in the project layer. */
+  isAnswered?: (questionId: string) => boolean;
+  onAskAnswered?: (request: AskRequest, result: AskResult) => void;
+}
+
+export const EXECUTOR_LIMITS = {
+  maxCallsPerTurn: 12,
+  maxCallsPerSegment: 40,
+  maxAskPerTurn: 2,
+} as const;
+
+const completed = new Map<string, ToolResult>();
+let segmentCalls = 0;
+let turnCalls = 0;
+let turnAsks = 0;
+
+export function resetExecutorCounters(): void {
+  segmentCalls = 0;
+  turnCalls = 0;
+  turnAsks = 0;
+}
+
+export function beginTurn(): void {
+  turnCalls = 0;
+  turnAsks = 0;
+}
+
+const failResult = (call: ToolCall, code: string, message: string, hint?: string): ToolResult => ({
+  toolCallId: call.toolCallId,
+  name: call.name,
+  result: JSON.stringify({ ok: false, code, message, ...(hint ? { hint } : {}) }),
+  ok: false,
+});
+
+function needsConfirmation(name: string, args: Record<string, unknown>, policy: PermissionPolicy): boolean {
+  if (policy === "auto") return false;
+  if (ASK_TOOLS.has(name)) return true;
+  if (name === "write_file" && args.overwrite === true) return true;
+  return false;
+}
+
+/**
+ * Validates and runs one tool call against the virtual FS, honoring the
+ * permission policy, abort signal, per-turn limits and idempotency.
+ * Errors are returned as model-readable results — never thrown to the UI.
+ */
+export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Promise<ToolResult> {
+  // Idempotent: a repeated toolCallId replays its original result.
+  const replay = completed.get(call.toolCallId);
+  if (replay) return replay;
+
+  const emit = ctx.onEvent ?? (() => undefined);
+  const finish = (r: ToolResult): ToolResult => {
+    completed.set(call.toolCallId, r);
+    if (r.ok) emit({ type: "tool_result", toolCallId: call.toolCallId, name: call.name, ok: true, result: r.result });
+    else emit({ type: "tool_error", toolCallId: call.toolCallId, name: call.name, message: r.result });
+    return r;
+  };
+
+  if (ctx.signal?.aborted) return failResult(call, "CANCELLED", "The turn was cancelled");
+  if (turnCalls >= EXECUTOR_LIMITS.maxCallsPerTurn) {
+    return finish(failResult(call, "LIMIT_REACHED", `Tool call limit reached for this turn (${EXECUTOR_LIMITS.maxCallsPerTurn})`, "Summarize progress and call finish"));
+  }
+  if (segmentCalls >= EXECUTOR_LIMITS.maxCallsPerSegment) {
+    return finish(failResult(call, "LIMIT_REACHED", `Tool call limit reached for this conversation segment (${EXECUTOR_LIMITS.maxCallsPerSegment})`));
+  }
+
+  const tool = getTools({ browsing: ctx.browsing }).find((t) => t.name === call.name);
+  if (!tool) {
+    return finish(failResult(call, "UNKNOWN_TOOL", `No tool named "${call.name}"`, `Available: ${getTools({ browsing: ctx.browsing }).map((t) => t.name).join(", ")}`));
+  }
+  if (ctx.policy === "readonly" && !READ_ONLY_TOOLS.has(call.name)) {
+    return finish(failResult(call, "READONLY", `The permission policy is read-only; "${call.name}" mutates the project`, "Ask the user to switch the policy to Auto or Ask first"));
+  }
+
+  // Zod validation against the tool's own schema.
+  const schema = (tool as { schema?: z.ZodTypeAny }).schema;
+  if (schema) {
+    const parsed = schema.safeParse(call.args);
+    if (!parsed.success) {
+      const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+      return finish(failResult(call, "INVALID_INPUT", `Invalid arguments for ${call.name}: ${issues}`));
+    }
+  }
+
+  turnCalls++;
+  segmentCalls++;
+
+  // ask_user_questions: validate, enforce guardrails, pause for the human.
+  if (call.name === "ask_user_questions") {
+    if (turnAsks >= EXECUTOR_LIMITS.maxAskPerTurn) {
+      return finish(failResult(call, "LIMIT_REACHED", "ask_user_questions may be called at most twice per turn", "Proceed with stated assumptions"));
+    }
+    const request = call.args as unknown as AskRequest;
+    const ids = request.questions.map((q) => q.id);
+    if (new Set(ids).size !== ids.length) {
+      return finish(failResult(call, "DUPLICATE_IDS", "Question ids must be unique within one call"));
+    }
+    const already = request.questions.filter((q) => ctx.isAnswered?.(q.id));
+    if (already.length > 0) {
+      return finish(failResult(call, "ALREADY_ANSWERED", `These questions were already answered: ${already.map((q) => q.id).join(", ")}`, "Use the existing answers from the project layer"));
+    }
+    for (const q of request.questions) {
+      if (q.options.some((o) => !o.label.trim())) {
+        return finish(failResult(call, "INVALID_INPUT", `Question "${q.id}" has an empty option label`));
+      }
+      q.options = q.options.map((o) => ({ ...o, label: o.label.slice(0, 80) }));
+    }
+    turnAsks++;
+    emit({ type: "awaiting_user", toolCallId: call.toolCallId, request });
+    const answer = (await ctx.askUser?.(request, call.toolCallId)) ?? { status: "dismissed" as const };
+    if (ctx.signal?.aborted) return failResult(call, "CANCELLED", "The turn was cancelled while waiting for answers");
+    ctx.onAskAnswered?.(request, answer);
+    return finish({ toolCallId: call.toolCallId, name: call.name, result: JSON.stringify(answer), ok: true });
+  }
+
+  // Destructive-action confirmation under the "ask" policy.
+  if (needsConfirmation(call.name, call.args, ctx.policy)) {
+    const target = typeof call.args.path === "string" ? call.args.path : call.name;
+    const confirmed = (await ctx.confirm?.(`${call.name}: ${target}`)) ?? false;
+    if (!confirmed) {
+      return finish(failResult(call, "DECLINED", `The user declined "${call.name}" on ${target}`, "Continue without this change or propose an alternative"));
+    }
+  }
+
+  emit({ type: "tool_start", toolCallId: call.toolCallId, name: call.name, args: call.args });
+  try {
+    const raw = await tool.invoke(call.args, { signal: ctx.signal } as never);
+    const result = typeof raw === "string" ? raw : JSON.stringify(raw);
+    return finish({ toolCallId: call.toolCallId, name: call.name, result, ok: !result.includes('"ok":false') });
+  } catch (err) {
+    return finish(failResult(call, "INTERNAL", err instanceof Error ? err.message : String(err)));
+  }
+}
+
+/**
+ * Runs one turn of tool calls: read-only calls may run in parallel, mutating
+ * calls run sequentially in call order. Every call/result pair is appended to
+ * the context engine atomically, and the whole turn is one undoable FS group.
+ */
+export async function executeTurn(calls: ToolCall[], ctx: ExecutorContext): Promise<ToolResult[]> {
+  const fs = getFs() as MemoryFileSystem;
+  fs.beginTurn?.("agent turn");
+  beginTurn();
+  const results: ToolResult[] = [];
+  try {
+    for (const call of calls) {
+      if (ctx.signal?.aborted) {
+        results.push(failResult(call, "CANCELLED", "The turn was cancelled; completed edits were kept"));
+        continue;
+      }
+      const result = await executeToolCall(call, ctx);
+      results.push(result);
+      contextEngine.addToolPair({
+        toolCallId: result.toolCallId,
+        name: result.name,
+        args: call.args,
+        result: result.result,
+        ok: result.ok,
+        at: Date.now(),
+      });
+      if (call.name === "finish") break;
+    }
+  } finally {
+    fs.endTurn?.();
+  }
+  return results;
+}
