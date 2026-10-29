@@ -113,7 +113,7 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
                   exit={{ opacity: 0, height: 0, filter: "blur(6px)", transition: { duration: 0.3, ease: EASE_OUT } }}
                   className="overflow-visible"
                 >
-                  <MessageView m={m} h={h} state={state} speech={speech} latest={m.id === latest} />
+                  <MessageView m={m} h={h} state={state} speech={speech} latest={m.id === latest} readAloud={readAloud.includes(m.id)} onReadAloud={() => toggleReadAloud(m.id)} />
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -164,7 +164,7 @@ export function ChatPane({ state, h, initialIdea = "", browsing }: { state: Stud
   );
 }
 
-function MessageView({ m, h, state, speech, latest }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean }) {
+function MessageView({ m, h, state, speech, latest, readAloud, onReadAloud }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean; readAloud: boolean; onReadAloud: () => void }) {
   switch (m.kind) {
     case "user":
       return (
