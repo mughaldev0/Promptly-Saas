@@ -122,15 +122,25 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
     return finish(failResult(call, "READONLY", `The permission policy is read-only; "${call.name}" mutates the project`, "Ask the user to switch the policy to Auto or Ask first"));
   }
 
-  // Zod validation against the tool's own schema.
-  const schema = (tool as unknown as { schema?: z.ZodTypeAny }).schema;
-  if (schema) {
-    const parsed = schema.safeParse(call.args);
-    if (!parsed.success) {
-      const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-      return finish(failResult(call, "INVALID_INPUT", `Invalid arguments for ${call.name}: ${issues}`));
-    }
+  // Strict zod validation with a repair pass (coerce types, trim strings,
+  // normalize paths, strip unknown keys, fill defaults). Unrepairable args
+  // come back as a model-readable BAD_ARGS error with a valid example.
+  const manifest = manifestByName(call.name, ctx.browsing);
+  const validation = validateArgs(manifest ?? fallbackManifest(call.name, tool), call.args);
+  if (!validation.ok) {
+    return finish(
+      failResult(
+        call,
+        validation.code,
+        `${validation.message}: ${Object.entries(validation.fieldErrors).map(([f, m]) => `${f}: ${m}`).join("; ")}`,
+        validation.example ? `Valid example: ${JSON.stringify(validation.example)}` : undefined,
+      ),
+    );
   }
+  if (validation.repairs.length) {
+    emit({ type: "tool_repaired", toolCallId: call.toolCallId, name: call.name, repairs: validation.repairs });
+  }
+  call = { ...call, args: validation.args };
 
   turnCalls++;
   segmentCalls++;
