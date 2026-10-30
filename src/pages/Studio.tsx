@@ -361,7 +361,7 @@ export default function Studio() {
   const [confirmReset, setConfirmReset] = useState(false);
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-background">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-background">
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
         <Link to="/" className="flex items-center gap-2">
           <Cloud className="h-6 w-6 text-foreground" />
