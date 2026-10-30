@@ -27,6 +27,8 @@ export interface SceneNode {
   fill: TokenRef | "none";
   stroke: TokenRef | "none";
   radius: TokenRef;
+  /** Elevation from the shadow tokens; absent or "none" means flat. */
+  shadow?: TokenRef | "none";
   text?: { value: string; fontToken: TokenRef; sizeToken: TokenRef };
   layout?: { mode: "none" | "row" | "col"; gap: TokenRef; padding: TokenRef; margin?: TokenRef; align: "start" | "center" | "end" | "stretch" };
   children: SceneNode[];
@@ -46,6 +48,7 @@ export const sceneNodeSchema: z.ZodType<SceneNode> = z.lazy(() =>
     fill: paint,
     stroke: paint,
     radius: tokenRefSchema,
+    shadow: paint.optional(),
     text: z.object({ value: z.string().max(2000), fontToken: tokenRefSchema, sizeToken: tokenRefSchema }).optional(),
     layout: z.object({
       mode: z.enum(["none", "row", "col"]),
