@@ -21,7 +21,7 @@ export function TurnSummaryLine({ turn, onOpen }: { turn: TurnTrace; onOpen: (tu
     <button
       type="button"
       onClick={() => onOpen(turn.id)}
-      className="flex w-fit max-w-full items-center gap-1.5 rounded-full bg-inset px-3 py-1 text-ui-sm text-ink-2 shadow-st-hairline transition-colors duration-150 hover:bg-hover hover:text-ink active:scale-[0.97]"
+      className="flex w-fit max-w-full items-center gap-2 rounded-full bg-inset px-3 py-1 text-ui-sm text-ink-2 shadow-st-hairline transition-colors duration-base hover:bg-hover hover:text-ink"
       style={{ animation: reduce ? "none" : "fade-up var(--st-dur-base) var(--st-ease-out-expo) both" }}
       aria-label="Open the Thinking tab for this turn"
     >

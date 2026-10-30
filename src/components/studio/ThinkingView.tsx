@@ -71,7 +71,7 @@ function PagesStrip({ pages }: { pages: PageVisit[] }) {
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 rounded-chip px-1 py-1 text-ui-sm text-ink-2 transition-colors hover:bg-hover hover:text-ink"
                 >
-                  <span className={`shrink-0 font-mono text-micro ${p.ok ? "text-ink-3" : "text-red"}`}>{p.ok ? `[${p.citation ?? "–"}]` : "✕"}</span>
+                  <span className={`shrink-0 font-mono text-micro ${p.ok ? "text-ink-3" : "text-red"}`}>{p.ok ? `[${p.citation ?? "–"}]` : "err"}</span>
                   <span className="min-w-0 truncate font-medium">{p.title ?? p.domain}</span>
                   <span className="shrink-0 font-mono text-micro text-ink-3">{p.status ?? ""}{p.bytes !== undefined ? ` · ${p.bytes}b` : ""}</span>
                   {!p.ok && <span className="shrink-0 text-micro text-red">{p.reason ?? "failed"}</span>}
