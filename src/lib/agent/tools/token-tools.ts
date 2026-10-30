@@ -5,6 +5,7 @@ import { validateSet } from "@/lib/design/library/validate";
 import { diffSets, formatValue } from "@/lib/design/library/diff";
 import { applyTokenSet } from "@/lib/design/library/apply";
 import { fail, failFrom } from "./errors";
+import { describeToOptions, generateTokenSet, VIBES } from "@/lib/design/library/generate";
 
 export const listTokenSetsTool = tool(
   async ({ query, tag }) => {
@@ -91,4 +92,34 @@ export const pickTokenSetTool = tool(
   },
 );
 
-export const tokenTools = [listTokenSetsTool, compareTokenSetsTool, pickTokenSetTool];
+export const createTokenSetTool = tool(
+  async ({ description, name }) => {
+    try {
+      const opts = describeToOptions(description);
+      const tokens = generateTokenSet(opts);
+      const v = validateSet(tokens);
+      const set = await getTokenLibrary().create({
+        name: name?.trim() || `${VIBES[opts.vibe].label} (described)`,
+        description: description.slice(0, 200),
+        tags: ["generated", opts.vibe],
+        mood: [],
+        source: "agent",
+        tokens,
+      });
+      return JSON.stringify({ ok: true, id: set.id, name: set.name, matched: opts.matched, valid: v.ok, aaFailures: v.contrast.filter((c) => !c.pass).length });
+    } catch (err) {
+      return failFrom(err);
+    }
+  },
+  {
+    name: "create_token_set",
+    description:
+      "Create a new, complete, AA-checked token set from a plain-words style description (vibe, accent color, corners, density). Does not apply it. Returns { ok, id, name, matched, valid }.",
+    schema: z.object({
+      description: z.string().min(2).max(500).describe("The style in plain words, e.g. 'warm editorial with a green accent, sharp corners'."),
+      name: z.string().max(60).optional().describe("Optional set name."),
+    }),
+  },
+);
+
+export const tokenTools = [listTokenSetsTool, compareTokenSetsTool, pickTokenSetTool, createTokenSetTool];

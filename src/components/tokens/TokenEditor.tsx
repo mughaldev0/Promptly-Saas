@@ -3,14 +3,20 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link2, Link2Off, Play } from "lucide-react";
 import type { Category, TokenDoc, ModeValue } from "@/lib/design/library/types";
-import { colorOf, contrastReport } from "@/lib/design/library/validate";
+import { colorOf, contrastReport, validateSet } from "@/lib/design/library/validate";
 import { hexToOklchString, invertForMode, isValidHex, normalizeColor } from "@/lib/design/library/color";
 import { motion as motionTokens } from "@/lib/design/tokens";
 import { Btn, Field, Pill, Swatch, inputClass } from "./parts";
 
-export const CATEGORIES: { id: Category; label: string }[] = [
-  { id: "color", label: "Color" }, { id: "type", label: "Type" }, { id: "radius", label: "Radius" }, { id: "shadow", label: "Shadow" },
-  { id: "space", label: "Space" }, { id: "motion", label: "Motion" }, { id: "z", label: "Z-index" }, { id: "meta", label: "Meta" },
+export const CATEGORIES: { id: Category; label: string; hint: string }[] = [
+  { id: "color", label: "Color", hint: "Backgrounds, text, lines and the accent, each in light and dark." },
+  { id: "type", label: "Type", hint: "Font families, text sizes and weights used for every heading and label." },
+  { id: "radius", label: "Radius", hint: "How rounded chips, buttons, cards and panels are." },
+  { id: "shadow", label: "Shadow", hint: "Depth for cards, popovers and buttons." },
+  { id: "space", label: "Space", hint: "The 4px spacing scale behind padding and gaps." },
+  { id: "motion", label: "Motion", hint: "Durations, easing curves and springs for every animation." },
+  { id: "z", label: "Z-index", hint: "Stacking order for menus, popovers and dialogs." },
+  { id: "meta", label: "Meta", hint: "Name, description and tags that help you and the agent find this set." },
 ];
 
 export interface Meta { name: string; description: string; tags: string[]; mood?: string[] }
@@ -62,7 +68,15 @@ function ColorPanel({ doc, edit }: { doc: TokenDoc; edit: Edit }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-1" aria-live="polite">
-        {report.map((r) => <Pill key={`${r.pair}-${r.mode}`} tone={r.pass ? "ok" : "bad"}>{r.pair} {r.mode} {r.ratio}:1</Pill>)}
+        {report.map((r) => {
+          const fix = r.pass ? undefined : validateSet(doc).fixes.find((f) => f.id === `contrast-${r.pair}-${r.mode}`);
+          return (
+            <span key={`${r.pair}-${r.mode}`} className="inline-flex items-center gap-1">
+              <Pill tone={r.pass ? "ok" : "bad"}>{r.pair} {r.mode} {r.ratio}:1</Pill>
+              {fix && <Btn size="sm" variant="ghost" title={fix.label} onClick={() => edit((d) => ({ ...d, tokens: fix.apply(d.tokens) }))}>Fix</Btn>}
+            </span>
+          );
+        })}
       </div>
       <div className="flex flex-wrap gap-2">
         <Btn size="sm" onClick={() => generate("light")}>Generate dark from light</Btn>
@@ -309,7 +323,7 @@ export function TokenEditor({ doc, meta, edit, wide, readOnly }: { doc: TokenDoc
       {wide && (
         <nav aria-label="Token categories" className="hidden w-40 shrink-0 flex-col gap-1 md:flex">
           {CATEGORIES.map((c) => (
-            <button key={c.id} type="button" onClick={() => setCat(c.id)} aria-current={cat === c.id ? "page" : undefined}
+            <button key={c.id} type="button" title={c.hint} onClick={() => setCat(c.id)} aria-current={cat === c.id ? "page" : undefined}
               className={`relative rounded-control px-3 py-2 text-left text-ui transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-st-focus-ring ${cat === c.id ? "text-ink" : "text-ink-2 hover:text-ink"}`}>
               {cat === c.id && <motion.span layoutId="token-rail" className="absolute inset-0 rounded-control bg-hover" transition={motionTokens.spring.snappy} />}
               <span className="relative">{c.label}</span>
@@ -318,6 +332,7 @@ export function TokenEditor({ doc, meta, edit, wide, readOnly }: { doc: TokenDoc
         </nav>
       )}
       <fieldset disabled={readOnly && cat !== "meta"} className="min-w-0 flex-1">
+        <p className="pb-3 text-micro text-ink-3">{CATEGORIES.find((c) => c.id === cat)?.hint}</p>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={cat}
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
