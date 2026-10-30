@@ -3,10 +3,9 @@ import { canSeeBuilder } from "@/lib/studio/builder-access";
 import { CanvasPreview } from "@/components/tokens/CanvasPreview";
 
 /**
- * Standalone builder-preview window. Same app, same URL origin, opened in its
- * own browser window so the canvas gets the full screen with proper controls
- * instead of being squeezed into the Tokens side panel. Internal only: the
- * same canSeeBuilder gate as the "Builder preview" button applies.
+ * Full-page Token Studio builder, opened in a new tab from the Tokens page
+ * like /studio. Internal only: the same canSeeBuilder gate as the
+ * "Builder preview" button applies.
  */
 export default function BuilderPreview() {
   const [allowed] = useState(() => canSeeBuilder());
@@ -23,7 +22,7 @@ export default function BuilderPreview() {
     );
   }
   return (
-    <main className="flex h-dvh flex-col gap-3 overflow-auto bg-canvas p-4">
+    <main className="flex h-dvh flex-col overflow-hidden bg-canvas p-2">
       <CanvasPreview />
     </main>
   );

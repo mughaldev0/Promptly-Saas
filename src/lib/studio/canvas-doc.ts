@@ -13,7 +13,7 @@ export interface CanvasDoc { name: string; revision: number; frames: SceneNode[]
 export type NodeInput = Partial<Omit<SceneNode, "children" | "fill" | "stroke" | "radius">> & {
   type: SceneNode["type"]; name: string;
   fill?: TokenRef | "none" | string; stroke?: TokenRef | "none" | string; radius?: TokenRef | string;
-  gap?: string | number; padding?: string | number;
+  gap?: string | number; padding?: string | number; margin?: string | number;
   children?: NodeInput[];
 };
 
@@ -111,11 +111,12 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
       fill: paint(input.fill, `${input.name}.fill`), stroke: paint(input.stroke, `${input.name}.stroke`), radius: radius(input.radius),
       text: input.text, children: [],
     };
-    if (input.layout || input.gap !== undefined || input.padding !== undefined) {
+    if (input.layout || input.gap !== undefined || input.padding !== undefined || input.margin !== undefined) {
       node.layout = {
         mode: input.layout?.mode ?? "col", align: input.layout?.align ?? "start",
         gap: input.layout?.gap ?? space(input.gap, `${input.name}.gap`),
         padding: input.layout?.padding ?? space(input.padding, `${input.name}.padding`),
+        margin: input.margin !== undefined ? space(input.margin, `${input.name}.margin`) : input.layout?.margin,
       };
     }
     node.children = (input.children ?? []).map((c) => build(c, idMap, touched));
@@ -174,6 +175,12 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
         if (s.radius !== undefined) f.node.radius = ctx.radius(s.radius);
         if (f.node.layout && s.gap !== undefined) f.node.layout.gap = ctx.space(s.gap, `${f.node.name}.gap`);
         if (f.node.layout && s.padding !== undefined) f.node.layout.padding = ctx.space(s.padding, `${f.node.name}.padding`);
+        if (f.node.layout && s.margin !== undefined) f.node.layout.margin = ctx.space(s.margin, `${f.node.name}.margin`);
+        if (s.layout?.mode !== undefined || s.layout?.align !== undefined) {
+          f.node.layout = f.node.layout ?? { mode: "col", align: "start", gap: { token: "space.2" }, padding: { token: "space.0" } };
+          if (s.layout.mode !== undefined) f.node.layout.mode = s.layout.mode;
+          if (s.layout.align !== undefined) f.node.layout.align = s.layout.align;
+        }
         for (const k of ["x", "y", "w", "h"] as const) if (s[k] !== undefined) f.node[k] = s[k]!;
         touched.push(id);
       } else {

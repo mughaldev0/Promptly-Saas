@@ -91,7 +91,7 @@ export function StudioSoon() {
           {saved ? "Interested" : "Notify me"}
         </Btn>
         {builder && (
-          <Btn variant="outline" onClick={() => window.open(`${window.location.origin}/tokens/studio/builder`, "_blank", "noopener")}>
+          <Btn variant="outline" onClick={() => window.open(`${window.location.origin}/tokens/studio/builder`, "_blank")}>
             <ExternalLink className="size-4" aria-hidden />Builder preview
           </Btn>
         )}

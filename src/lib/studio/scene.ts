@@ -28,7 +28,7 @@ export interface SceneNode {
   stroke: TokenRef | "none";
   radius: TokenRef;
   text?: { value: string; fontToken: TokenRef; sizeToken: TokenRef };
-  layout?: { mode: "none" | "row" | "col"; gap: TokenRef; padding: TokenRef; align: "start" | "center" | "end" | "stretch" };
+  layout?: { mode: "none" | "row" | "col"; gap: TokenRef; padding: TokenRef; margin?: TokenRef; align: "start" | "center" | "end" | "stretch" };
   children: SceneNode[];
   constraints?: { horizontal: "left" | "right" | "center" | "stretch"; vertical: "top" | "bottom" | "center" | "stretch" };
 }
@@ -51,6 +51,7 @@ export const sceneNodeSchema: z.ZodType<SceneNode> = z.lazy(() =>
       mode: z.enum(["none", "row", "col"]),
       gap: tokenRefSchema,
       padding: tokenRefSchema,
+      margin: tokenRefSchema.optional(),
       align: z.enum(["start", "center", "end", "stretch"]),
     }).optional(),
     children: z.array(sceneNodeSchema),

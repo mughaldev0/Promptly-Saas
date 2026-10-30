@@ -8,6 +8,14 @@
     {
       "value": "transition-[grid-template-rows]",
       "reason": "Accordion and collapsible height via grid-template-rows, the allowed layout animation."
+    },
+    {
+      "value": "grid-rows-[1fr]",
+      "reason": "Collapsible layer-tree rows via grid-template-rows, the allowed layout animation."
+    },
+    {
+      "value": "grid-rows-[0fr]",
+      "reason": "Collapsible layer-tree rows via grid-template-rows, the allowed layout animation."
     }
   ],
   "gradients": [
