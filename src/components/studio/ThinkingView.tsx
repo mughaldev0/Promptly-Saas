@@ -49,27 +49,27 @@ function PagesStrip({ pages }: { pages: PageVisit[] }) {
   if (!pages.length) return null;
   return (
     <div className="border-b border-line px-3 py-2">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 rounded-chip px-1 py-0.5 text-left transition-colors hover:bg-hover">
-        <span className="flex -space-x-1.5">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 rounded-chip px-1 py-1 text-left transition-colors hover:bg-hover">
+        <span className="flex space-x-1">
           {pages.slice(0, 5).map((p) => (
-            <span key={p.id} className={`flex size-5 items-center justify-center rounded-full bg-inset font-mono text-[9px] shadow-st-hairline ${p.ok ? "text-ink-2" : "text-red"}`}>
+            <span key={p.id} className={`flex size-5 items-center justify-center rounded-full bg-inset font-mono text-micro shadow-st-hairline ${p.ok ? "text-ink-2" : "text-red"}`}>
               {p.domain.slice(0, 1).toUpperCase()}
             </span>
           ))}
         </span>
         <span className="text-ui-sm font-medium text-ink">{pages.length} page{pages.length === 1 ? "" : "s"} visited</span>
-        <ChevronRight className="ml-auto size-3.5 text-ink-3 transition-transform duration-200" style={{ transform: open ? "rotate(90deg)" : undefined }} />
+        <ChevronRight className="ml-auto size-3.5 text-ink-3 transition-transform duration-base" style={{ transform: open ? "rotate(90deg)" : undefined }} />
       </button>
-      <div className="grid transition-[grid-template-rows] duration-300" style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}>
+      <div className="grid transition-[grid-template-rows] duration-base" style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}>
         <div className="overflow-hidden">
-          <ul className="flex flex-col gap-0.5 pt-1.5">
+          <ul className="flex flex-col gap-1 pt-2">
             {pages.map((p) => (
               <li key={p.id}>
                 <a
                   href={p.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded-chip px-1 py-0.5 text-ui-sm text-ink-2 transition-colors hover:bg-hover hover:text-ink"
+                  className="flex items-center gap-2 rounded-chip px-1 py-1 text-ui-sm text-ink-2 transition-colors hover:bg-hover hover:text-ink"
                 >
                   <span className={`shrink-0 font-mono text-micro ${p.ok ? "text-ink-3" : "text-red"}`}>{p.ok ? `[${p.citation ?? "–"}]` : "✕"}</span>
                   <span className="min-w-0 truncate font-medium">{p.title ?? p.domain}</span>
@@ -101,7 +101,7 @@ function StepRow({ step, index, runningTotal }: { step: TraceStep; index: number
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 rounded-chip px-1.5 py-1 text-left transition-colors duration-100 hover:bg-hover"
+        className="flex w-full items-center gap-2 rounded-chip px-2 py-1 text-left transition-colors duration-micro hover:bg-hover"
       >
         <Icon className={`size-3.5 shrink-0 ${tone}`} strokeWidth={2} />
         <span className="shrink-0 text-ui-sm font-medium text-ink">{step.label}</span>
@@ -114,7 +114,7 @@ function StepRow({ step, index, runningTotal }: { step: TraceStep; index: number
         </span>
         {step.status === "running" ? (
           <span
-            className="size-3 shrink-0 rounded-full border-[1.5px] border-line-strong border-t-ink-2"
+            className="size-3 shrink-0 rounded-full border-2 border-line-strong border-t-ink-2"
             style={{ animation: reduce ? "none" : "spin 700ms linear infinite, shimmer-text 1.4s linear infinite" }}
           />
         ) : (
@@ -124,19 +124,19 @@ function StepRow({ step, index, runningTotal }: { step: TraceStep; index: number
         )}
         <span className="w-12 shrink-0 text-right font-mono text-micro tabular-nums text-ink-3">{step.durationMs !== undefined ? fmtMs(step.durationMs) : "…"}</span>
       </button>
-      <div className="grid transition-[grid-template-rows] duration-300" style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}>
+      <div className="grid transition-[grid-template-rows] duration-base" style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}>
         <div className="overflow-hidden">
-          <div className="mx-1.5 mb-1 flex flex-col gap-1.5 rounded-chip bg-inset p-2 font-mono text-micro text-ink-2">
+          <div className="mx-2 mb-1 flex flex-col gap-2 rounded-chip bg-inset p-2 font-mono text-micro text-ink-2">
             {step.error && <p className="text-red">{step.error}</p>}
             {step.repairs && <p className="text-orange">repairs: {step.repairs.join("; ")}</p>}
             {step.cacheHit && <p className="text-ink-3">served from cache</p>}
             <div>
-              <p className="mb-0.5 text-ink-3">arguments</p>
+              <p className="mb-1 text-ink-3">arguments</p>
               <pre className="max-h-40 overflow-auto whitespace-pre-wrap">{JSON.stringify(step.args, null, 2)}</pre>
             </div>
             {step.resultRef && (
               <div>
-                <p className="mb-0.5 text-ink-3">full result ({step.resultRef})</p>
+                <p className="mb-1 text-ink-3">full result ({step.resultRef})</p>
                 <pre className="max-h-40 overflow-auto whitespace-pre-wrap">{traceStore.fullResult(step) ?? "Result no longer in store."}</pre>
               </div>
             )}
@@ -155,21 +155,21 @@ function TurnGroup({ turn, defaultOpen, focus }: { turn: TurnTrace; defaultOpen:
     return turn.steps.map((s) => (sum += s.tokensIn + s.tokensOut));
   }, [turn.steps]);
   return (
-    <section data-turn={turn.id} className="flex flex-col gap-0.5">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-2 rounded-chip px-1.5 py-1 text-left transition-colors hover:bg-hover">
-        <ChevronRight className="size-3.5 shrink-0 text-ink-3 transition-transform duration-200" style={{ transform: open ? "rotate(90deg)" : undefined }} />
+    <section data-turn={turn.id} className="flex flex-col gap-1">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-2 rounded-chip px-2 py-1 text-left transition-colors hover:bg-hover">
+        <ChevronRight className="size-3.5 shrink-0 text-ink-3 transition-transform duration-base" style={{ transform: open ? "rotate(90deg)" : undefined }} />
         <span className="min-w-0 flex-1 truncate text-ui-sm font-medium text-ink">{turn.userMessage || "(turn)"}</span>
         <span className="shrink-0 font-mono text-micro tabular-nums text-ink-3">
           {t.steps} steps · {fmtMs(t.ms)} · {formatTokens(t.tokensIn + t.tokensOut)} tok est.
         </span>
       </button>
-      <div className="grid transition-[grid-template-rows] duration-300" style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}>
+      <div className="grid transition-[grid-template-rows] duration-base" style={{ gridTemplateRows: open ? "1fr" : "0fr", transitionTimingFunction: "var(--st-ease-out-expo)" }}>
         <div className="overflow-hidden">
-          <div className="flex flex-col gap-0.5 pl-3 pt-0.5">
+          <div className="flex flex-col gap-1 pl-3 pt-1">
             {turn.steps.map((s, i) => (
               <StepRow key={s.id} step={s} index={i} runningTotal={runningTotals[i]} />
             ))}
-            {turn.steps.length === 0 && <p className="px-1.5 py-1 text-ui-sm text-ink-3">No tool calls this turn.</p>}
+            {turn.steps.length === 0 && <p className="px-2 py-1 text-ui-sm text-ink-3">No tool calls this turn.</p>}
           </div>
         </div>
       </div>
@@ -283,7 +283,7 @@ export function ThinkingView({ turns, focusTurnId, history, nodes }: { turns: Tu
           <span className="text-ink-3">~${estimateCostUsd(ACTIVE_MODEL, totals.tokensIn, totals.tokensOut).toFixed(4)} estimate</span>
         </div>
         {budget && (
-          <div className="mt-1.5">
+          <div className="mt-2">
             <div className="flex h-1.5 gap-px overflow-hidden rounded-full bg-field">
               {Object.entries(budget.byLayer).map(([layer, tokens], i) =>
                 tokens > 0 ? (
@@ -291,7 +291,7 @@ export function ThinkingView({ turns, focusTurnId, history, nodes }: { turns: Tu
                 ) : null,
               )}
             </div>
-            <p className="mt-0.5 font-mono text-micro tabular-nums text-ink-3">
+            <p className="mt-1 font-mono text-micro tabular-nums text-ink-3">
               context ~{formatTokens(budget.total)} / {formatTokens(budget.available)} est. · {Object.entries(budget.byLayer).filter(([, t]) => t > 0).map(([l, t]) => `${l} ${formatTokens(t)}`).join(" · ")}
             </p>
           </div>
@@ -314,7 +314,7 @@ export function ThinkingView({ turns, focusTurnId, history, nodes }: { turns: Tu
             { value: "errors", label: "Errors" },
           ]}
         />
-        <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-inset px-2 py-1 shadow-st-hairline">
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-inset px-2 py-1 shadow-st-hairline">
           <Search className="size-3 shrink-0 text-ink-3" />
           <input
             value={query}
@@ -328,7 +328,7 @@ export function ThinkingView({ turns, focusTurnId, history, nodes }: { turns: Tu
           type="button"
           onClick={downloadTrace}
           aria-label="Download trace as JSON"
-          className="inline-flex h-6 items-center gap-1 rounded-chip px-1.5 text-micro font-medium text-ink-3 transition-colors duration-100 hover:bg-hover hover:text-ink active:scale-[0.97]"
+          className="inline-flex h-6 items-center gap-1 rounded-chip px-2 text-micro font-medium text-ink-3 transition-colors duration-micro hover:bg-hover hover:text-ink"
         >
           <Download className="size-3.5" /> .json
         </button>
@@ -347,7 +347,7 @@ export function ThinkingView({ turns, focusTurnId, history, nodes }: { turns: Tu
           {visibleTurns.map((turn, i) => (
             <TurnGroup key={turn.id} turn={turn} defaultOpen={i === visibleTurns.length - 1} focus={turn.id === focusTurnId} />
           ))}
-          {visibleTurns.length === 0 && <p className="px-1.5 py-2 text-ui-sm text-ink-3">No steps match this filter.</p>}
+          {visibleTurns.length === 0 && <p className="px-2 py-2 text-ui-sm text-ink-3">No steps match this filter.</p>}
         </div>
       </div>
     </div>
