@@ -563,6 +563,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
         {menu && (
           <div className="fixed inset-0 z-modal" role="presentation" onPointerDown={() => setMenu(null)} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }}>
             <div role="menu" aria-label="Canvas actions"
+              onPointerDown={(e) => e.stopPropagation()}
               className="absolute flex w-44 flex-col rounded-card bg-st-surface p-1 shadow-st-popover"
               style={{ left: Math.min(menu.sx, window.innerWidth - 190), top: Math.min(menu.sy, window.innerHeight - 260) }}>
               {CREATE_ITEMS.map(({ tool: t, label }) => (
