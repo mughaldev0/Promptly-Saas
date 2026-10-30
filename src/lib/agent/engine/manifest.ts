@@ -157,6 +157,22 @@ const META: Record<string, Meta> = {
     requires: ["design"],
     examples: [{ input: { id: "quiet-mono", reason: "Matches the brief" }, output: { ok: true } }],
   },
+  create_token_set: {
+    tags: ["design", "tokens", "theme", "create", "generate", "style"],
+    sideEffects: "write",
+    costHint: "low",
+    idempotent: false,
+    requires: ["design"],
+    examples: [{ input: { description: "warm editorial with a green accent, sharp corners" }, output: { ok: true, id: "set_x", name: "Warm editorial (described)" } }],
+  },
+  view_design: {
+    tags: ["design", "canvas", "scene", "view"],
+    sideEffects: "read",
+    costHint: "med",
+    idempotent: true,
+    requires: ["design"],
+    examples: [{ input: { sceneId: "scene_fixture" }, output: { ok: true, summary: "..." } }],
+  },
   ask_user_questions: {
     tags: ["ask", "question", "clarify", "user"],
     sideEffects: "none",

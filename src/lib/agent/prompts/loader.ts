@@ -1,12 +1,13 @@
 import rawInstruction from "./system-instruction.md?raw";
 import { getTools } from "../tools/registry";
+import { studioFlags } from "@/lib/studio/flags";
 
 /** Known modules, in order. DESIGN TOKENS makes the agent obey design/tokens.json. */
 export const MODULE_NAMES = [
   "IDENTITY", "OPERATING PRINCIPLES", "TOOL USE PROTOCOL", "ASKING QUESTIONS", "FILE TOOLS",
   "PLANNING AND WORKFLOW", "CODING STANDARDS", "DESIGN AND MOTION", "DESIGN TOKENS",
   "PROMPT CHAIN AUTHORING", "SAFETY AND UNTRUSTED CONTENT", "COMMUNICATION STYLE",
-  "ERROR RECOVERY AND EDGE CASES", "FINAL CHECKLISTS", "MOTION ENGINEERING",
+  "ERROR RECOVERY AND EDGE CASES", "FINAL CHECKLISTS", "MOTION ENGINEERING", "DESIGN CANVAS (planned)",
 ] as const;
 
 export interface SystemModule {
@@ -48,6 +49,9 @@ export function parseModules(markdown: string): SystemModule[] {
   return modules;
 }
 
+/** Excluded from the instruction while the design canvas flag is off. */
+export const DESIGN_CANVAS_MODULE = "DESIGN CANVAS (planned)";
+
 const MODULE_HEADING = (name: string) => `## MODULE: ${name}`;
 
 /** One-line description per tool, generated from the real registry. */
@@ -83,7 +87,7 @@ const DEFAULT_VARIABLES: Record<string, string> = {
  */
 export function buildSystemInstruction(opts: BuildOptions = {}): BuiltInstruction {
   const modules = parseModules(rawInstruction).filter(
-    (m) => !opts.disabledModules?.includes(m.name),
+    (m) => !opts.disabledModules?.includes(m.name) && (m.name !== DESIGN_CANVAS_MODULE || studioFlags.enabled),
   );
   const variables: Record<string, string> = {
     ...DEFAULT_VARIABLES,
