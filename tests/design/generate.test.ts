@@ -37,7 +37,8 @@ describe("generateTokenSet", () => {
     expect(sharp.radius.card.value).toBe(6);
     expect(sharp.space["4"].value).toBe(12);
     const round = generateTokenSet({ vibe: "bold-tech", accent: "#2563eb", radius: "round", density: "comfortable" });
-    expect(round.radius.card.value).toBe(16);
+    expect(round.radius.card.value).toBe(14); // round preset stays within the 16px container cap
+    expect(round.radius.window.value).toBe(16);
     expect(round.space["4"].value).toBe(16);
   });
   it("is deterministic", () => {
