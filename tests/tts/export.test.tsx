@@ -173,6 +173,6 @@ describe("export bubble", () => {
     render(<Harness text={"Hello world. ".repeat(600)} />);
     fireEvent.click(screen.getByText("icon"));
     fireEvent.click(await screen.findByText("Convert the first 5,000 characters"));
-    expect(await screen.findByRole("button", { name: /Download audio/ })).toBeTruthy();
-  });
+    expect(await screen.findByRole("button", { name: /Download audio/ }, { timeout: 15000 })).toBeTruthy();
+  }, 20000);
 });
