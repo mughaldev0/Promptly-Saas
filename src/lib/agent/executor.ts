@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { getTools, READ_ONLY_TOOLS, ASK_TOOLS } from "./tools/registry";
+import { buildManifests, type ToolManifest } from "./engine/manifest";
+import { getPluginManifests } from "./engine/plugins";
+import { validateArgs } from "./engine/validate";
+import { shapeResult } from "./engine/result-shaper";
+import { ToolScheduler, DEFAULT_BUDGETS, type ScheduledCall } from "./engine/scheduler";
+import { estimateTokens } from "@/lib/utils/ai";
 import { askSchema, type AskRequest, type AskResult } from "./tools/ask-user";
 import { getFs } from "./fs";
 import type { MemoryFileSystem } from "./fs/memory";
@@ -26,7 +32,11 @@ export type ExecutorEvent =
   | { type: "tool_progress"; toolCallId: string; message: string }
   | { type: "tool_result"; toolCallId: string; name: string; ok: boolean; result: string }
   | { type: "tool_error"; toolCallId: string; name: string; message: string }
-  | { type: "awaiting_user"; toolCallId: string; request: AskRequest };
+  | { type: "awaiting_user"; toolCallId: string; request: AskRequest }
+  | { type: "usage"; toolCallId: string; name: string; inputTokens: number; outputTokens: number; source: "model" | "estimate" }
+  | { type: "tool_repaired"; toolCallId: string; name: string; repairs: string[] }
+  | { type: "cache_hit"; toolCallId: string; name: string }
+  | { type: "page_visit"; toolCallId: string; url: string; title?: string; ok: boolean; status?: number; bytes?: number };
 
 export interface ExecutorContext {
   policy: PermissionPolicy;
