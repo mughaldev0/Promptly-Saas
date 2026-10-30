@@ -98,7 +98,7 @@ function LayerRow({ n, depth, sel, open, onToggle, onSelect }: {
           <button type="button" aria-label={expanded ? `Collapse ${n.name}` : `Expand ${n.name}`} aria-expanded={expanded}
             className="flex size-4 shrink-0 items-center justify-center rounded-chip hover:bg-hover-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-st-focus-ring"
             onClick={(e) => { e.stopPropagation(); onToggle(n.id); }}>
-            <motion.span animate={{ rotate: expanded ? 90 : 0 }} transition={{ type: "spring", stiffness: 460, damping: 36 }}>
+            <motion.span animate={{ rotate: expanded ? 90 : 0 }} transition={{ type: "spring", ...motionTokens.spring.snappy.value }}>
               <ChevronRight className="size-3" />
             </motion.span>
           </button>
@@ -332,7 +332,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
           {!hist.doc.frames.length && <p className="text-ui text-ink-3">Pick a tool below and click to place it, or let the agent design a pricing section.</p>}
 
           {/* Bottom toolbar: quick tools */}
-          <div className="sticky bottom-2 left-1/2 mt-6 flex w-fit translate-x-[-50%] items-center gap-1 rounded-control bg-st-surface p-1 shadow-st-popover" role="toolbar" aria-label="Quick tools" style={{ transform: "translateX(0)", marginInline: "auto" }}>
+          <div className="sticky bottom-2 mx-auto mt-6 flex w-fit items-center gap-1 rounded-control bg-st-surface p-1 shadow-st-popover" role="toolbar" aria-label="Quick tools">
             {TOOLS.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" aria-label={label} aria-pressed={tool === id} title={`${label} (click, or drag onto the canvas)`}
                 draggable={id !== "select"}
