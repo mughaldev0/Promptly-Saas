@@ -63,7 +63,7 @@ const find = (nodes: SceneNode[], id?: string): SceneNode | undefined => {
 const EMPTY = () => createHistory({ name: "Untitled design", revision: 0, frames: [] });
 
 /** Internal builder preview of the design canvas. Not public. */
-export function CanvasPreview({ onBack }: { onBack: () => void }) {
+export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   const [hist, setHist] = useState<History>(EMPTY);
   const histRef = useRef(hist); histRef.current = hist;
   const [sel, setSel] = useState<string>();
@@ -113,7 +113,7 @@ export function CanvasPreview({ onBack }: { onBack: () => void }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Btn variant="ghost" onClick={onBack}><ArrowLeft className="size-4" aria-hidden />Back</Btn>
+        {onBack && <Btn variant="ghost" onClick={onBack}><ArrowLeft className="size-4" aria-hidden />Back</Btn>}
         <Pill tone="accent">Builder preview</Pill>
         <span className="text-micro text-ink-3">Internal only · rev {hist.doc.revision}</span>
         <div className="ml-auto flex flex-wrap gap-2">
