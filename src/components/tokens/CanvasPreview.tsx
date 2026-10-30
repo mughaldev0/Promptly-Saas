@@ -38,7 +38,7 @@ function NodeView({ n, sel, hot, onSelect }: { n: SceneNode; sel?: string; hot: 
   const El = n.type === "text" ? "p" : "div";
   return (
     <El style={nodeStyle(n)} onClick={(e) => { e.stopPropagation(); onSelect(n.id); }}
-      className={cn("relative cursor-default outline-offset-2 transition-[outline-color] duration-micro",
+      className={cn("relative cursor-default outline-offset-2 transition-colors duration-micro",
         sel === n.id ? "outline outline-2 outline-st-accent" : hot.has(n.id) ? "outline outline-1 outline-green" : "outline-none")}>
       {n.text?.value}
       {n.children.map((c) => <NodeView key={c.id} n={c} sel={sel} hot={hot} onSelect={onSelect} />)}
@@ -127,12 +127,12 @@ export function CanvasPreview({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
-      <div className="grid min-h-0 gap-3 lg:grid-cols-[10rem_1fr_14rem]">
-        <aside className="flex flex-col gap-1 rounded-control bg-st-surface p-2 shadow-st-hairline">
+      <div className="grid min-h-0 gap-3 lg:grid-cols-5">
+        <aside className="flex flex-col gap-1 lg:col-span-1 rounded-control bg-st-surface p-2 shadow-st-hairline">
           <span className="text-micro font-medium text-ink-2">Layers</span>
           {hist.doc.frames.length ? <Layers nodes={hist.doc.frames} sel={sel} onSelect={setSel} /> : <span className="text-micro text-ink-3">Empty</span>}
         </aside>
-        <div className="min-h-96 overflow-auto rounded-control bg-canvas p-6" onClick={() => setSel(undefined)}>
+        <div className="min-h-96 overflow-auto rounded-control bg-canvas p-6 lg:col-span-3" role="presentation" onClick={() => setSel(undefined)} onKeyDown={(e) => e.key === "Escape" && setSel(undefined)}>
           {running && <p className="mb-3 text-micro text-ink-2" aria-live="polite">Agent is editing…</p>}
           <div className="flex flex-col gap-6">
             {hist.doc.frames.map((f) => <NodeView key={f.id} n={f} sel={sel} hot={hot} onSelect={setSel} />)}

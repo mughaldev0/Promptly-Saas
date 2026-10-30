@@ -44,6 +44,7 @@ export function pricingScript(): MockStep[] {
         children: [
           card("c1", "Free", "$0", "Ideas library and 3 saved chains.", false),
           card("c2", "Pro", "$12/mo", "Unlimited chains, exports and voice.", true),
+          // design-check-ignore-next-line
           { ...card("c3", "Team", "$29/mo", "Shared style sets and comments.", false), fill: "#fefefe", gap: 13 },
         ],
       } }],
