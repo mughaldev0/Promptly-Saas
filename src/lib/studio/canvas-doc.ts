@@ -1,0 +1,215 @@
+/**
+ * Pure design-canvas document engine (builder preview).
+ * One atomic batch per `applyBatch` call = one undo step. Raw hex colors and
+ * pixel spacing are snapped to the nearest token and reported; unknown tokens
+ * fail with TOKEN_UNKNOWN; a stale `ifRevision` fails with CONFLICT.
+ */
+import type { SceneNode, TokenRef } from "./scene";
+import type { TokenDoc } from "@/lib/design/library/types";
+import { colorOf } from "@/lib/design/library/validate";
+
+export interface CanvasDoc { name: string; revision: number; frames: SceneNode[] }
+
+export type NodeInput = Partial<Omit<SceneNode, "children" | "fill" | "stroke" | "radius">> & {
+  type: SceneNode["type"]; name: string;
+  fill?: TokenRef | "none" | string; stroke?: TokenRef | "none" | string; radius?: TokenRef | string;
+  gap?: string | number; padding?: string | number;
+  children?: NodeInput[];
+};
+
+export type Command =
+  | { op: "create_tree"; parent?: string; node: NodeInput }
+  | { op: "update"; id: string; set: Partial<NodeInput> }
+  | { op: "delete"; id: string };
+
+export interface BatchResult {
+  ok: boolean; revision: number; touched: string[]; idMap: Record<string, string>;
+  snapped: string[]; warnings: string[];
+  error?: { code: "CONFLICT" | "TOKEN_UNKNOWN" | "NOT_FOUND" | "LIMIT"; message: string; hint?: string; changedIds?: string[] };
+}
+
+export interface History { doc: CanvasDoc; past: { label: string; doc: CanvasDoc; touched: string[] }[]; future: { label: string; doc: CanvasDoc }[] }
+
+export const MAX_OPS = 40;
+export const MAX_TREE = 120;
+
+const hexToRgb = (h: string) => {
+  const m = h.replace("#", "");
+  const f = m.length === 3 ? m.split("").map((c) => c + c).join("") : m.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+};
+
+export function nearestColor(tokens: TokenDoc, hex: string): string {
+  const [r, g, b] = hexToRgb(hex);
+  let best = "ink", dist = Infinity;
+  for (const name of Object.keys(tokens.color)) {
+    const v = colorOf(tokens, name, "light");
+    if (!/^#[0-9a-f]{6}/i.test(v)) continue;
+    const [r2, g2, b2] = hexToRgb(v);
+    const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
+    if (d < dist) { dist = d; best = name; }
+  }
+  return best;
+}
+
+export function nearestSpace(tokens: TokenDoc, px: number): string {
+  let best = "0", dist = Infinity;
+  for (const [k, t] of Object.entries(tokens.space)) {
+    const d = Math.abs(Number(t.value) - px);
+    if (d < dist) { dist = d; best = k; }
+  }
+  return best;
+}
+
+const nearestName = (names: string[], want: string) =>
+  names.find((n) => n.startsWith(want.slice(0, 2))) ?? names[0];
+
+class BatchError extends Error { constructor(public err: NonNullable<BatchResult["error"]>) { super(err.message); } }
+
+function makeCtx(tokens: TokenDoc, existing: Set<string>) {
+  const snapped: string[] = [];
+  let n = 0;
+  const newId = () => { let id: string; do { id = `n${Date.now().toString(36)}${(n++).toString(36)}`; } while (existing.has(id)); existing.add(id); return id; };
+
+  const paint = (v: NodeInput["fill"], field: string): TokenRef | "none" => {
+    if (v === undefined || v === "none") return "none";
+    if (typeof v === "object") v = v.token;
+    if (v.startsWith("#")) {
+      const name = nearestColor(tokens, v);
+      snapped.push(`${field} ${v} → color.${name}`);
+      return { token: `color.${name}` };
+    }
+    const name = v.replace(/^color\./, "");
+    if (!tokens.color[name]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown color token "${v}"`, hint: `Did you mean color.${nearestName(Object.keys(tokens.color), name)}?` });
+    return { token: `color.${name}` };
+  };
+  const space = (v: string | number | undefined, field: string): TokenRef => {
+    if (v === undefined) return { token: "space.0" };
+    if (typeof v === "number" || /^\d+(px)?$/.test(v)) {
+      const px = typeof v === "number" ? v : parseInt(v, 10);
+      const name = nearestSpace(tokens, px);
+      snapped.push(`${field} ${px}px → space.${name}`);
+      return { token: `space.${name}` };
+    }
+    const name = v.replace(/^space\./, "");
+    if (!tokens.space[name]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown space token "${v}"`, hint: `Use one of ${Object.keys(tokens.space).join(", ")}` });
+    return { token: `space.${name}` };
+  };
+  const radius = (v: NodeInput["radius"]): TokenRef => {
+    if (v === undefined) return { token: "radius.control" };
+    const name = (typeof v === "object" ? v.token : v).replace(/^radius\./, "");
+    if (!tokens.radius[name]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown radius token "${name}"`, hint: `Did you mean radius.${nearestName(Object.keys(tokens.radius), name)}?` });
+    return { token: `radius.${name}` };
+  };
+
+  const build = (input: NodeInput, idMap: Record<string, string>, touched: string[]): SceneNode => {
+    const id = newId();
+    if (input.id) idMap[input.id] = id;
+    touched.push(id);
+    const node: SceneNode = {
+      id, type: input.type, name: input.name, x: input.x ?? 0, y: input.y ?? 0, w: input.w ?? 0, h: input.h ?? 0, rotation: 0,
+      fill: paint(input.fill, `${input.name}.fill`), stroke: paint(input.stroke, `${input.name}.stroke`), radius: radius(input.radius),
+      text: input.text, children: [],
+    };
+    if (input.layout || input.gap !== undefined || input.padding !== undefined) {
+      node.layout = {
+        mode: input.layout?.mode ?? "col", align: input.layout?.align ?? "start",
+        gap: input.layout?.gap ?? space(input.gap, `${input.name}.gap`),
+        padding: input.layout?.padding ?? space(input.padding, `${input.name}.padding`),
+      };
+    }
+    node.children = (input.children ?? []).map((c) => build(c, idMap, touched));
+    return node;
+  };
+  return { snapped, build, paint, space, radius };
+}
+
+const count = (n: NodeInput): number => 1 + (n.children ?? []).reduce((s, c) => s + count(c), 0);
+
+function findIn(nodes: SceneNode[], id: string): { node: SceneNode; list: SceneNode[] } | null {
+  for (const n of nodes) {
+    if (n.id === id) return { node: n, list: nodes };
+    const r = findIn(n.children, id);
+    if (r) return r;
+  }
+  return null;
+}
+
+export function allIds(nodes: SceneNode[], out = new Set<string>()) {
+  for (const n of nodes) { out.add(n.id); allIds(n.children, out); }
+  return out;
+}
+
+/** Applies one atomic batch. On any error the document is unchanged. */
+export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifRevision?: number, changedSince: string[] = []): { doc: CanvasDoc; result: BatchResult } {
+  const fail = (error: NonNullable<BatchResult["error"]>) => ({ doc, result: { ok: false, revision: doc.revision, touched: [], idMap: {}, snapped: [], warnings: [], error } });
+  if (ifRevision !== undefined && ifRevision !== doc.revision)
+    return fail({ code: "CONFLICT", message: `Document changed (revision ${ifRevision} → ${doc.revision}).`, hint: "Re-read the changed nodes, adapt, then retry with the new revision.", changedIds: changedSince });
+  if (ops.length > MAX_OPS) return fail({ code: "LIMIT", message: `Max ${MAX_OPS} ops per batch.` });
+
+  const next: CanvasDoc = structuredClone(doc);
+  const ctx = makeCtx(tokens, allIds(next.frames));
+  const touched: string[] = [], idMap: Record<string, string> = {}, warnings: string[] = [];
+  try {
+    for (const op of ops) {
+      if (op.op === "create_tree") {
+        if (count(op.node) > MAX_TREE) throw new BatchError({ code: "LIMIT", message: `create_tree is capped at ${MAX_TREE} nodes.` });
+        const node = ctx.build(op.node, idMap, touched);
+        const parentId = op.parent && (idMap[op.parent] ?? op.parent);
+        if (!parentId) next.frames.push(node);
+        else {
+          const p = findIn(next.frames, parentId);
+          if (!p) throw new BatchError({ code: "NOT_FOUND", message: `Parent "${op.parent}" not found.` });
+          p.node.children.push(node);
+        }
+      } else if (op.op === "update") {
+        const id = idMap[op.id] ?? op.id;
+        const f = findIn(next.frames, id);
+        if (!f) throw new BatchError({ code: "NOT_FOUND", message: `Node "${op.id}" not found.` });
+        const s = op.set;
+        if (s.name !== undefined) f.node.name = s.name;
+        if (s.text !== undefined) f.node.text = s.text;
+        if (s.fill !== undefined) f.node.fill = ctx.paint(s.fill, `${f.node.name}.fill`);
+        if (s.stroke !== undefined) f.node.stroke = ctx.paint(s.stroke, `${f.node.name}.stroke`);
+        if (s.radius !== undefined) f.node.radius = ctx.radius(s.radius);
+        if (f.node.layout && s.gap !== undefined) f.node.layout.gap = ctx.space(s.gap, `${f.node.name}.gap`);
+        if (f.node.layout && s.padding !== undefined) f.node.layout.padding = ctx.space(s.padding, `${f.node.name}.padding`);
+        for (const k of ["x", "y", "w", "h"] as const) if (s[k] !== undefined) f.node[k] = s[k]!;
+        touched.push(id);
+      } else {
+        const id = idMap[op.id] ?? op.id;
+        const f = findIn(next.frames, id);
+        if (!f) throw new BatchError({ code: "NOT_FOUND", message: `Node "${op.id}" not found.` });
+        f.list.splice(f.list.indexOf(f.node), 1);
+        touched.push(id);
+      }
+    }
+  } catch (e) {
+    if (e instanceof BatchError) return fail(e.err);
+    throw e;
+  }
+  next.revision = doc.revision + 1;
+  if (ctx.snapped.length) warnings.push(`${ctx.snapped.length} value(s) snapped to tokens`);
+  return { doc: next, result: { ok: true, revision: next.revision, touched, idMap, snapped: ctx.snapped, warnings } };
+}
+
+export const createHistory = (doc: CanvasDoc): History => ({ doc, past: [], future: [] });
+
+export function commit(h: History, tokens: TokenDoc, label: string, ops: Command[], ifRevision?: number): { history: History; result: BatchResult } {
+  const changed = ifRevision !== undefined ? h.past.filter((p) => p.doc.revision >= ifRevision).flatMap((p) => p.touched) : [];
+  const { doc, result } = applyBatch(h.doc, tokens, ops, ifRevision, changed);
+  if (!result.ok) return { history: h, result };
+  return { history: { doc, past: [...h.past, { label, doc: h.doc, touched: result.touched }], future: [] }, result };
+}
+
+export function undo(h: History): History {
+  const last = h.past[h.past.length - 1];
+  if (!last) return h;
+  return { doc: { ...last.doc, revision: h.doc.revision + 1 }, past: h.past.slice(0, -1), future: [{ label: last.label, doc: h.doc }, ...h.future] };
+}
+
+export function redo(h: History): History {
+  const [first, ...rest] = h.future;
+  if (!first) return h;
+  return { doc: { ...first.doc, revision: h.doc.revision + 1 }, past: [...h.past, { label: first.label, doc: h.doc, touched: [] }], future: rest };
+}
