@@ -52,6 +52,34 @@ export interface ExecutorContext {
   onAskAnswered?: (request: AskRequest, result: AskResult) => void;
 }
 
+let manifestCache: { browsing: boolean; map: Map<string, ToolManifest> } | undefined;
+
+/** Manifest lookup for validation, cached per browsing mode. */
+function manifestByName(name: string, browsing = false): ToolManifest | undefined {
+  if (!manifestCache || manifestCache.browsing !== browsing) {
+    manifestCache = {
+      browsing,
+      map: new Map([...buildManifests({ browsing }), ...getPluginManifests()].map((m) => [m.name, m])),
+    };
+  }
+  return manifestCache.map.get(name);
+}
+
+/** Minimal manifest for a tool missing from the registry (should not happen). */
+function fallbackManifest(name: string, tool: { description?: string; schema?: z.ZodTypeAny }): ToolManifest {
+  return {
+    name,
+    description: tool.description ?? "",
+    tags: [],
+    sideEffects: "write",
+    costHint: "med",
+    idempotent: false,
+    examples: [],
+    schema: tool.schema,
+    tool: tool as ToolManifest["tool"],
+  };
+}
+
 export const EXECUTOR_LIMITS = {
   maxCallsPerTurn: 12,
   maxCallsPerSegment: 40,
@@ -103,6 +131,15 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
     completed.set(call.toolCallId, r);
     if (r.ok) emit({ type: "tool_result", toolCallId: call.toolCallId, name: call.name, ok: true, result: r.result });
     else emit({ type: "tool_error", toolCallId: call.toolCallId, name: call.name, message: r.result });
+    // Token accounting: with the mock model everything is an estimate.
+    emit({
+      type: "usage",
+      toolCallId: call.toolCallId,
+      name: call.name,
+      inputTokens: estimateTokens(JSON.stringify(call.args)),
+      outputTokens: estimateTokens(r.result),
+      source: "estimate",
+    });
     return r;
   };
 
@@ -185,7 +222,26 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
 
   try {
     const raw = await tool.invoke(call.args, { signal: ctx.signal } as never);
-    const result = typeof raw === "string" ? raw : JSON.stringify(raw);
+    const result = shapeResult(call.name, typeof raw === "string" ? raw : JSON.stringify(raw));
+    if (call.name === "read_page" || call.name === "web_search") {
+      // Page visits feed the Thinking tab's Pages view.
+      try {
+        const parsed = JSON.parse(result) as { url?: string; title?: string; text?: string };
+        if (parsed.url) {
+          emit({
+            type: "page_visit",
+            toolCallId: call.toolCallId,
+            url: parsed.url,
+            title: parsed.title,
+            ok: true,
+            status: 200,
+            bytes: parsed.text?.length ?? 0,
+          });
+        }
+      } catch {
+        /* non-JSON result */
+      }
+    }
     return finish({ toolCallId: call.toolCallId, name: call.name, result, ok: !result.includes('"ok":false') });
   } catch (err) {
     return finish(failResult(call, "INTERNAL", err instanceof Error ? err.message : String(err)));
