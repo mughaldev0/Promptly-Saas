@@ -141,30 +141,57 @@ export class ToolScheduler {
     }
   }
 
-  private serveCached(call: ScheduledCall, manifest: ToolManifest | undefined): ScheduledResult | undefined {
-    const hash = `${call.name}:${stableHash(call.args)}`;
-    // Dedupe identical calls within the turn (regardless of cache settings).
-    const seen = this.turnSeen.get(hash);
-    if (seen) return { ...seen, toolCallId: call.toolCallId, cached: true, shortCircuited: "dedupe" };
-    if (manifest?.idempotent && manifest.cacheTtlMs) {
-      const hit = this.cache.get(hash);
-      if (hit && Date.now() - hit.at < manifest.cacheTtlMs) {
-        this.events.onCacheHit?.(call);
-        return { toolCallId: call.toolCallId, name: call.name, ok: hit.ok, result: hit.result, cached: true };
-      }
-    }
-    return undefined;
-  }
-
   private record(call: ScheduledCall, manifest: ToolManifest | undefined, out: { ok: boolean; result: string }): void {
     const hash = `${call.name}:${stableHash(call.args)}`;
-    this.steps++;
-    this.callsPerTool.set(call.name, (this.callsPerTool.get(call.name) ?? 0) + 1);
     this.tokensUsed += estimateTokens(out.result);
     this.detectLoop(call.name, hash, out.ok);
     this.turnSeen.set(hash, { toolCallId: call.toolCallId, name: call.name, ok: out.ok, result: out.result });
     if (manifest?.idempotent && manifest.cacheTtlMs && out.ok) {
       this.cache.set(hash, { ok: out.ok, result: out.result, at: Date.now() });
+    }
+  }
+
+  /**
+   * Runs one call with dedupe, TTL cache, budget checks and loop
+   * detection. Identical calls already completed — or still in flight in
+   * the same parallel batch — replay the original result, and the replay
+   * still feeds loop detection so repeated attempts count.
+   */
+  private async runCall(call: ScheduledCall, runOne: RunOne): Promise<ScheduledResult> {
+    const budgeted = this.checkBudgets(call);
+    if (budgeted) return budgeted;
+
+    const manifest = this.manifests.get(call.name);
+    const hash = `${call.name}:${stableHash(call.args)}`;
+
+    const seen = this.turnSeen.get(hash);
+    const pending = this.inFlight.get(hash);
+    if (seen || pending) {
+      const base = seen ?? (await pending!);
+      this.detectLoop(call.name, hash, base.ok);
+      if (this.loopTripped) return this.loopFailure(call);
+      return { ...base, toolCallId: call.toolCallId, cached: true, shortCircuited: "dedupe" };
+    }
+    if (manifest?.idempotent && manifest.cacheTtlMs) {
+      const hit = this.cache.get(hash);
+      if (hit && Date.now() - hit.at < manifest.cacheTtlMs) {
+        this.detectLoop(call.name, hash, hit.ok);
+        if (this.loopTripped) return this.loopFailure(call);
+        this.events.onCacheHit?.(call);
+        return { toolCallId: call.toolCallId, name: call.name, ok: hit.ok, result: hit.result, cached: true };
+      }
+    }
+
+    const exec = (async (): Promise<ScheduledResult> => {
+      const out = await runOne(call, manifest!);
+      this.record(call, manifest, out);
+      return { toolCallId: call.toolCallId, name: call.name, ok: out.ok, result: out.result };
+    })();
+    this.inFlight.set(hash, exec);
+    try {
+      return await exec;
+    } finally {
+      this.inFlight.delete(hash);
     }
   }
 
@@ -176,20 +203,7 @@ export class ToolScheduler {
     const results: ScheduledResult[] = [];
     const flush = async (batch: ScheduledCall[]) => {
       if (!batch.length) return;
-      const batchResults = await pLimit(
-        batch.map((call) => async (): Promise<ScheduledResult> => {
-          const manifest = this.manifests.get(call.name);
-          const budgeted = this.checkBudgets(call);
-          if (budgeted) return budgeted;
-          const cached = this.serveCached(call, manifest);
-          if (cached) return cached;
-          const out = await runOne(call, manifest!);
-          this.record(call, manifest, out);
-          return { toolCallId: call.toolCallId, name: call.name, ok: out.ok, result: out.result };
-        }),
-        4,
-      );
-      results.push(...batchResults);
+      results.push(...(await pLimit(batch.map((call) => () => this.runCall(call, runOne)), 4)));
     };
 
     let readBatch: ScheduledCall[] = [];
@@ -201,19 +215,7 @@ export class ToolScheduler {
       } else {
         await flush(readBatch);
         readBatch = [];
-        const budgeted = this.checkBudgets(call);
-        if (budgeted) {
-          results.push(budgeted);
-          continue;
-        }
-        const cached = this.serveCached(call, manifest);
-        if (cached) {
-          results.push(cached);
-          continue;
-        }
-        const out = await runOne(call, manifest!);
-        this.record(call, manifest, out);
-        results.push({ toolCallId: call.toolCallId, name: call.name, ok: out.ok, result: out.result });
+        results.push(await this.runCall(call, runOne));
       }
     }
     await flush(readBatch);
