@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { getTools, READ_ONLY_TOOLS, ASK_TOOLS } from "./tools/registry";
+import { buildManifests, type ToolManifest } from "./engine/manifest";
+import { getPluginManifests } from "./engine/plugins";
+import { validateArgs } from "./engine/validate";
+import { shapeResult } from "./engine/result-shaper";
+import { ToolScheduler, DEFAULT_BUDGETS, type ScheduledCall } from "./engine/scheduler";
+import { estimateTokens } from "@/lib/utils/ai";
 import { askSchema, type AskRequest, type AskResult } from "./tools/ask-user";
 import { getFs } from "./fs";
 import type { MemoryFileSystem } from "./fs/memory";
@@ -26,7 +32,11 @@ export type ExecutorEvent =
   | { type: "tool_progress"; toolCallId: string; message: string }
   | { type: "tool_result"; toolCallId: string; name: string; ok: boolean; result: string }
   | { type: "tool_error"; toolCallId: string; name: string; message: string }
-  | { type: "awaiting_user"; toolCallId: string; request: AskRequest };
+  | { type: "awaiting_user"; toolCallId: string; request: AskRequest }
+  | { type: "usage"; toolCallId: string; name: string; inputTokens: number; outputTokens: number; source: "model" | "estimate" }
+  | { type: "tool_repaired"; toolCallId: string; name: string; repairs: string[] }
+  | { type: "cache_hit"; toolCallId: string; name: string }
+  | { type: "page_visit"; toolCallId: string; url: string; title?: string; ok: boolean; status?: number; bytes?: number };
 
 export interface ExecutorContext {
   policy: PermissionPolicy;
@@ -40,6 +50,35 @@ export interface ExecutorContext {
   /** True if the question id was already answered in the project layer. */
   isAnswered?: (questionId: string) => boolean;
   onAskAnswered?: (request: AskRequest, result: AskResult) => void;
+}
+
+let manifestCache: { browsing: boolean; map: Map<string, ToolManifest> } | undefined;
+
+/** Manifest lookup for validation, cached per browsing mode. */
+function manifestByName(name: string, browsing = false): ToolManifest | undefined {
+  if (!manifestCache || manifestCache.browsing !== browsing) {
+    manifestCache = {
+      browsing,
+      map: new Map([...buildManifests({ browsing }), ...getPluginManifests()].map((m) => [m.name, m])),
+    };
+  }
+  return manifestCache.map.get(name);
+}
+
+/** Minimal manifest for a tool missing from the registry (should not happen). */
+function fallbackManifest(name: string, rawTool: unknown): ToolManifest {
+  const t = rawTool as { description?: string; schema?: z.ZodTypeAny };
+  return {
+    name,
+    description: t.description ?? "",
+    tags: [],
+    sideEffects: "write",
+    costHint: "med",
+    idempotent: false,
+    examples: [],
+    schema: t.schema,
+    tool: rawTool as ToolManifest["tool"],
+  };
 }
 
 export const EXECUTOR_LIMITS = {
@@ -93,6 +132,15 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
     completed.set(call.toolCallId, r);
     if (r.ok) emit({ type: "tool_result", toolCallId: call.toolCallId, name: call.name, ok: true, result: r.result });
     else emit({ type: "tool_error", toolCallId: call.toolCallId, name: call.name, message: r.result });
+    // Token accounting: with the mock model everything is an estimate.
+    emit({
+      type: "usage",
+      toolCallId: call.toolCallId,
+      name: call.name,
+      inputTokens: estimateTokens(JSON.stringify(call.args)),
+      outputTokens: estimateTokens(r.result),
+      source: "estimate",
+    });
     return r;
   };
 
@@ -112,15 +160,26 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
     return finish(failResult(call, "READONLY", `The permission policy is read-only; "${call.name}" mutates the project`, "Ask the user to switch the policy to Auto or Ask first"));
   }
 
-  // Zod validation against the tool's own schema.
-  const schema = (tool as unknown as { schema?: z.ZodTypeAny }).schema;
-  if (schema) {
-    const parsed = schema.safeParse(call.args);
-    if (!parsed.success) {
-      const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-      return finish(failResult(call, "INVALID_INPUT", `Invalid arguments for ${call.name}: ${issues}`));
-    }
+  // Strict zod validation with a repair pass (coerce types, trim strings,
+  // normalize paths, strip unknown keys, fill defaults). Unrepairable args
+  // come back as a model-readable BAD_ARGS error with a valid example.
+  const manifest = manifestByName(call.name, ctx.browsing);
+  const validation = validateArgs(manifest ?? fallbackManifest(call.name, tool), call.args);
+  if (!validation.ok) {
+    const bad = validation as Extract<typeof validation, { ok: false }>;
+    return finish(
+      failResult(
+        call,
+        bad.code,
+        `${bad.message}: ${Object.entries(bad.fieldErrors).map(([f, m]) => `${f}: ${m}`).join("; ")}`,
+        bad.example ? `Valid example: ${JSON.stringify(bad.example)}` : undefined,
+      ),
+    );
   }
+  if (validation.repairs.length) {
+    emit({ type: "tool_repaired", toolCallId: call.toolCallId, name: call.name, repairs: validation.repairs });
+  }
+  call = { ...call, args: validation.args };
 
   turnCalls++;
   segmentCalls++;
@@ -165,7 +224,26 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
 
   try {
     const raw = await tool.invoke(call.args, { signal: ctx.signal } as never);
-    const result = typeof raw === "string" ? raw : JSON.stringify(raw);
+    const result = shapeResult(call.name, typeof raw === "string" ? raw : JSON.stringify(raw));
+    if (call.name === "read_page" || call.name === "web_search") {
+      // Page visits feed the Thinking tab's Pages view.
+      try {
+        const parsed = JSON.parse(result) as { url?: string; title?: string; text?: string };
+        if (parsed.url) {
+          emit({
+            type: "page_visit",
+            toolCallId: call.toolCallId,
+            url: parsed.url,
+            title: parsed.title,
+            ok: true,
+            status: 200,
+            bytes: parsed.text?.length ?? 0,
+          });
+        }
+      } catch {
+        /* non-JSON result */
+      }
+    }
     return finish({ toolCallId: call.toolCallId, name: call.name, result, ok: !result.includes('"ok":false') });
   } catch (err) {
     return finish(failResult(call, "INTERNAL", err instanceof Error ? err.message : String(err)));
@@ -183,22 +261,39 @@ export async function executeTurn(calls: ToolCall[], ctx: ExecutorContext): Prom
   beginTurn();
   const results: ToolResult[] = [];
   try {
-    for (const call of calls) {
-      if (ctx.signal?.aborted) {
-        results.push(failResult(call, "CANCELLED", "The turn was cancelled; completed edits were kept"));
-        continue;
+    // The scheduler dedupes identical calls, runs read-only calls in
+    // parallel (limit 4), sequences mutations, serves TTL cache hits and
+    // enforces step/per-tool/token budgets and loop detection.
+    const manifests = new Map([...buildManifests({ browsing: ctx.browsing }), ...getPluginManifests()].map((m) => [m.name, m]));
+    const scheduler = new ToolScheduler(manifests, DEFAULT_BUDGETS, {
+      onCacheHit: (c) => ctx.onEvent?.({ type: "cache_hit", toolCallId: c.toolCallId, name: c.name }),
+    });
+    const scheduled = await scheduler.run(
+      calls.map((c): ScheduledCall => ({ toolCallId: c.toolCallId, name: c.name, args: c.args })),
+      async (call) => {
+        const r = await executeToolCall(call, ctx);
+        return { ok: r.ok, result: r.result };
+      },
+    );
+    for (const r of scheduled) {
+      if (r.shortCircuited || r.cached) {
+        // Cache/dedupe/budget/loop short-circuits never reached the tool —
+        // emit start/result so the trace shows what happened.
+        ctx.onEvent?.({ type: "tool_start", toolCallId: r.toolCallId, name: r.name, args: {} });
+        if (r.ok) ctx.onEvent?.({ type: "tool_result", toolCallId: r.toolCallId, name: r.name, ok: true, result: r.result });
+        else ctx.onEvent?.({ type: "tool_error", toolCallId: r.toolCallId, name: r.name, message: r.result });
       }
-      const result = await executeToolCall(call, ctx);
+      const result: ToolResult = { toolCallId: r.toolCallId, name: r.name, result: r.result, ok: r.ok };
       results.push(result);
       contextEngine.addToolPair({
         toolCallId: result.toolCallId,
         name: result.name,
-        args: call.args,
+        args: calls.find((c) => c.toolCallId === r.toolCallId)?.args ?? {},
         result: result.result,
         ok: result.ok,
         at: Date.now(),
       });
-      if (call.name === "finish") break;
+      if (r.name === "finish") break;
     }
   } finally {
     fs.endTurn?.();

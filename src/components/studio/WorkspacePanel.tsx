@@ -5,11 +5,13 @@ import type { PromptNode } from "@/lib/chain";
 import type { StudioState } from "@/lib/studio-reducer";
 import { PillTabs } from "./primitives";
 import { ChainView } from "./ChainView";
-import { AgentFeed } from "./AgentFeed";
+import { PlanChecklist } from "./PlanChecklist";
+import { ThinkingView } from "./ThinkingView";
 import { InputsView } from "./InputsView";
 import { ContextInspector } from "./ContextInspector";
 import { TokenLibrary } from "@/components/tokens/TokenLibrary";
 import { useStudioHistory } from "@/hooks/use-studio-history";
+import { useTrace } from "@/hooks/use-trace";
 import { EASE_OUT } from "@/components/ui/blur-reveal";
 
 export type PanelHandlers = {
@@ -23,9 +25,9 @@ export type PanelHandlers = {
 
 export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandlers }) {
   const reduce = useReducedMotion();
-  const working = state.phase === "thinking" || state.phase === "building";
   // Dev-only context inspector (Ctrl+Shift+K).
   const history = useStudioHistory(state);
+  const trace = useTrace();
   const [inspectorOpen, setInspectorOpen] = useState(false);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -50,6 +52,7 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
             { value: "artifacts", label: `Artifacts${state.nodes.length ? ` · ${state.nodes.length}` : ""}` },
             { value: "inputs", label: "Inputs" },
             { value: "tokens", label: "Tokens" },
+            { value: "thinking", label: "Thinking" },
           ]}
         />
       </div>
@@ -64,8 +67,12 @@ export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandl
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, filter: "blur(6px)", transition: { duration: motionTokens.duration.exit } }}
           >
             {state.tab === "agent" && (
-              <AgentFeed activity={state.activity} startedAt={state.startedAt} working={working} waiting={state.phase === "asking"} lastThinking={state.lastThinking} />
+              // Plan checklist only — the step timeline lives in the Thinking tab.
+              <div className="h-full overflow-y-auto p-3">
+                <PlanChecklist />
+              </div>
             )}
+            {state.tab === "thinking" && <ThinkingView turns={trace.turns} focusTurnId={trace.focusTurnId} history={history} nodes={state.nodes} />}
             {state.tab === "artifacts" && (
               <ChainView nodes={state.nodes} idea={state.idea} onChange={h.onNodes} onPatch={h.onPatch} />
             )}
