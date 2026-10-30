@@ -66,17 +66,18 @@ function manifestByName(name: string, browsing = false): ToolManifest | undefine
 }
 
 /** Minimal manifest for a tool missing from the registry (should not happen). */
-function fallbackManifest(name: string, tool: { description?: string; schema?: z.ZodTypeAny }): ToolManifest {
+function fallbackManifest(name: string, rawTool: unknown): ToolManifest {
+  const t = rawTool as { description?: string; schema?: z.ZodTypeAny };
   return {
     name,
-    description: tool.description ?? "",
+    description: t.description ?? "",
     tags: [],
     sideEffects: "write",
     costHint: "med",
     idempotent: false,
     examples: [],
-    schema: tool.schema,
-    tool: tool as ToolManifest["tool"],
+    schema: t.schema,
+    tool: rawTool as ToolManifest["tool"],
   };
 }
 
@@ -165,12 +166,13 @@ export async function executeToolCall(call: ToolCall, ctx: ExecutorContext): Pro
   const manifest = manifestByName(call.name, ctx.browsing);
   const validation = validateArgs(manifest ?? fallbackManifest(call.name, tool), call.args);
   if (!validation.ok) {
+    const bad = validation as Extract<typeof validation, { ok: false }>;
     return finish(
       failResult(
         call,
-        validation.code,
-        `${validation.message}: ${Object.entries(validation.fieldErrors).map(([f, m]) => `${f}: ${m}`).join("; ")}`,
-        validation.example ? `Valid example: ${JSON.stringify(validation.example)}` : undefined,
+        bad.code,
+        `${bad.message}: ${Object.entries(bad.fieldErrors).map(([f, m]) => `${f}: ${m}`).join("; ")}`,
+        bad.example ? `Valid example: ${JSON.stringify(bad.example)}` : undefined,
       ),
     );
   }

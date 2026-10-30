@@ -4,7 +4,7 @@
  * keyword match against the user's latest message. A search_tools meta-tool
  * lets the model load more on demand.
  */
-import { tool } from "@langchain/core/tools";
+import { tool, type StructuredToolInterface } from "@langchain/core/tools";
 import { z } from "zod";
 import type { PermissionPolicy } from "../executor";
 import { manifestFor, type ToolManifest } from "./manifest";
