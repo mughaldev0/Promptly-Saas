@@ -12,6 +12,6 @@
 
 ## Agent engine + Thinking tab + Token creation (spec: pasted-7.md)
 - [x] Part A: precise tool-call engine (manifest, router, validate, scheduler, result-shaper, adapters, plugins, utils/ai, tests)
-- [ ] Part B: Thinking tab (tool calls out of chat, timeline, usage, traces, filters) — after Part A
+- [x] Part B: Thinking tab (trace store, timeline, usage, filters, chat summary line) — trace-store unit tests + browser check still pending
 - [ ] Part C: easier token creation (quick create, describe-it, remix, inline fixes) + Token Studio coming-soon + handoff contract
 - [ ] Suggest core features to add (final reply)
