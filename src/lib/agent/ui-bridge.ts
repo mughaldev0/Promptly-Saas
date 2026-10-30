@@ -1,4 +1,5 @@
 import type { ExecutorEvent } from "./executor";
+import { traceStore } from "./trace";
 import type { DiffStats } from "./fs/diff";
 
 /** UI-facing record of one tool call, rendered as a ToolCallCard. */
@@ -57,6 +58,8 @@ class UiBridge {
   }
 
   handleEvent = (event: ExecutorEvent): void => {
+    // The Thinking tab subscribes to the same stream; it never calls tools.
+    traceStore.handleExecutorEvent(event);
     switch (event.type) {
       case "tool_start": {
         this.records.set(event.toolCallId, {

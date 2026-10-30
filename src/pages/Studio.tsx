@@ -10,6 +10,7 @@ import { EASE_OUT } from "@/components/ui/blur-reveal";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useBrowsing } from "@/hooks/use-browsing";
 import { runAgent } from "@/lib/agent/agent";
+import { traceStore } from "@/lib/agent/trace";
 import type { SearchResult } from "@/lib/agent/providers/types";
 
 const domainOf = (url: string) => {
@@ -44,7 +45,16 @@ export default function Studio() {
     timers.current.push(window.setTimeout(fn, ms));
   };
 
-  const log = (label: string, detail?: string) => dispatch({ type: "LOG", activity: { id: mkId("a"), label, detail, status: "running", at: Date.now() } });
+  const log = (label: string, detail?: string) => {
+    const activity = { id: mkId("a"), label, detail, status: "running" as const, at: Date.now() };
+    traceStore.handleActivity(activity);
+    dispatch({ type: "LOG", activity });
+  };
+
+  // Turns open on send and close when the agent goes idle; traces persist per conversation.
+  useEffect(() => {
+    if (state.phase === "done" || state.phase === "stopped" || state.phase === "idle") traceStore.endTurn();
+  }, [state.phase]);
 
   const think = (spec: ThinkingSpec) => {
     dispatch({ type: "THINKING", spec });
@@ -197,6 +207,7 @@ export default function Studio() {
       signal: ctrl.signal,
       onEvent: (ev) => {
         browsingRef.current.handleEvent(ev);
+        traceStore.handleAgentEvent(ev);
         if (ev.type === "tool_result" && ev.tool === "web_search" && ev.results) {
           dispatch({ type: "UPDATE_THINKING_ROWS", rows: resultRows(ev.results) });
           log("Reading sources", `${ev.results.length} found`);
@@ -230,6 +241,7 @@ export default function Studio() {
     });
   };
   const send = (m: QueuedMessage) => {
+    traceStore.beginTurn(m.text);
     if (browsingRef.current.enabled) runBrowsing(m);
     else runMessage(m);
   };
@@ -322,7 +334,13 @@ export default function Studio() {
       const lastUser = [...stateRef.current.messages].reverse().find((m) => m.kind === "user");
       if (!lastUser || lastUser.kind !== "user" || isWorking(stateRef.current.phase)) return;
       stateRef.current.messages.filter((m) => m.kind === "assistant" && m.browsing?.error).forEach((m) => dispatch({ type: "REMOVE_MESSAGE", id: m.id }));
+      traceStore.beginTurn(lastUser.text);
       runBrowsing({ id: mkId("m"), text: lastUser.text });
+    },
+    onOpenThinking: (turnId) => {
+      traceStore.setFocusTurn(turnId);
+      dispatch({ type: "PANEL", open: true });
+      dispatch({ type: "TAB", tab: "thinking" });
     },
   };
 
@@ -365,6 +383,7 @@ export default function Studio() {
                 targetChain.current = [];
                 pendingMutation.current = null;
                 setConfirmReset(false);
+                void traceStore.clear();
                 dispatch({ type: "RESET" });
               }}
               className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-ui text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-[0.97]"
