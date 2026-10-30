@@ -18,6 +18,7 @@
 
 ## Canvas agent (uploaded spec)
 - [x] Builder preview button + basic canvas editor, atomic batches, snapping, conflicts, undo, mock pricing agent
-- [x] Builder opens in its own window (/tokens/studio/builder), still gated by builder-access
+- [x] Builder opens in a new tab (/tokens/studio/builder), still gated by builder-access
+- [x] Full editor: collapsible layers, drag & drop + tool placement, bottom toolbar, top bar, full properties (fill/stroke/radius/size/layout/gap/padding/margin), duplicate/delete, export
 - [x] Kill-AI-Slop skill (design/NO-SLOP.md) wired as advisory slop warnings + one-click fixes in the Token Editor (slop.ts)
 - [ ] Real agent tools (design_get_tree, design_apply...), Thinking rows, chat handoff, Design reference slot
