@@ -1,9 +1,10 @@
 import { cn } from "@/lib/utils";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link2, Link2Off, Play } from "lucide-react";
 import type { Category, TokenDoc, ModeValue } from "@/lib/design/library/types";
 import { colorOf, contrastReport, validateSet } from "@/lib/design/library/validate";
+import { slopWarnings } from "@/lib/design/library/slop";
 import { hexToOklchString, invertForMode, isValidHex, normalizeColor } from "@/lib/design/library/color";
 import { motion as motionTokens } from "@/lib/design/tokens";
 import { Btn, Field, Pill, Swatch, inputClass } from "./parts";
@@ -310,6 +311,7 @@ function MetaPanel({ meta, edit, readOnly }: { meta: Meta; edit: Edit; readOnly:
 export function TokenEditor({ doc, meta, edit, wide, readOnly }: { doc: TokenDoc; meta: Meta; edit: Edit; wide: boolean; readOnly: boolean }) {
   const [cat, setCat] = useState<Category>("color");
   const reduce = useReducedMotion();
+  const slop = useMemo(() => slopWarnings(doc), [doc]);
   const panels: Record<Category, JSX.Element> = {
     color: <ColorPanel doc={doc} edit={edit} />, type: <TypePanel doc={doc} edit={edit} />, radius: <RadiusPanel doc={doc} edit={edit} />,
     shadow: <ShadowPanel doc={doc} edit={edit} />, space: <SpacePanel doc={doc} edit={edit} />, motion: <MotionPanel doc={doc} edit={edit} />,
@@ -332,6 +334,18 @@ export function TokenEditor({ doc, meta, edit, wide, readOnly }: { doc: TokenDoc
         </nav>
       )}
       <fieldset disabled={readOnly && cat !== "meta"} className="min-w-0 flex-1">
+        {slop.length > 0 && (
+          <div className="mb-3 flex flex-col gap-1 rounded-control bg-inset p-2" role="status" aria-label="AI-slop warnings">
+            <span className="text-micro font-medium text-ink-2">{slop.length} AI-slop warning{slop.length === 1 ? "" : "s"}</span>
+            {slop.map((w) => (
+              <div key={w.id} className="flex flex-wrap items-center gap-2 text-micro text-ink-2">
+                <Pill tone="bad">slop</Pill>
+                <span className="min-w-0 flex-1">{w.message}</span>
+                {w.fix && <Btn size="sm" variant="ghost" onClick={() => edit((d) => ({ ...d, tokens: w.fix!(d.tokens) }))}>Fix</Btn>}
+              </div>
+            ))}
+          </div>
+        )}
         <p className="pb-3 text-micro text-ink-3">{CATEGORIES.find((c) => c.id === cat)?.hint}</p>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={cat}

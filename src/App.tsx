@@ -15,6 +15,7 @@ import ResetPassword from "@/pages/auth/ResetPassword";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Docs from "@/pages/Docs";
 import TokensPage from "@/pages/Tokens";
+import BuilderPreview from "@/pages/BuilderPreview";
 import DesignSystem from "@/pages/DesignSystem";
 
 const App = () => (
@@ -35,6 +36,7 @@ const App = () => (
         </Route>
         <Route path="/studio" element={<Studio />} />
         <Route path="/tokens" element={<TokensPage />} />
+        <Route path="/tokens/studio/builder" element={<BuilderPreview />} />
         {import.meta.env.DEV && <Route path="/design-system" element={<DesignSystem />} />}
         <Route path="/docs" element={<Docs />} />
         <Route path="/docs/:slug" element={<Docs />} />
