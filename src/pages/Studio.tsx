@@ -421,7 +421,7 @@ export default function Studio() {
                 transition={{ type: "spring", stiffness: 380, damping: 40, opacity: { duration: 0.3, ease: EASE_OUT } }}
                 className="shrink-0 overflow-hidden bg-canvas"
               >
-                <div className="h-full w-[496px] p-2 pl-0">
+                <div className="h-full w-[496px] p-2">
                   <WorkspacePanel state={state} h={panel} />
                 </div>
               </motion.aside>
