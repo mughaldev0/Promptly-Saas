@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Copy, Download, FileUp, Plus, Redo2, Undo2 } from "lucide-react";
+import { Copy, Download, FileUp, Lock, LockOpen, Plus, Redo2, Shuffle, Sparkles, Undo2 } from "lucide-react";
 import { useTokenLibrary, useTokenDraft } from "@/hooks/use-token-library";
 import { applyTokenSet } from "@/lib/design/library/apply";
 import { isBuiltin, DEFAULT_SET_ID, defaultDoc } from "@/lib/design/library/builtins";
@@ -15,8 +15,11 @@ import { LibraryGrid } from "./LibraryGrid";
 import { TokenEditor } from "./TokenEditor";
 import { PreviewStrip } from "./PreviewStrip";
 import { ImportFlow } from "./ImportFlow";
+import { QuickCreate } from "./QuickCreate";
+import { StudioSoon } from "./StudioSoon";
+import { remixTokenSet, type RemixLock } from "@/lib/design/library/generate";
 
-type View = "library" | "editor" | "import";
+export type TokenView = "library" | "editor" | "studio" | "import" | "create";
 
 function download(name: string, data: string | Uint8Array, type: string) {
   const blob = new Blob([data as BlobPart], { type });
@@ -29,9 +32,10 @@ function download(name: string, data: string | Uint8Array, type: string) {
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /** The Token Library: switcher, library, draft editor, import flow and export. */
-export function TokenLibrary({ wide = false }: { wide?: boolean }) {
+export function TokenLibrary({ wide = false, initialView = "library" }: { wide?: boolean; initialView?: TokenView }) {
   const { store, sets, activeId } = useTokenLibrary();
-  const [view, setView] = useState<View>("library");
+  const [view, setView] = useState<TokenView>(initialView);
+  const [locks, setLocks] = useState<RemixLock[]>([]);
   const [selectedId, setSelectedId] = useState<string>(DEFAULT_SET_ID);
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [pendingApply, setPendingApply] = useState<TokenSet | null>(null);
@@ -86,6 +90,16 @@ export function TokenLibrary({ wide = false }: { wide?: boolean }) {
     if (selected.id === activeId) await applyTokenSet(selected.id, { force: true });
   };
 
+  const remix = async (s: TokenSet) => {
+    const copy = await store.create({
+      name: `${s.name.replace(/ \(default\)$/, "")} remix`, description: `Remix of ${s.name}.`, tags: [...new Set([...s.tags, "remix"])],
+      mood: s.mood, source: "manual", tokens: remixTokenSet(s.tokens, locks),
+    });
+    setSelectedId(copy.id);
+    say(`Remixed into ${copy.name}.`, () => void store.delete(copy.id).then(() => setSelectedId(s.id)));
+  };
+  const toggleLock = (l: RemixLock) => setLocks((cur) => (cur.includes(l) ? cur.filter((x) => x !== l) : [...cur, l]));
+
   const newSet = async () => {
     const s = await store.create({ name: "Untitled set", description: "A new set based on the default tokens.", tags: ["draft"], source: "manual", tokens: defaultDoc() });
     setSelectedId(s.id);
@@ -123,8 +137,18 @@ export function TokenLibrary({ wide = false }: { wide?: boolean }) {
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <Btn size="sm" variant="ghost" onClick={() => void newSet()}><Plus className="size-4" aria-hidden />New</Btn>
+          <Btn size="sm" variant="ghost" onClick={() => setView("create")}><Sparkles className="size-4" aria-hidden />Quick create</Btn>
           <Btn size="sm" variant="ghost" onClick={() => setView("import")}><FileUp className="size-4" aria-hidden />Import</Btn>
           <Btn size="sm" variant="ghost" disabled={!selected} onClick={() => selected && void duplicate(selected)}><Copy className="size-4" aria-hidden />Duplicate</Btn>
+          <span className="inline-flex items-center">
+            <Btn size="sm" variant="ghost" disabled={!selected} title="Randomize accent and radius within AA-safe ranges" onClick={() => selected && void remix(selected)}><Shuffle className="size-4" aria-hidden />Remix</Btn>
+            {(["color", "radius"] as const).map((l) => (
+              <Btn key={l} size="sm" variant="icon" className="size-7" aria-pressed={locks.includes(l)} title={`${locks.includes(l) ? "Unlock" : "Lock"} ${l} when remixing`}
+                aria-label={`${locks.includes(l) ? "Unlock" : "Lock"} ${l} when remixing`} onClick={() => toggleLock(l)}>
+                {locks.includes(l) ? <Lock className="size-3" aria-hidden /> : <LockOpen className="size-3" aria-hidden />}
+              </Btn>
+            ))}
+          </span>
           <div className="relative">
             <Btn size="sm" variant="ghost" aria-expanded={exportOpen} onClick={() => setExportOpen((o) => !o)}><Download className="size-4" aria-hidden />Export</Btn>
             <AnimatePresence>
@@ -140,11 +164,11 @@ export function TokenLibrary({ wide = false }: { wide?: boolean }) {
             </AnimatePresence>
           </div>
           <div className="ml-auto flex gap-1" role="tablist" aria-label="Token views">
-            {(["library", "editor"] as const).map((v) => (
+            {(["library", "editor", "studio"] as const).map((v) => (
               <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)}
                 className={`relative rounded-control px-2 py-1 text-micro font-medium capitalize transition-colors duration-micro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-st-focus-ring ${view === v ? "text-ink" : "text-ink-2 hover:text-ink"}`}>
                 {view === v && <motion.span layoutId={`token-view-${wide ? "page" : "pane"}`} className="absolute inset-0 rounded-control bg-hover" transition={motionTokens.spring.snappy} />}
-                <span className="relative">{v}</span>
+                <span className="relative inline-flex items-center gap-1">{v}{v === "studio" && <Pill tone="accent">Soon</Pill>}</span>
               </button>
             ))}
           </div>
@@ -181,6 +205,10 @@ export function TokenLibrary({ wide = false }: { wide?: boolean }) {
               <LibraryGrid sets={sets} activeId={activeId} wide={wide}
                 actions={{ onApply: (s) => void apply(s), onEdit: (s) => { setSelectedId(s.id); setView("editor"); }, onDuplicate: (s) => void duplicate(s), onFavorite: favorite, onDelete: (s) => void remove(s), onReorder: reorder }} />
             )}
+            {view === "create" && (
+              <QuickCreate onSaved={(s) => { setSelectedId(s.id); setView("library"); say(`Saved ${s.name}.`); }} onApply={(s) => { setSelectedId(s.id); void apply(s); }} />
+            )}
+            {view === "studio" && <StudioSoon />}
             {view === "import" && (
               <ImportFlow canMerge={!!selected && !readOnly} onCancel={() => setView("library")}
                 onSave={async (items) => {
