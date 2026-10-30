@@ -177,8 +177,7 @@ describe("traceToMarkdown", () => {
     const md = traceToMarkdown(s.getTurns());
     expect(md).toContain("# Agent trace");
     expect(md).toContain("## do a thing");
-    expect(md).toContain("**write file**".replace(" ", " ")); // label uses spaces
-    expect(md).toContain("write file");
+    expect(md).toContain("**write_file**");
     expect(md).toContain("https://a.dev");
     expect(md).toContain("a.ts (+3 −0)");
   });
