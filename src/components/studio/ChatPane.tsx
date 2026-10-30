@@ -179,6 +179,10 @@ const bubbleMotion = (reduce: boolean | null) => ({
 
 function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: ChatHandlers; state: StudioState; speech: SpeechController; latest: boolean; audio: MessageAudioController }) {
   const reduce = useReducedMotion();
+  // The finished turn collapses to one compact line; details live in the Thinking tab.
+  const trace = useTrace();
+  const lastTurn = trace.turns.at(-1);
+  const showTrace = latest && m.kind === "assistant" && !isWorking(state.phase) && !!lastTurn?.endedAt && lastTurn.steps.length > 0;
   switch (m.kind) {
     case "user":
       return (
@@ -220,7 +224,8 @@ function MessageView({ m, h, state, speech, latest, audio }: { m: Message; h: Ch
             </BlurReveal>
           )}
           {m.text && <div><BlurReveal className="max-w-[90%] text-body leading-relaxed text-foreground"><SpokenText text={m.text} id={m.id} speech={speech} /></BlurReveal>
-          <MessageActions text={m.text} latest={latest} listening={!!audio.audio[m.id]?.listen} exporting={audio.exp.entry(m.id).status !== "idle"} onListen={() => audio.toggleListen(m.id, m.text)} onDownload={() => audio.exp.click(m.id, m.text)} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} /></div>}
+          <MessageActions text={m.text} latest={latest} listening={!!audio.audio[m.id]?.listen} exporting={audio.exp.entry(m.id).status !== "idle"} onListen={() => audio.toggleListen(m.id, m.text)} onDownload={() => audio.exp.click(m.id, m.text)} busy={isWorking(state.phase)} onRegenerate={() => h.onAction("Regenerate")} />
+          {showTrace && lastTurn && h.onOpenThinking && <div className="mt-2"><TurnSummaryLine turn={lastTurn} onOpen={h.onOpenThinking} /></div>}</div>}
           {m.browsing && !m.browsing.error && (
             <ThinkingState
               variant="Search"
