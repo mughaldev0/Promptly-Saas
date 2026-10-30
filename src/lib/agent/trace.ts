@@ -178,7 +178,7 @@ async function idbClear(conversationId: string): Promise<void> {
 
 type Listener = () => void;
 
-class TraceStore {
+export class TraceStore {
   private turns: TurnTrace[] = [];
   private openTurn: TurnTrace | null = null;
   private listeners = new Set<Listener>();

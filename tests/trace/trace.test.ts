@@ -101,7 +101,6 @@ describe("trace store", () => {
     store.handleExecutorEvent({ type: "page_visit", toolCallId: "c1", url: "https://b.example.com/y", ok: false, status: 500 });
     store.handleExecutorEvent({ type: "page_visit", toolCallId: "c1", url: "https://www.c.example.com/z", ok: true, status: 200 });
     const pages = store.getTurns()[0].pages;
-    expect(pages.map((p) => p.citation)).toEqual([1, 2, 2 + 1].slice(0, 1).concat([2, 2])); // checked below
     expect(pages[0].citation).toBe(1);
     expect(pages[1].citation).toBe(2); // counted before it was marked failed
     expect(pages[1].domain).toBe("b.example.com");
