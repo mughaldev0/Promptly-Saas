@@ -93,13 +93,7 @@ export function repairArgs(args: Record<string, unknown>, schema?: z.ZodTypeAny)
     for (const [key, fieldSchema] of Object.entries(fields)) {
       if (key in next) next[key] = coerceValue(fieldSchema, next[key], repairs, key);
     }
-    // Fill defaults for missing fields.
-    for (const [key, fieldSchema] of Object.entries(fields)) {
-      if (!(key in next) && fieldSchema._def?.typeName === "ZodDefault") {
-        next[key] = fieldSchema._def.defaultValue();
-        repairs.push(`filled default for ${key}`);
-      }
-    }
+    // Defaults are filled by zod during safeParse, not here.
   } else {
     for (const [key, value] of Object.entries(next)) next[key] = coerceValue(z.any(), value, repairs, key);
   }
@@ -124,9 +118,9 @@ export function validateArgs(manifest: ToolManifest, rawArgs: Record<string, unk
   if (!schema || !(schema instanceof z.ZodObject)) {
     return { ok: true, args: rawArgs, repairs: [] };
   }
-  const direct = schema.safeParse(rawArgs);
-  if (direct.success) return { ok: true, args: direct.data as Record<string, unknown>, repairs: [] };
-
+  // Always repair first: zod silently strips unknown keys on success, so a
+  // direct parse would skip normalization. Repairs run on the raw args,
+  // then the repaired args are strictly validated.
   const { args: repaired, repairs } = repairArgs(rawArgs, manifest.schema);
   const second = schema.safeParse(repaired);
   if (second.success) return { ok: true, args: second.data as Record<string, unknown>, repairs };
