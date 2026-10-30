@@ -37,7 +37,7 @@ export type StudioState = {
   edited: { idea?: boolean; answers?: string[] };
   panelOpen: boolean;
   panelStarted: boolean;
-  tab: "agent" | "artifacts" | "inputs" | "tokens";
+  tab: "agent" | "artifacts" | "inputs" | "tokens" | "thinking";
   lastThinking: ThinkingSpec | null;
   queue: QueuedMessage[];
   stoppedFrom: Phase | null;
