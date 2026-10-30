@@ -15,3 +15,7 @@
 - [x] Part B: Thinking tab (trace store, timeline, usage, filters, chat summary line)
 - [x] Part C: easier token creation (quick create, describe-it, remix, inline fixes) + Token Studio coming-soon + handoff contract
 - [x] Suggest core features to add (final reply)
+
+## Canvas agent (uploaded spec)
+- [x] Builder preview button + basic canvas editor, atomic batches, snapping, conflicts, undo, mock pricing agent
+- [ ] Real agent tools (design_get_tree, design_apply...), Thinking rows, chat handoff, Design reference slot
