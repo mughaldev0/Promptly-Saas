@@ -27,3 +27,4 @@
 5. Run `npm run tokens:check` (and `npm test`) and fix every new violation before finishing. Existing code is locked in `design/baseline.json`; never add to it by hand.
 6. Reuse existing components: `blur-reveal`, `thinking`, `approval-card`, `voice-bubble`, `PromptBox`, `components/tokens/parts`. Do not create look-alikes.
 7. Match existing patterns. No layout or visual changes outside the task.
+- The design canvas is a non-public builder preview: `src/lib/studio/canvas-doc.ts` is the pure atomic-batch engine (token snapping, CONFLICT, one undo per batch), `CanvasPreview.tsx` its UI, shown from StudioSoon only where `builder-access.ts` allows (editor preview/localhost or a device flag). Why: the tool is in its building phase and must stay hidden from the published site.
