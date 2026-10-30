@@ -338,10 +338,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   };
   useEffect(() => {
     if (!drag) return;
-    const move = (e: globalThis.PointerEvent) => {
-      const z = viewRef.current.zoom;
-      setDrag((d) => d && { ...d, dx: snapValue((e.clientX - d.startX) / z, snapOn) * z * 1 === 0 ? 0 : (e.clientX - d.startX), dy: e.clientY - d.startY });
-    };
+    const move = (e: globalThis.PointerEvent) => setDrag((d) => d && { ...d, dx: e.clientX - d.startX, dy: e.clientY - d.startY });
     const up = () => setDrag((d) => {
       if (d && (d.dx || d.dy)) {
         const z = viewRef.current.zoom;
