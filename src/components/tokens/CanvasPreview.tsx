@@ -9,7 +9,7 @@ import { commit, createHistory, redo, undo, type BatchResult, type History } fro
 import { pricingScript } from "@/lib/studio/mock-design-agent";
 import { Btn, Pill } from "./parts";
 
-const tokens = defaultDoc;
+const tokens = defaultDoc();
 const leaf = (r: TokenRef) => r.token.split(".").slice(r.token.startsWith("type.") ? 2 : 1).join(".");
 const isDark = () => typeof document !== "undefined" && document.documentElement.classList.contains("dark");
 
