@@ -25,7 +25,6 @@ export type PanelHandlers = {
 
 export function WorkspacePanel({ state, h }: { state: StudioState; h: PanelHandlers }) {
   const reduce = useReducedMotion();
-  const working = state.phase === "thinking" || state.phase === "building";
   // Dev-only context inspector (Ctrl+Shift+K).
   const history = useStudioHistory(state);
   const trace = useTrace();

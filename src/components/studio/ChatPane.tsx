@@ -16,6 +16,8 @@ import { exportVisible } from "@/hooks/use-reply-export";
 import { useSpeech, speechSentences, type SpeechController } from "@/hooks/use-speech";
 import { MessageActions } from "./MessageActions";
 import { QueuePills } from "./QueuePills";
+import { TurnSummaryLine } from "./TurnSummaryLine";
+import { useTrace } from "@/hooks/use-trace";
 import { Button } from "@/components/ui/button";
 import type { Browsing } from "@/hooks/use-browsing";
 import "./chat-enhancements.css";
@@ -46,6 +48,7 @@ export type ChatHandlers = {
   onQueueRemove: (id: string) => void;
   onSendQueued: () => void;
   onRetryBrowse?: () => void;
+  onOpenThinking?: (turnId: string) => void;
 };
 
 export function ChatPane({ state, h, initialIdea = "", browsing }: { state: StudioState; h: ChatHandlers; initialIdea?: string; browsing?: Browsing }) {
