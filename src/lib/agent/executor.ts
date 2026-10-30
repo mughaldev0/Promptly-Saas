@@ -259,22 +259,39 @@ export async function executeTurn(calls: ToolCall[], ctx: ExecutorContext): Prom
   beginTurn();
   const results: ToolResult[] = [];
   try {
-    for (const call of calls) {
-      if (ctx.signal?.aborted) {
-        results.push(failResult(call, "CANCELLED", "The turn was cancelled; completed edits were kept"));
-        continue;
+    // The scheduler dedupes identical calls, runs read-only calls in
+    // parallel (limit 4), sequences mutations, serves TTL cache hits and
+    // enforces step/per-tool/token budgets and loop detection.
+    const manifests = new Map([...buildManifests({ browsing: ctx.browsing }), ...getPluginManifests()].map((m) => [m.name, m]));
+    const scheduler = new ToolScheduler(manifests, DEFAULT_BUDGETS, {
+      onCacheHit: (c) => ctx.onEvent?.({ type: "cache_hit", toolCallId: c.toolCallId, name: c.name }),
+    });
+    const scheduled = await scheduler.run(
+      calls.map((c): ScheduledCall => ({ toolCallId: c.toolCallId, name: c.name, args: c.args })),
+      async (call) => {
+        const r = await executeToolCall(call, ctx);
+        return { ok: r.ok, result: r.result };
+      },
+    );
+    for (const r of scheduled) {
+      if (r.shortCircuited || r.cached) {
+        // Cache/dedupe/budget/loop short-circuits never reached the tool —
+        // emit start/result so the trace shows what happened.
+        ctx.onEvent?.({ type: "tool_start", toolCallId: r.toolCallId, name: r.name, args: {} });
+        if (r.ok) ctx.onEvent?.({ type: "tool_result", toolCallId: r.toolCallId, name: r.name, ok: true, result: r.result });
+        else ctx.onEvent?.({ type: "tool_error", toolCallId: r.toolCallId, name: r.name, message: r.result });
       }
-      const result = await executeToolCall(call, ctx);
+      const result: ToolResult = { toolCallId: r.toolCallId, name: r.name, result: r.result, ok: r.ok };
       results.push(result);
       contextEngine.addToolPair({
         toolCallId: result.toolCallId,
         name: result.name,
-        args: call.args,
+        args: calls.find((c) => c.toolCallId === r.toolCallId)?.args ?? {},
         result: result.result,
         ok: result.ok,
         at: Date.now(),
       });
-      if (call.name === "finish") break;
+      if (r.name === "finish") break;
     }
   } finally {
     fs.endTurn?.();
