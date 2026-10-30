@@ -9,3 +9,9 @@
 - [x] Token Library: model, store (IndexedDB + memory), validation with auto-fix, diff, importers/exporters, applyTokenSet, agent list/compare/pick tools
 - [x] Tokens tab in Studio workspace and /tokens page
 - [ ] Gradually clean the 875 locked-in violations in older pages (only when asked)
+
+## Agent engine + Thinking tab + Token creation (spec: pasted-7.md)
+- [ ] Part A: precise tool-call engine (manifest, router, validate, scheduler, result-shaper, adapters, plugins, utils/ai, tests)
+- [ ] Part B: Thinking tab (tool calls out of chat, timeline, usage, traces, filters) — after Part A
+- [ ] Part C: easier token creation (quick create, describe-it, remix, inline fixes) + Token Studio coming-soon + handoff contract
+- [ ] Suggest core features to add (final reply)
