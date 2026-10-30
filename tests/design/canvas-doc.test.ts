@@ -56,6 +56,25 @@ describe("canvas document engine", () => {
     expect(b.history.doc.frames[0].layout).toMatchObject({ mode: "row", align: "center", margin: { token: "space.4" } });
   });
 
+  it("stores shadow as a shadow token and rejects unknown shadows", () => {
+    const a = commit(empty(), defaultDoc(), "x", [{ op: "create_tree", node: { type: "rect", name: "Card", shadow: "card" } }]);
+    expect(a.result.ok).toBe(true);
+    expect(a.history.doc.frames[0].shadow).toEqual({ token: "shadow.card" });
+    const bad = commit(empty(), defaultDoc(), "x", [{ op: "create_tree", node: { type: "rect", name: "R", shadow: "shadow.glow" } }]);
+    expect(bad.result.error?.code).toBe("TOKEN_UNKNOWN");
+  });
+
+  it("updates shadow and rotation on an existing node", () => {
+    const a = commit(empty(), defaultDoc(), "x", [{ op: "create_tree", node: { type: "rect", name: "R" } }]);
+    const id = a.result.touched[0];
+    const b = commit(a.history, defaultDoc(), "y", [{ op: "update", id, set: { shadow: "popover", rotation: 45 } }]);
+    expect(b.result.ok).toBe(true);
+    expect(b.history.doc.frames[0].shadow).toEqual({ token: "shadow.popover" });
+    expect(b.history.doc.frames[0].rotation).toBe(45);
+    const c = commit(b.history, defaultDoc(), "z", [{ op: "update", id, set: { shadow: "none" } }]);
+    expect(c.history.doc.frames[0].shadow).toBe("none");
+  });
+
   it("moves a node by updating x/y in one undoable batch", () => {
     const a = commit(empty(), defaultDoc(), "x", [{ op: "create_tree", node: { type: "rect", name: "R" } }]);
     const id = a.result.touched[0];

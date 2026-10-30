@@ -21,7 +21,7 @@ export interface AIExport {
 }
 
 const refs = (n: SceneNode): TokenRef[] => [
-  n.fill, n.stroke, n.radius, n.text?.fontToken, n.text?.sizeToken, n.layout?.gap, n.layout?.padding,
+  n.fill, n.stroke, n.radius, n.shadow, n.text?.fontToken, n.text?.sizeToken, n.layout?.gap, n.layout?.padding,
 ].filter((r): r is TokenRef => !!r && typeof r === "object");
 
 export function tokensUsed(scene: Scene): string[] {
@@ -40,6 +40,7 @@ export function summarizeScene(scene: Scene, maxTextChars = 80): string {
     if (n.layout && n.layout.mode !== "none") parts.push(`${n.layout.mode} gap ${name(n.layout.gap)} pad ${name(n.layout.padding)} align ${n.layout.align}`);
     if (n.fill !== "none") parts.push(`fill ${name(n.fill)}`);
     if (n.radius) parts.push(`radius ${name(n.radius)}`);
+    if (n.shadow && n.shadow !== "none") parts.push(`shadow ${name(n.shadow)}`);
     if (n.text) parts.push(`text "${n.text.value.slice(0, maxTextChars)}${n.text.value.length > maxTextChars ? "…" : ""}" (${name(n.text.sizeToken)})`);
     lines.push(`${"  ".repeat(depth)}- ${parts.join(", ")}`);
   });
@@ -57,6 +58,7 @@ function classes(n: SceneNode): string {
   if (n.fill !== "none") c.push(n.type === "text" ? `text-${name(n.fill)}` : `bg-${name(n.fill)}`);
   if (n.stroke !== "none") c.push("border", `border-${name(n.stroke)}`);
   c.push(n.type === "ellipse" ? "rounded-pill" : `rounded-${name(n.radius)}`);
+  if (n.shadow && n.shadow !== "none") c.push(`shadow-st-${name(n.shadow)}`);
   if (n.text) c.push(`text-${name(n.text.sizeToken)}`, `font-${name(n.text.fontToken)}`);
   return c.join(" ");
 }
