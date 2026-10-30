@@ -41,6 +41,29 @@ describe("canvas document engine", () => {
     expect(commit(empty(), defaultDoc(), "x", [{ op: "create_tree", node }]).result.error?.code).toBe("LIMIT");
   });
 
+  it("stores margin as a space token and snaps raw px margins", () => {
+    const { history, result } = commit(empty(), defaultDoc(), "x", [{ op: "create_tree", node: { type: "frame", name: "F", margin: 13 } }]);
+    expect(result.ok).toBe(true);
+    expect(result.snapped.some((s) => s.includes("13px → space.3"))).toBe(true);
+    expect(history.doc.frames[0].layout?.margin).toEqual({ token: "space.3" });
+  });
+
+  it("updates margin, layout mode and align on an existing node", () => {
+    const a = commit(empty(), defaultDoc(), "x", [{ op: "create_tree", node: { type: "frame", name: "F", gap: "2" } }]);
+    const id = a.result.touched[0];
+    const b = commit(a.history, defaultDoc(), "y", [{ op: "update", id, set: { margin: "4", layout: { mode: "row", align: "center", gap: { token: "space.2" }, padding: { token: "space.0" } } } }]);
+    expect(b.result.ok).toBe(true);
+    expect(b.history.doc.frames[0].layout).toMatchObject({ mode: "row", align: "center", margin: { token: "space.4" } });
+  });
+
+  it("moves a node by updating x/y in one undoable batch", () => {
+    const a = commit(empty(), defaultDoc(), "x", [{ op: "create_tree", node: { type: "rect", name: "R" } }]);
+    const id = a.result.touched[0];
+    const b = commit(a.history, defaultDoc(), "Move", [{ op: "update", id, set: { x: 40, y: 24 } }]);
+    expect(b.history.doc.frames[0]).toMatchObject({ x: 40, y: 24 });
+    expect(undo(b.history).doc.frames[0]).toMatchObject({ x: 0, y: 0 });
+  });
+
   it("builder preview is hidden on the published site and shown on the editor preview", () => {
     localStorage.removeItem("promptly:builder-preview");
     expect(canSeeBuilder("nordic-file-nest.lovable.app")).toBe(false);
