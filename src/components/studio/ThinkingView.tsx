@@ -1,6 +1,6 @@
 import { motion as motionTokens } from "@/lib/design/tokens";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ChevronRight, FilePlus, FilePen, FileSearch, FolderTree, FileX, ArrowRightLeft, FolderPlus,
   ListChecks, Palette, Flag, Globe, FileText, Sparkles, HelpCircle, Download, Activity, Search,
@@ -350,7 +350,6 @@ export function ThinkingView({ turns, focusTurnId, history, nodes }: { turns: Tu
           {visibleTurns.length === 0 && <p className="px-1.5 py-2 text-ui-sm text-ink-3">No steps match this filter.</p>}
         </div>
       </div>
-      <AnimatePresence>{null}</AnimatePresence>
     </div>
   );
 }

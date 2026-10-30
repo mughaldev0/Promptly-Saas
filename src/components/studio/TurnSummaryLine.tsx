@@ -1,4 +1,3 @@
-import { motion as motionTokens } from "@/lib/design/tokens";
 import { useReducedMotion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import type { TurnTrace } from "@/lib/agent/trace";
@@ -31,5 +30,3 @@ export function TurnSummaryLine({ turn, onOpen }: { turn: TurnTrace; onOpen: (tu
     </button>
   );
 }
-
-export { motionTokens };
