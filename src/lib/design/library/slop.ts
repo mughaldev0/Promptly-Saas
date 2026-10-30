@@ -34,9 +34,10 @@ interface Layer { y: number; blur: number; color: string }
 /** Parses "x y blur [spread] color". Layers with blur 0 are hairline borders and return null. */
 function parseLayer(layer: string): Layer | null {
   const parts = layer.split(/\s+/);
-  const lengths = parts.filter((p) => /^-?\d*\.?\d+px$/.test(p)).map((p) => parseFloat(p));
+  const isLen = (p: string) => /^-?\d*\.?\d+(px)?$/.test(p); // bare 0 is a valid offset
+  const lengths = parts.filter(isLen).map((p) => parseFloat(p));
   if (lengths.length < 3 || lengths[2] === 0) return null;
-  return { y: lengths[1], blur: lengths[2], color: parts.filter((p) => !/^-?\d*\.?\d+px$/.test(p)).join(" ") };
+  return { y: lengths[1], blur: lengths[2], color: parts.filter((p) => !isLen(p)).join(" ") };
 }
 
 function alphaOf(color: string): number | null {
