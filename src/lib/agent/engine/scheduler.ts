@@ -67,6 +67,23 @@ export class ToolScheduler {
     private events: SchedulerEvents = {},
   ) {}
 
+  private inFlight = new Map<string, Promise<ScheduledResult>>();
+
+  private loopFailure(call: ScheduledCall): ScheduledResult {
+    return {
+      toolCallId: call.toolCallId,
+      name: call.name,
+      ok: false,
+      result: JSON.stringify({
+        ok: false,
+        code: "LOOP_DETECTED",
+        message: "Stopped: a repeating call pattern was detected.",
+        hint: "Explain the situation to the user or ask a question instead of retrying.",
+      }),
+      shortCircuited: "loop",
+    };
+  }
+
   private budgetFailure(call: ScheduledCall, message: string, hint: string): ScheduledResult {
     return {
       toolCallId: call.toolCallId,
@@ -78,20 +95,7 @@ export class ToolScheduler {
   }
 
   private checkBudgets(call: ScheduledCall): ScheduledResult | undefined {
-    if (this.loopTripped) {
-      return {
-        toolCallId: call.toolCallId,
-        name: call.name,
-        ok: false,
-        result: JSON.stringify({
-          ok: false,
-          code: "LOOP_DETECTED",
-          message: "Stopped: a repeating call pattern was detected.",
-          hint: "Explain the situation to the user or ask a question instead of retrying.",
-        }),
-        shortCircuited: "loop",
-      };
-    }
+    if (this.loopTripped) return this.loopFailure(call);
     if (this.steps >= this.budgets.maxSteps) {
       this.events.onBudgetReached?.("steps", `${this.budgets.maxSteps} steps`);
       return this.budgetFailure(call, `Budget reached: ${this.budgets.maxSteps} tool steps this turn`, "Summarize progress and call finish");
@@ -105,6 +109,9 @@ export class ToolScheduler {
       this.events.onBudgetReached?.("tokens", `${this.tokensUsed} tokens`);
       return this.budgetFailure(call, `Budget reached: ~${this.budgets.maxTotalTokens} tokens of tool output this turn`, "Work with what you have and call finish");
     }
+    // Reserve the step now so parallel reads cannot overshoot the budget.
+    this.steps++;
+    this.callsPerTool.set(call.name, perTool + 1);
     return undefined;
   }
 
