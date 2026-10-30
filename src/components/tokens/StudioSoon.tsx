@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Bell, ExternalLink, Check, Circle, Frame, Hand, Layers, MousePointer2, Square, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -69,6 +70,7 @@ export function StudioSoon() {
     setSaved(true);
   };
   const [builder] = useState(() => canSeeBuilder());
+  const navigate = useNavigate();
   return (
     <div className="flex flex-col gap-6">
       <BlurReveal duration={motionTokens.duration.base} className="flex flex-col gap-2">
@@ -91,7 +93,7 @@ export function StudioSoon() {
           {saved ? "Interested" : "Notify me"}
         </Btn>
         {builder && (
-          <Btn variant="outline" onClick={() => window.open(`${window.location.origin}/tokens/studio/builder`, "_blank")}>
+          <Btn variant="outline" onClick={() => navigate("/tokens/studio/builder")}>
             <ExternalLink className="size-4" aria-hidden />Builder preview
           </Btn>
         )}
