@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Bell, Check, Circle, Frame, Hand, Layers, MousePointer2, Square, Type } from "lucide-react";
+import { ArrowRight, Bell, Wrench, Check, Circle, Frame, Hand, Layers, MousePointer2, Square, Type } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion as motionTokens } from "@/lib/design/tokens";
 import { BlurReveal } from "@/components/ui/blur-reveal";
 import { Btn, Pill } from "./parts";
+import { canSeeBuilder } from "@/lib/studio/builder-access";
+import { CanvasPreview } from "./CanvasPreview";
 
 const INTEREST_KEY = "promptly:studio-interest";
 
@@ -67,6 +69,9 @@ export function StudioSoon() {
     try { localStorage.setItem(INTEREST_KEY, "1"); } catch { /* storage unavailable */ }
     setSaved(true);
   };
+  const [builder] = useState(() => canSeeBuilder());
+  const [open, setOpen] = useState(false);
+  if (open) return <CanvasPreview onBack={() => setOpen(false)} />;
   return (
     <div className="flex flex-col gap-6">
       <BlurReveal duration={motionTokens.duration.base} className="flex flex-col gap-2">
@@ -88,6 +93,11 @@ export function StudioSoon() {
           {saved ? <Check className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
           {saved ? "Interested" : "Notify me"}
         </Btn>
+        {builder && (
+          <Btn variant="outline" onClick={() => setOpen(true)}>
+            <Wrench className="size-4" aria-hidden />Builder preview
+          </Btn>
+        )}
         {saved && <span className="text-micro text-ink-3">Saved on this device</span>}
       </BlurReveal>
     </div>
