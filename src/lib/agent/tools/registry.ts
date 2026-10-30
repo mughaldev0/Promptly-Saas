@@ -20,6 +20,7 @@ export const TOOL_NAMES = [
   "list_token_sets",
   "compare_token_sets",
   "pick_token_set",
+  "create_token_set",
   "ask_user_questions",
   "finish",
   "web_search",
