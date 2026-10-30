@@ -12,7 +12,7 @@ const txt = (id: string, name: string, value: string, size: string, fill = "ink"
 });
 
 const card = (key: string, plan: string, price: string, desc: string, primary: boolean): NodeInput => ({
-  id: key, type: "frame", name: `Card / ${plan}`, w: 260, fill: "surface", stroke: primary ? "accent" : "line", radius: "card",
+  id: key, type: "frame", name: `Card / ${plan}`, w: 240, fill: "surface", stroke: primary ? "accent" : "line", radius: "card",
   layout: undefined, gap: "3", padding: "6",
   children: [
     txt(`${key}-name`, "Card / Plan", plan, "ui-sm", "ink-2"),

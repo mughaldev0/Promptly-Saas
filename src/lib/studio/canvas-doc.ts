@@ -85,7 +85,7 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
   };
   const space = (v: string | number | undefined, field: string): TokenRef => {
     if (v === undefined) return { token: "space.0" };
-    if (typeof v === "number" || /^\d+(px)?$/.test(v)) {
+    if (typeof v === "number" || /^\d+px$/.test(v)) {
       const px = typeof v === "number" ? v : parseInt(v, 10);
       const name = nearestSpace(tokens, px);
       snapped.push(`${field} ${px}px → space.${name}`);
