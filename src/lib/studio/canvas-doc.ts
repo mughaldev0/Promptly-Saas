@@ -10,9 +10,9 @@ import { colorOf } from "@/lib/design/library/validate";
 
 export interface CanvasDoc { name: string; revision: number; frames: SceneNode[] }
 
-export type NodeInput = Partial<Omit<SceneNode, "children" | "fill" | "stroke" | "radius">> & {
+export type NodeInput = Partial<Omit<SceneNode, "children" | "fill" | "stroke" | "radius" | "shadow">> & {
   type: SceneNode["type"]; name: string;
-  fill?: TokenRef | "none" | string; stroke?: TokenRef | "none" | string; radius?: TokenRef | string;
+  fill?: TokenRef | "none" | string; stroke?: TokenRef | "none" | string; radius?: TokenRef | string; shadow?: TokenRef | "none" | string;
   gap?: string | number; padding?: string | number; margin?: string | number;
   children?: NodeInput[];
 };
@@ -95,6 +95,12 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
     if (!tokens.space[name]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown space token "${v}"`, hint: `Use one of ${Object.keys(tokens.space).join(", ")}` });
     return { token: `space.${name}` };
   };
+  const shadow = (v: NodeInput["shadow"]): TokenRef | "none" => {
+    if (v === undefined || v === "none") return "none";
+    const name = (typeof v === "object" ? v.token : v).replace(/^shadow\./, "");
+    if (!tokens.shadow[name]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown shadow token "${name}"`, hint: `Use one of ${Object.keys(tokens.shadow).join(", ")}` });
+    return { token: `shadow.${name}` };
+  };
   const radius = (v: NodeInput["radius"]): TokenRef => {
     if (v === undefined) return { token: "radius.control" };
     const name = (typeof v === "object" ? v.token : v).replace(/^radius\./, "");
@@ -108,7 +114,7 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
     touched.push(id);
     const node: SceneNode = {
       id, type: input.type, name: input.name, x: input.x ?? 0, y: input.y ?? 0, w: input.w ?? 0, h: input.h ?? 0, rotation: 0,
-      fill: paint(input.fill, `${input.name}.fill`), stroke: paint(input.stroke, `${input.name}.stroke`), radius: radius(input.radius),
+      fill: paint(input.fill, `${input.name}.fill`), stroke: paint(input.stroke, `${input.name}.stroke`), radius: radius(input.radius), shadow: shadow(input.shadow),
       text: input.text, children: [],
     };
     if (input.layout || input.gap !== undefined || input.padding !== undefined || input.margin !== undefined) {
@@ -122,7 +128,7 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
     node.children = (input.children ?? []).map((c) => build(c, idMap, touched));
     return node;
   };
-  return { snapped, build, paint, space, radius };
+  return { snapped, build, paint, space, radius, shadow };
 }
 
 const count = (n: NodeInput): number => 1 + (n.children ?? []).reduce((s, c) => s + count(c), 0);
@@ -173,6 +179,8 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
         if (s.fill !== undefined) f.node.fill = ctx.paint(s.fill, `${f.node.name}.fill`);
         if (s.stroke !== undefined) f.node.stroke = ctx.paint(s.stroke, `${f.node.name}.stroke`);
         if (s.radius !== undefined) f.node.radius = ctx.radius(s.radius);
+        if (s.shadow !== undefined) f.node.shadow = ctx.shadow(s.shadow);
+        if (s.rotation !== undefined) f.node.rotation = s.rotation;
         if (f.node.layout && s.gap !== undefined) f.node.layout.gap = ctx.space(s.gap, `${f.node.name}.gap`);
         if (f.node.layout && s.padding !== undefined) f.node.layout.padding = ctx.space(s.padding, `${f.node.name}.padding`);
         if (f.node.layout && s.margin !== undefined) f.node.layout.margin = ctx.space(s.margin, `${f.node.name}.margin`);
