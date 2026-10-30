@@ -59,7 +59,7 @@ export const sceneNodeSchema: z.ZodType<SceneNode> = z.lazy(() =>
       vertical: z.enum(["top", "bottom", "center", "stretch"]),
     }).optional(),
   }),
-);
+) as unknown as z.ZodType<SceneNode>;
 
 export const frameSchema = sceneNodeSchema;
 export type Frame = SceneNode;

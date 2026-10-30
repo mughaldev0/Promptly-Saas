@@ -13,14 +13,14 @@ const PLANNED = [
 ];
 
 /** Loop length for the illustration, built from the motion tokens. */
-const LOOP = motionTokens.duration.slow * 10;
+const LOOP = motionTokens.duration.panel * 12;
 
 /** Non-interactive illustration made of plain HTML elements. */
 function Illustration() {
   const reduce = useReducedMotion();
   const loop = reduce ? undefined : { duration: LOOP, repeat: Infinity, ease: motionTokens.ease.outExpo };
   return (
-    <div aria-hidden className="relative flex min-h-0 gap-3 overflow-hidden rounded-card bg-canvas p-3">
+    <div aria-hidden className="relative flex min-h-0 gap-3 overflow-hidden rounded-control bg-canvas p-3">
       <div className="hidden w-32 shrink-0 flex-col gap-1 rounded-control bg-st-surface p-2 shadow-st-hairline sm:flex">
         <span className="flex items-center gap-1 text-micro font-medium text-ink-2"><Layers className="size-3" />Layers</span>
         {["Hero frame", "Title", "Button", "Card"].map((l, i) => (
@@ -50,7 +50,7 @@ function Illustration() {
       </div>
       <div className="hidden w-40 shrink-0 flex-col items-center justify-center gap-2 md:flex">
         <ArrowRight className="size-4 text-ink-3" />
-        <motion.div className="w-full rounded-card bg-st-surface p-2 text-micro text-ink-2 shadow-st-hairline"
+        <motion.div className="w-full rounded-control bg-st-surface p-2 text-micro text-ink-2 shadow-st-hairline"
           animate={reduce ? undefined : { opacity: [0.4, 0.4, 0.4, 1, 0.4] }} transition={loop}>
           Agent: read 1 frame, 3 layers. Building a hero with a primary button…
         </motion.div>
@@ -79,7 +79,7 @@ export function StudioSoon() {
         <h4 className="text-ui-sm font-medium text-ink">Planned</h4>
         <ul className="grid gap-1 sm:grid-cols-2">
           {PLANNED.map((f) => (
-            <li key={f} className="flex items-center gap-2 text-ui text-ink-2"><span className="size-1 rounded-pill bg-ink-3" />{f}</li>
+            <li key={f} className="flex items-center gap-2 text-ui text-ink-2"><span className="size-1 rounded-chip bg-ink-3" />{f}</li>
           ))}
         </ul>
       </BlurReveal>
