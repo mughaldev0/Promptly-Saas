@@ -45,7 +45,8 @@ export const ACCENT_SWATCHES = ["#0285ff", "#2563eb", "#6d5bd0", "#9333ea", "#c0
 export const RADIUS_PRESETS: Record<RadiusChoice, { chip: number; control: number; card: number; window: number }> = {
   sharp: { chip: 2, control: 4, card: 6, window: 8 },
   soft: { chip: 6, control: 8, card: 10, window: 14 },
-  round: { chip: 10, control: 12, card: 16, window: 22 },
+  // Containers cap at 16px (Kill-AI-Slop rule); "round" stays within it.
+  round: { chip: 8, control: 10, card: 14, window: 16 },
 };
 
 const ok = (l: number, c: number, h: number) => { const [r, g, b] = oklchToRgb(l, c, h); return toHex({ r, g, b, a: 1 }); };
