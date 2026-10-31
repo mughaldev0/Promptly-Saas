@@ -12,7 +12,7 @@ import type { SceneNode, TokenRef } from "@/lib/studio/scene";
 import { createHistory, redo, undo, type BatchResult, type Command, type NodeInput } from "@/lib/studio/canvas-doc";
 import { pricingScript } from "@/lib/studio/mock-design-agent";
 import { exportForAI } from "@/lib/studio/export-for-ai";
-import { commitCanvas, getCanvasHistory, resetCanvas, setCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
+import { commitCanvas, getCanvasHistory, setCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
 import { DEFAULT_VIEW, GRID, MAX_ZOOM, MIN_ZOOM, normalizeRect, screenToWorld, snapValue, zoomAtPoint, zoomTo, type View } from "@/lib/studio/canvas-view";
 import { Btn, Pill, inputClass } from "./parts";
 
