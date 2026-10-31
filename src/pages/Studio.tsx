@@ -38,6 +38,8 @@ export default function Studio() {
     if (id && sceneRegistry.has(id)) { setStudioEnabled(true); return id; }
     return null;
   });
+  /* Live frame count for the design chip, straight from the shared canvas session. */
+  const canvasFrames = useSyncExternalStore(subscribeCanvas, () => getCanvasHistory().doc.frames.length);
   const [state, dispatch] = useReducer(studioReducer, initialState);
   const stateRef = useRef(state);
   stateRef.current = state;
