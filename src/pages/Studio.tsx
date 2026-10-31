@@ -7,6 +7,8 @@ import { DesignChip } from "@/components/studio/DesignChip";
 import { sceneRegistry } from "@/lib/studio/import-ready";
 import { setStudioEnabled } from "@/lib/studio/flags";
 import { designApplyTool, designGetTreeTool } from "@/lib/studio/design-tools";
+import { getCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
+import { useSyncExternalStore } from "react";
 import { WorkspacePanel, type PanelHandlers } from "@/components/studio/WorkspacePanel";
 import { initialState, isWorking, mkId, studioReducer, voiceDurationFor, type ThinkingSpec, type QueuedMessage } from "@/lib/studio-reducer";
 import { addQAStep, generateChain, makeStricter, shorten, type ChainAnswers } from "@/lib/chain";
@@ -463,7 +465,7 @@ export default function Studio() {
           {designRef && (
             <DesignChip
               sceneId={designRef}
-              frames={sceneRegistry.get(designRef)?.frames.length ?? 0}
+              frames={canvasFrames}
               onRemove={() => setDesignRef(null)}
             />
           )}
