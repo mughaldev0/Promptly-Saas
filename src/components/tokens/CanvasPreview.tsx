@@ -14,6 +14,7 @@ import { createHistory, redo, undo, type BatchResult, type Command, type NodeInp
 import { pricingScript } from "@/lib/studio/mock-design-agent";
 import { exportForAI } from "@/lib/studio/export-for-ai";
 import { CANVAS_SCENE_ID, commitCanvas, exportCanvasScene, getCanvasHistory, setCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
+import { isColorRef, paintBackground, paintColor } from "@/lib/studio/paint";
 import { setStudioEnabled } from "@/lib/studio/flags";
 import { DEFAULT_VIEW, GRID, MAX_ZOOM, MIN_ZOOM, normalizeRect, screenToWorld, snapValue, zoomAtPoint, zoomTo, type View } from "@/lib/studio/canvas-view";
 import { Btn, Pill, inputClass } from "./parts";
@@ -56,7 +57,7 @@ function toInput(n: SceneNode): NodeInput {
   return {
     type: n.type, name: `${n.name} copy`, x: n.x + 12, y: n.y + 12, w: n.w, h: n.h,
     fill: n.fill, stroke: n.stroke, radius: n.radius, shadow: n.shadow, rotation: n.rotation, text: n.text,
-    layout: n.layout, gap: n.layout?.gap, padding: n.layout?.padding, margin: n.layout?.margin,
+    layout: n.layout, gap: n.layout?.gap.token, padding: n.layout?.padding.token, margin: n.layout?.margin?.token,
     children: n.children.map(toInput),
   };
 }
@@ -68,19 +69,21 @@ function nodeStyle(n: SceneNode): CSSProperties {
     transform: `translate(${n.x}px, ${n.y}px)${n.rotation ? ` rotate(${n.rotation}deg)` : ""}`,
   };
   if (n.type === "text") {
-    if (n.fill !== "none") s.color = colorOf(tokens, leaf(n.fill), mode);
+    const c = paintColor(tokens, n.fill, mode);
+    if (c) s.color = c;
     const size = n.text && tokens.type.size[leaf(n.text.sizeToken)]?.value;
     if (size) { s.fontSize = size.size; s.lineHeight = `${size.lineHeight}px`; }
     const fam = n.text && tokens.type.family[leaf(n.text.fontToken)]?.value;
     if (fam) s.fontFamily = String(fam);
     return s;
   }
-  if (n.fill !== "none") s.background = colorOf(tokens, leaf(n.fill), mode);
+  const bg = paintBackground(tokens, n.fill, mode);
+  if (bg) s.background = bg;
   const shadows: string[] = [];
   if (n.stroke !== "none") shadows.push(`inset 0 0 0 1px ${colorOf(tokens, leaf(n.stroke), mode)}`);
   if (n.shadow && n.shadow !== "none") { const sv = shadowValue(leaf(n.shadow)); if (sv) shadows.push(sv); }
   if (shadows.length) s.boxShadow = shadows.join(", ");
-  if (n.w && n.type !== "text") s.width = n.w;
+  if (n.w) s.width = n.w;
   if (n.h && (n.type === "rect" || n.type === "ellipse")) s.height = n.h;
   if (n.layout && n.layout.mode !== "none") {
     s.display = "flex"; s.flexDirection = n.layout.mode === "row" ? "row" : "column";
@@ -115,7 +118,7 @@ function LayerRow({ n, depth, sel, open, onToggle, onSelect }: {
           <button type="button" aria-label={expanded ? `Collapse ${n.name}` : `Expand ${n.name}`} aria-expanded={expanded}
             className="flex size-4 shrink-0 items-center justify-center rounded-chip hover:bg-hover-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-st-focus-ring"
             onClick={(e) => { e.stopPropagation(); onToggle(n.id); }}>
-            <motion.span animate={{ rotate: expanded ? 90 : 0 }} transition={{ type: "spring", ...motionTokens.spring.snappy.value }}>
+            <motion.span animate={{ rotate: expanded ? 90 : 0 }} transition={motionTokens.spring.snappy}>
               <ChevronRight className="size-3" />
             </motion.span>
           </button>
@@ -625,7 +628,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
                       onChange={(v) => updateSel("Change font", { text: { ...selected.text!, fontToken: { token: `type.family.${v}` } } })} />
                   </>
                 )}
-                <TokenSelect label="Fill" value={selected.fill === "none" ? "none" : leaf(selected.fill)} options={colorKeys} noneLabel="none"
+                <TokenSelect label="Fill" value={isColorRef(selected.fill) ? leaf(selected.fill) : "none"} options={colorKeys} noneLabel="none"
                   onChange={(v) => updateSel("Change fill", { fill: v === "none" ? "none" : `color.${v}` })} />
                 <TokenSelect label="Stroke" value={selected.stroke === "none" ? "none" : leaf(selected.stroke)} options={colorKeys} noneLabel="none"
                   onChange={(v) => updateSel("Change stroke", { stroke: v === "none" ? "none" : `color.${v}` })} />

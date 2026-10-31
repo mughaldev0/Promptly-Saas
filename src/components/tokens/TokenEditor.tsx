@@ -11,6 +11,7 @@ import { Btn, Field, Pill, Swatch, inputClass } from "./parts";
 
 export const CATEGORIES: { id: Category; label: string; hint: string }[] = [
   { id: "color", label: "Color", hint: "Backgrounds, text, lines and the accent, each in light and dark." },
+  { id: "gradient", label: "Gradient", hint: "Gradient tokens whose stops reference color tokens, in light and dark." },
   { id: "type", label: "Type", hint: "Font families, text sizes and weights used for every heading and label." },
   { id: "radius", label: "Radius", hint: "How rounded chips, buttons, cards and panels are." },
   { id: "shadow", label: "Shadow", hint: "Depth for cards, popovers and buttons." },
@@ -308,12 +309,30 @@ function MetaPanel({ meta, edit, readOnly }: { meta: Meta; edit: Edit; readOnly:
   );
 }
 
+function GradientPanel({ doc }: { doc: TokenDoc }) {
+  const entries = Object.entries(doc.gradient ?? {});
+  if (!entries.length) return <p className="text-ui text-ink-2">No gradient tokens in this set.</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      {entries.map(([name, tok]) => (
+        <div key={name} className="flex items-center gap-3">
+          <div className="h-10 w-16 shrink-0 rounded-control shadow-st-hairline" style={{ backgroundImage: `var(--st-gradient-${name})` }} aria-hidden />
+          <div className="min-w-0">
+            <div className="text-ui text-ink">{name}</div>
+            <div className="truncate text-micro text-ink-3">{tok.description ?? `${tok.value.light.kind}, ${tok.value.light.stops.length} stops`}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function TokenEditor({ doc, meta, edit, wide, readOnly }: { doc: TokenDoc; meta: Meta; edit: Edit; wide: boolean; readOnly: boolean }) {
   const [cat, setCat] = useState<Category>("color");
   const reduce = useReducedMotion();
   const slop = useMemo(() => slopWarnings(doc), [doc]);
   const panels: Record<Category, JSX.Element> = {
-    color: <ColorPanel doc={doc} edit={edit} />, type: <TypePanel doc={doc} edit={edit} />, radius: <RadiusPanel doc={doc} edit={edit} />,
+    color: <ColorPanel doc={doc} edit={edit} />, gradient: <GradientPanel doc={doc} />, type: <TypePanel doc={doc} edit={edit} />, radius: <RadiusPanel doc={doc} edit={edit} />,
     shadow: <ShadowPanel doc={doc} edit={edit} />, space: <SpacePanel doc={doc} edit={edit} />, motion: <MotionPanel doc={doc} edit={edit} />,
     z: <ZPanel doc={doc} edit={edit} />, meta: <MetaPanel meta={meta} edit={edit} readOnly={readOnly} />,
   };

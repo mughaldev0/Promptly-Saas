@@ -442,6 +442,78 @@ export const tokenDoc = {
     "xl": {
       "value": 1280
     }
+  },
+  "gradient": {
+    "soft-surface": {
+      "value": {
+        "light": {
+          "kind": "linear",
+          "angle": 180,
+          "stops": [
+            {
+              "color": "{color.surface}",
+              "at": 0
+            },
+            {
+              "color": "{color.inset}",
+              "at": 100
+            }
+          ],
+          "interpolation": "oklch"
+        },
+        "dark": {
+          "kind": "linear",
+          "angle": 180,
+          "stops": [
+            {
+              "color": "{color.surface}",
+              "at": 0
+            },
+            {
+              "color": "{color.inset}",
+              "at": 100
+            }
+          ],
+          "interpolation": "oklch"
+        }
+      },
+      "description": "Quiet top-to-bottom surface wash for large panels."
+    },
+    "accent-glow": {
+      "value": {
+        "light": {
+          "kind": "radial",
+          "stops": [
+            {
+              "color": "{color.accent}",
+              "at": 0,
+              "alpha": 0.12
+            },
+            {
+              "color": "{color.surface}",
+              "at": 100
+            }
+          ],
+          "interpolation": "oklch"
+        },
+        "dark": {
+          "kind": "radial",
+          "stops": [
+            {
+              "color": "{color.accent}",
+              "at": 0,
+              "alpha": 0.16
+            },
+            {
+              "color": "{color.surface}",
+              "at": 100
+            }
+          ],
+          "interpolation": "oklch"
+        }
+      },
+      "description": "Faint radial accent tint behind hero content; never behind body text."
+    }
   }
 } as const;
 
@@ -564,5 +636,6 @@ export type ColorToken = "page" | "canvas" | "surface" | "inset" | "hover" | "ho
 export type RadiusToken = "chip" | "control" | "card" | "window" | "pill";
 export type ShadowToken = "hairline" | "btn" | "card" | "popover";
 export type SpaceToken = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "8" | "10" | "12" | "16" | "20" | "24";
+export type GradientToken = "soft-surface" | "accent-glow";
 export type TypeSizeToken = "micro" | "ui-sm" | "ui" | "body" | "lead" | "h3" | "h2" | "h1" | "display";
 export type MotionToken = "duration.micro" | "duration.base" | "duration.panel" | "duration.exit" | "ease.out-expo" | "ease.link" | "spring.snappy" | "spring.soft";

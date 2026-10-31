@@ -37,7 +37,7 @@ export const designGetTreeTool = tool(
 );
 
 const opSchema = z
-  .object({ op: z.enum(["create_tree", "update", "delete"]) })
+  .object({ op: z.enum(["create_tree", "update", "delete", "apply_preset", "tidy"]) })
   .passthrough();
 
 export const designApplyTool = tool(

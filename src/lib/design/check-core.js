@@ -194,7 +194,7 @@ export function checkDesign(files, opts = {}) {
       for (const m of text.matchAll(RE.gradient)) {
         const tag = RE.allowTag.exec(text) ?? (idx > 0 ? RE.allowTag.exec(lines[idx - 1]) : null);
         if (tag && allowGrad.has(tag[1])) continue;
-        push(ln, "no-gradient-slop", m[0], "remove the gradient; use a flat token surface");
+        push(ln, "no-gradient-slop", m[0], "use a gradient token (bg-st-gradient-*) or a flat token surface; raw gradient CSS is banned");
       }
 
       // 6. no-emoji-ui

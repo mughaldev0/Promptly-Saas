@@ -4,15 +4,51 @@
  * pixel spacing are snapped to the nearest token and reported; unknown tokens
  * fail with TOKEN_UNKNOWN; a stale `ifRevision` fails with CONFLICT.
  */
-import type { SceneNode, TokenRef } from "./scene";
+import type { Fill, SceneNode, TokenRef } from "./scene";
+import { AGENT_ALPHA_STEPS, gradientDefSchema } from "./scene";
 import type { TokenDoc } from "@/lib/design/library/types";
 import { colorOf } from "@/lib/design/library/validate";
+import { isValidHex, normalizeColor } from "@/lib/design/library/color";
+import { MacroError, expandApplyPreset, expandTidy, type TidyDensity, type TidyMode } from "./presets";
 
-export interface CanvasDoc { name: string; revision: number; frames: SceneNode[] }
+export interface CanvasDoc {
+  name: string;
+  revision: number;
+  frames: SceneNode[];
+  /** Current schema version is 2; v1 documents (absent) migrate on commit. */
+  schemaVersion?: number;
+  meta?: { ignores: { rule: string; nodeId: string }[] };
+}
+
+export const SCHEMA_VERSION = 2;
+
+/** Migrates a v1 document to v2 in place-free form; no data loss. */
+export function migrateDocument(doc: CanvasDoc): CanvasDoc {
+  if (doc.schemaVersion === SCHEMA_VERSION && doc.meta) return doc;
+  return {
+    ...doc,
+    schemaVersion: SCHEMA_VERSION,
+    meta: { ignores: doc.meta?.ignores ?? [] },
+    frames: doc.frames.map(migrateNode),
+  };
+}
+
+const migrateNode = (n: SceneNode): SceneNode => ({
+  ...n,
+  fill: (n.fill as Fill | null) ?? "none",
+  children: n.children.map(migrateNode),
+});
+
+/** Records a dismissed advisor suggestion in meta.ignores. */
+export function addIgnore(doc: CanvasDoc, rule: string, nodeId: string): CanvasDoc {
+  const d = migrateDocument(doc);
+  if (d.meta!.ignores.some((i) => i.rule === rule && i.nodeId === nodeId)) return d;
+  return { ...d, meta: { ignores: [...d.meta!.ignores, { rule, nodeId }] } };
+}
 
 export type NodeInput = Partial<Omit<SceneNode, "children" | "fill" | "stroke" | "radius" | "shadow">> & {
   type: SceneNode["type"]; name: string;
-  fill?: TokenRef | "none" | string; stroke?: TokenRef | "none" | string; radius?: TokenRef | string; shadow?: TokenRef | "none" | string;
+  fill?: Fill | string; stroke?: TokenRef | "none" | string; radius?: TokenRef | string; shadow?: TokenRef | "none" | string;
   gap?: string | number; padding?: string | number; margin?: string | number;
   children?: NodeInput[];
 };
@@ -20,18 +56,22 @@ export type NodeInput = Partial<Omit<SceneNode, "children" | "fill" | "stroke" |
 export type Command =
   | { op: "create_tree"; parent?: string; node: NodeInput }
   | { op: "update"; id: string; set: Partial<NodeInput> }
-  | { op: "delete"; id: string };
+  | { op: "delete"; id: string }
+  | { op: "apply_preset"; ids: string[]; presetId: string }
+  | { op: "tidy"; ids: string[]; mode: TidyMode; density?: TidyDensity };
 
 export interface BatchResult {
   ok: boolean; revision: number; touched: string[]; idMap: Record<string, string>;
   snapped: string[]; warnings: string[];
-  error?: { code: "CONFLICT" | "TOKEN_UNKNOWN" | "NOT_FOUND" | "LIMIT"; message: string; hint?: string; changedIds?: string[] };
+  error?: { code: "CONFLICT" | "TOKEN_UNKNOWN" | "NOT_FOUND" | "LIMIT" | "PRESET_UNKNOWN" | "WIDGET_UNKNOWN"; message: string; hint?: string; changedIds?: string[] };
 }
 
 export interface History { doc: CanvasDoc; past: { label: string; doc: CanvasDoc; touched: string[] }[]; future: { label: string; doc: CanvasDoc }[] }
 
 export const MAX_OPS = 40;
 export const MAX_TREE = 120;
+export const MAX_NODES = 500;
+export const MAX_WIDGETS = 60;
 
 const hexToRgb = (h: string) => {
   const m = h.replace("#", "");
@@ -68,12 +108,11 @@ class BatchError extends Error { constructor(public err: NonNullable<BatchResult
 
 function makeCtx(tokens: TokenDoc, existing: Set<string>) {
   const snapped: string[] = [];
+  const warnings0: string[] = [];
   let n = 0;
   const newId = () => { let id: string; do { id = `n${Date.now().toString(36)}${(n++).toString(36)}`; } while (existing.has(id)); existing.add(id); return id; };
 
-  const paint = (v: NodeInput["fill"], field: string): TokenRef | "none" => {
-    if (v === undefined || v === "none") return "none";
-    if (typeof v === "object") v = v.token;
+  const colorName = (v: string, field: string): TokenRef => {
     if (v.startsWith("#")) {
       const name = nearestColor(tokens, v);
       snapped.push(`${field} ${v} → color.${name}`);
@@ -82,6 +121,43 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
     const name = v.replace(/^color\./, "");
     if (!tokens.color[name]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown color token "${v}"`, hint: `Did you mean color.${nearestName(Object.keys(tokens.color), name)}?` });
     return { token: `color.${name}` };
+  };
+
+  const paint = (v: NodeInput["stroke"], field: string): TokenRef | "none" => {
+    if (v === undefined || v === "none") return "none";
+    return colorName(typeof v === "object" ? v.token : v, field);
+  };
+
+  /** fill accepts token colors (with alpha), raw colors and gradient refs. */
+  const fillPaint = (v: NodeInput["fill"], field: string): Fill => {
+    if (v === undefined || v === null || v === "none") return "none";
+    if (typeof v === "string") return colorName(v, field);
+    if ("raw" in v) {
+      const hex = normalizeColor(v.raw);
+      if (!hex || !isValidHex(hex)) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unparseable raw color "${v.raw}" in ${field}` });
+      warnings0.push(`${field} uses a raw color (off-system)`);
+      return { raw: hex };
+    }
+    if ("gradient" in v) {
+      if (!tokens.gradient?.[v.gradient]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown gradient token "${v.gradient}"`, hint: `Use one of ${Object.keys(tokens.gradient ?? {}).join(", ")}` });
+      return { gradient: v.gradient };
+    }
+    if ("rawGradient" in v) {
+      const parsed = gradientDefSchema.safeParse(v.rawGradient);
+      if (!parsed.success) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Invalid raw gradient in ${field}: ${parsed.error.issues[0]?.message ?? "invalid"}` });
+      warnings0.push(`${field} uses a raw gradient (off-system)`);
+      return { rawGradient: parsed.data };
+    }
+    const cv = v as { token: string; alpha?: number };
+    const ref = colorName(cv.token, field);
+    if (cv.alpha === undefined) return ref;
+    // Human steps are 0.05; the agent's coarser steps (0.04, 0.12, ...) also pass through.
+    const onHumanStep = Math.abs(cv.alpha / 0.05 - Math.round(cv.alpha / 0.05)) < 1e-9;
+    const onAgentStep = AGENT_ALPHA_STEPS.some((a) => Math.abs(a - cv.alpha!) < 1e-9);
+    if (onHumanStep || onAgentStep) return { ...ref, alpha: cv.alpha };
+    const step = Math.round(cv.alpha / 0.05) * 0.05;
+    snapped.push(`${field} alpha ${cv.alpha} → ${step.toFixed(2)}`);
+    return { ...ref, alpha: Number(step.toFixed(2)) };
   };
   const space = (v: string | number | undefined, field: string): TokenRef => {
     if (v === undefined) return { token: "space.0" };
@@ -114,8 +190,8 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
     touched.push(id);
     const node: SceneNode = {
       id, type: input.type, name: input.name, x: input.x ?? 0, y: input.y ?? 0, w: input.w ?? 0, h: input.h ?? 0, rotation: 0,
-      fill: paint(input.fill, `${input.name}.fill`), stroke: paint(input.stroke, `${input.name}.stroke`), radius: radius(input.radius), shadow: shadow(input.shadow),
-      text: input.text, children: [],
+      fill: fillPaint(input.fill, `${input.name}.fill`), stroke: paint(input.stroke, `${input.name}.stroke`), radius: radius(input.radius), shadow: shadow(input.shadow),
+      text: input.text, widget: input.widget, children: [],
     };
     if (input.layout || input.gap !== undefined || input.padding !== undefined || input.margin !== undefined) {
       node.layout = {
@@ -125,13 +201,18 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
         margin: input.margin !== undefined ? space(input.margin, `${input.name}.margin`) : input.layout?.margin,
       };
     }
-    node.children = (input.children ?? []).map((c) => build(c, idMap, touched));
+    node.children = input.type === "widget" ? [] : (input.children ?? []).map((c) => build(c, idMap, touched));
+    if (input.type === "widget" && !input.widget) throw new BatchError({ code: "WIDGET_UNKNOWN", message: `Widget node "${input.name}" needs a widget { widgetId, widgetVersion } payload.` });
     return node;
   };
-  return { snapped, build, paint, space, radius, shadow };
+  return { snapped, warnings0, build, paint, fillPaint, space, radius, shadow };
 }
 
 const count = (n: NodeInput): number => 1 + (n.children ?? []).reduce((s, c) => s + count(c), 0);
+const countWhere = (n: NodeInput, pred: (n: NodeInput) => boolean): number =>
+  (pred(n) ? 1 : 0) + (n.children ?? []).reduce((s, c) => s + countWhere(c, pred), 0);
+const countNodes = (nodes: SceneNode[], pred: (n: SceneNode) => boolean): number =>
+  nodes.reduce((s, n) => s + (pred(n) ? 1 : 0) + countNodes(n.children, pred), 0);
 
 function findIn(nodes: SceneNode[], id: string): { node: SceneNode; list: SceneNode[] } | null {
   for (const n of nodes) {
@@ -154,13 +235,31 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
     return fail({ code: "CONFLICT", message: `Document changed (revision ${ifRevision} → ${doc.revision}).`, hint: "Re-read the changed nodes, adapt, then retry with the new revision.", changedIds: changedSince });
   if (ops.length > MAX_OPS) return fail({ code: "LIMIT", message: `Max ${MAX_OPS} ops per batch.` });
 
-  const next: CanvasDoc = structuredClone(doc);
+  const next: CanvasDoc = structuredClone(migrateDocument(doc));
   const ctx = makeCtx(tokens, allIds(next.frames));
   const touched: string[] = [], idMap: Record<string, string> = {}, warnings: string[] = [];
+
+  // Macro commands expand into plain update ops (still one atomic batch).
+  let expanded: Command[];
   try {
-    for (const op of ops) {
+    expanded = ops.flatMap((op): Command[] => {
+      if (op.op === "apply_preset") return expandApplyPreset(op.ids, op.presetId, tokens);
+      if (op.op === "tidy") return expandTidy(op.ids, op.mode, op.density, next.frames);
+      return [op];
+    });
+  } catch (e) {
+    if (e instanceof MacroError) return fail({ code: e.code, message: e.message });
+    throw e;
+  }
+
+  try {
+    for (const op of expanded) {
       if (op.op === "create_tree") {
         if (count(op.node) > MAX_TREE) throw new BatchError({ code: "LIMIT", message: `create_tree is capped at ${MAX_TREE} nodes.` });
+        if (allIds(next.frames).size + count(op.node) > MAX_NODES) throw new BatchError({ code: "LIMIT", message: `Documents are capped at ${MAX_NODES} nodes.` });
+        const widgetsIn = countWhere(op.node, (nd) => nd.type === "widget");
+        if (widgetsIn && countNodes(next.frames, (nd) => nd.type === "widget") + widgetsIn > MAX_WIDGETS)
+          throw new BatchError({ code: "LIMIT", message: `Documents are capped at ${MAX_WIDGETS} widgets.` });
         const node = ctx.build(op.node, idMap, touched);
         const parentId = op.parent && (idMap[op.parent] ?? op.parent);
         if (!parentId) next.frames.push(node);
@@ -176,7 +275,8 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
         const s = op.set;
         if (s.name !== undefined) f.node.name = s.name;
         if (s.text !== undefined) f.node.text = s.text;
-        if (s.fill !== undefined) f.node.fill = ctx.paint(s.fill, `${f.node.name}.fill`);
+        if (s.fill !== undefined) f.node.fill = ctx.fillPaint(s.fill, `${f.node.name}.fill`);
+        if (s.widget !== undefined) f.node.widget = s.widget;
         if (s.stroke !== undefined) f.node.stroke = ctx.paint(s.stroke, `${f.node.name}.stroke`);
         if (s.radius !== undefined) f.node.radius = ctx.radius(s.radius);
         if (s.shadow !== undefined) f.node.shadow = ctx.shadow(s.shadow);
@@ -191,7 +291,7 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
         }
         for (const k of ["x", "y", "w", "h"] as const) if (s[k] !== undefined) f.node[k] = s[k]!;
         touched.push(id);
-      } else {
+      } else if (op.op === "delete") {
         const id = idMap[op.id] ?? op.id;
         const f = findIn(next.frames, id);
         if (!f) throw new BatchError({ code: "NOT_FOUND", message: `Node "${op.id}" not found.` });
@@ -205,6 +305,7 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
   }
   next.revision = doc.revision + 1;
   if (ctx.snapped.length) warnings.push(`${ctx.snapped.length} value(s) snapped to tokens`);
+  warnings.push(...ctx.warnings0);
   return { doc: next, result: { ok: true, revision: next.revision, touched, idMap, snapped: ctx.snapped, warnings } };
 }
 

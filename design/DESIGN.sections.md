@@ -27,7 +27,7 @@ Read this file and `design/tokens.json` before writing any UI. Tokens are the on
 - `no-arbitrary-value`: arbitrary color, font size, radius, shadow, spacing or z-index (`text-[13px]`, `p-[13px]`, `z-[999]`, `[#fff]`).
 - `no-off-scale-spacing`: spacing off the 4px scale (`p-1.5`, `gap-7`, `padding: 13px`).
 - `no-extra-font`: any other family; weights other than 400, 500, 600.
-- `no-gradient-slop`: gradients, gradient text, mesh blobs. Only the allowlisted `input-fade`.
+- `no-gradient-slop`: raw gradient CSS, gradient text, mesh blobs. Gradient tokens (`bg-st-gradient-*`, `--st-gradient-*` variables) are allowed; the Gradient Guard governs them. Only the allowlisted `input-fade` otherwise.
 - `no-emoji-ui`: emoji as icons or decoration. Use lucide icons.
 - `no-raw-motion`: inline durations, easings, spring numbers.
 - `no-animate-layout`: animating width, height, top, left, margin, padding.
