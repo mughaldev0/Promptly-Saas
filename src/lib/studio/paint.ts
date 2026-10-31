@@ -20,8 +20,9 @@ export function paintColor(tokens: TokenDoc, fill: Fill, mode: "light" | "dark")
   if (fill === "none") return null;
   if (isRawColor(fill)) return fill.raw;
   if (isColorRef(fill)) {
-    const hex = colorOf(tokens, fill.token.replace(/^color\./, ""), mode);
-    return hex ? withAlpha(hex, fill.alpha) : null;
+    const ref = fill as { token: string; alpha?: number };
+    const hex = colorOf(tokens, ref.token.replace(/^color\./, ""), mode);
+    return hex ? withAlpha(hex, ref.alpha) : null;
   }
   return null;
 }
