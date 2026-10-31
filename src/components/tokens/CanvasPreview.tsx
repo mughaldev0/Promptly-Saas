@@ -317,7 +317,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
       if (e.key === "Escape") { setMenu(null); setSel(undefined); setTool("select"); return; }
       if (e.key === " " && !e.repeat) { e.preventDefault(); setSpaceDown(true); return; }
       if (!(e.metaKey || e.ctrlKey)) return;
-      if (e.key.toLowerCase() === "z") { e.preventDefault(); setHist((h) => (e.shiftKey ? redo(h) : undo(h))); }
+      if (e.key.toLowerCase() === "z") { e.preventDefault(); setHist(e.shiftKey ? redo(getCanvasHistory()) : undo(getCanvasHistory())); }
       if (e.key.toLowerCase() === "d" && selected) { e.preventDefault(); apply("Duplicate", [{ op: "create_tree", node: toInput(selected) }]); }
     };
     const onUp = (e: KeyboardEvent) => { if (e.key === " ") setSpaceDown(false); };
