@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type PointerEvent } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, Bot, ChevronRight, Circle, Copy, Download, Frame, Grid3X3, Hand, Magnet, Maximize, Minus,
@@ -12,6 +12,7 @@ import type { SceneNode, TokenRef } from "@/lib/studio/scene";
 import { commit, createHistory, redo, undo, type BatchResult, type Command, type History, type NodeInput } from "@/lib/studio/canvas-doc";
 import { pricingScript } from "@/lib/studio/mock-design-agent";
 import { exportForAI } from "@/lib/studio/export-for-ai";
+import { commitCanvas, getCanvasHistory, resetCanvas, setCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
 import { DEFAULT_VIEW, GRID, MAX_ZOOM, MIN_ZOOM, normalizeRect, screenToWorld, snapValue, zoomAtPoint, zoomTo, type View } from "@/lib/studio/canvas-view";
 import { Btn, Pill, inputClass } from "./parts";
 
@@ -204,8 +205,10 @@ const CREATE_ITEMS: { tool: ShapeTool; label: string }[] = [
 
 /** Internal builder preview of the design canvas. Not public. */
 export function CanvasPreview({ onBack }: { onBack?: () => void }) {
-  const [hist, setHist] = useState<History>(EMPTY);
+  /* Shared canvas session: the design agent tools edit the same document. */
+  const hist = useSyncExternalStore(subscribeCanvas, getCanvasHistory);
   const histRef = useRef(hist); histRef.current = hist;
+  const setHist = setCanvasHistory;
   const [sel, setSel] = useState<string>();
   const [hot, setHot] = useState<Set<string>>(new Set());
   const [log, setLog] = useState<{ label: string; note: string; result: BatchResult }[]>([]);
