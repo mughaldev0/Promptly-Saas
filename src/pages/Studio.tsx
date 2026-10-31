@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Cloud, PanelRightClose, PanelRightOpen, RotateCcw } from "lucide-react";
 import { ChatPane, type ChatHandlers } from "@/components/studio/ChatPane";
+import { DesignChip } from "@/components/studio/DesignChip";
+import { sceneRegistry } from "@/lib/studio/import-ready";
+import { setStudioEnabled } from "@/lib/studio/flags";
 import { WorkspacePanel, type PanelHandlers } from "@/components/studio/WorkspacePanel";
 import { initialState, isWorking, mkId, studioReducer, voiceDurationFor, type ThinkingSpec, type QueuedMessage } from "@/lib/studio-reducer";
 import { addQAStep, generateChain, makeStricter, shorten, type ChainAnswers } from "@/lib/chain";
@@ -25,6 +28,12 @@ export default function Studio() {
   const [initialIdea] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return [params.get("role") ? `Role: ${params.get("role")}` : "", params.get("context") ? `Context: ${params.get("context")}` : "", params.get("task") ? `Task: ${params.get("task")}` : ""].filter(Boolean).join("\n\n");
+  });
+  /* Design-canvas handoff: ?design=<sceneId> attaches a canvas scene to the chat. */
+  const [designRef, setDesignRef] = useState<string | null>(() => {
+    const id = new URLSearchParams(window.location.search).get("design");
+    if (id && sceneRegistry.has(id)) { setStudioEnabled(true); return id; }
+    return null;
   });
   const [state, dispatch] = useReducer(studioReducer, initialState);
   const stateRef = useRef(state);
