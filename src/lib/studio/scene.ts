@@ -45,7 +45,9 @@ export const gradientRefSchema = z.union([z.object({ gradient: z.string().min(1)
 export type GradientRef = z.infer<typeof gradientRefSchema>;
 
 /** fill on frame/rect/ellipse: token color, raw color, gradient, or none (null maps to "none"). */
-export const fillSchema = z.union([colorRefSchema, rawColorSchema, gradientRefSchema, z.literal("none"), z.null()]);
+export const fillSchema = z
+  .union([colorRefSchema, rawColorSchema, gradientRefSchema, z.literal("none"), z.null()])
+  .transform((v): Fill => v ?? "none");
 export type Fill = ColorRef | RawColor | GradientRef | "none";
 
 /** "none" is the only allowed non-token stroke; fills may also be raw or gradient. */
