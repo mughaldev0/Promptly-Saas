@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
+  AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignHorizontalSpaceAround,
+  AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalSpaceAround,
   ArrowLeft, Bot, ChevronRight, Circle, Copy, Download, Frame, Grid3X3, Hand, Magnet, Maximize, Minus,
   MousePointer2, PanelLeft, PanelRight, Plus, Redo2, RotateCcw, Send, Square, Trash2, Type, Undo2,
 } from "lucide-react";
@@ -17,7 +19,27 @@ import { CANVAS_SCENE_ID, commitCanvas, exportCanvasScene, getCanvasHistory, set
 import { isColorRef, paintBackground, paintColor } from "@/lib/studio/paint";
 import { setStudioEnabled } from "@/lib/studio/flags";
 import { DEFAULT_VIEW, GRID, MAX_ZOOM, MIN_ZOOM, normalizeRect, screenToWorld, snapValue, zoomAtPoint, zoomTo, type View } from "@/lib/studio/canvas-view";
+import { HANDLES, alignOps, marqueeHits, nudgeOps, resizeRect, rotationAt, type Align, type Handle, type Rect } from "@/lib/studio/transform";
 import { Btn, Pill, inputClass } from "./parts";
+
+const ALIGN_BUTTONS: [Align, typeof AlignHorizontalJustifyStart, string][] = [
+  ["left", AlignHorizontalJustifyStart, "Align left"],
+  ["hcenter", AlignHorizontalJustifyCenter, "Align horizontal centers"],
+  ["right", AlignHorizontalJustifyEnd, "Align right"],
+  ["top", AlignVerticalJustifyStart, "Align top"],
+  ["vcenter", AlignVerticalJustifyCenter, "Align vertical centers"],
+  ["bottom", AlignVerticalJustifyEnd, "Align bottom"],
+  ["hdistribute", AlignHorizontalSpaceAround, "Distribute horizontally"],
+  ["vdistribute", AlignVerticalSpaceAround, "Distribute vertically"],
+];
+
+/** Handle anchor inside the selection box, as percentage offsets. */
+function handlePos(h: Handle): CSSProperties {
+  return {
+    left: h.includes("w") ? "0%" : h.includes("e") ? "100%" : "50%",
+    top: h.includes("n") ? "0%" : h.includes("s") ? "100%" : "50%",
+  };
+}
 
 const tokens = defaultDoc();
 const leaf = (r: TokenRef) => r.token.split(".").slice(r.token.startsWith("type.") ? 2 : 1).join(".");
@@ -140,22 +162,22 @@ function LayerRow({ n, depth, sel, open, onToggle, onSelect }: {
 
 interface DragState { id: string; startX: number; startY: number; baseX: number; baseY: number; dx: number; dy: number }
 
-function NodeView({ n, sel, hot, drag, zoom, top, onSelect, onDragStart, onMenu }: {
-  n: SceneNode; sel?: string; hot: Set<string>; drag: DragState | null; zoom: number; top?: boolean;
-  onSelect: (id: string) => void; onDragStart: (e: PointerEvent, n: SceneNode) => void;
+function NodeView({ n, sel, extra, hot, drag, zoom, top, onSelect, onDragStart, onMenu }: {
+  n: SceneNode; sel?: string; extra: Set<string>; hot: Set<string>; drag: DragState | null; zoom: number; top?: boolean;
+  onSelect: (id: string, additive?: boolean) => void; onDragStart: (e: PointerEvent, n: SceneNode) => void;
   onMenu: (e: React.MouseEvent, n: SceneNode) => void;
 }) {
   const El = n.type === "text" ? "p" : "div";
   const style = nodeStyle(n);
   if (drag?.id === n.id) style.transform = `translate(${drag.baseX + drag.dx / zoom}px, ${drag.baseY + drag.dy / zoom}px)`;
   return (
-    <El style={style} onClick={(e) => { e.stopPropagation(); onSelect(n.id); }}
+    <El style={style} onClick={(e) => { e.stopPropagation(); if (!e.shiftKey) onSelect(n.id); }}
       onPointerDown={(e) => onDragStart(e, n)}
       onContextMenu={(e) => onMenu(e, n)}
       className={cn("cursor-default outline-offset-2 transition-colors duration-micro", top && "absolute left-0 top-0",
-        sel === n.id ? "outline outline-2 outline-st-accent" : hot.has(n.id) ? "outline outline-1 outline-green" : "outline-none")}>
+        sel === n.id ? "outline outline-2 outline-st-accent" : extra.has(n.id) ? "outline outline-1 outline-st-accent" : hot.has(n.id) ? "outline outline-1 outline-green" : "outline-none")}>
       {n.text?.value}
-      {n.children.map((c) => <NodeView key={c.id} n={c} sel={sel} hot={hot} drag={drag} zoom={zoom} onSelect={onSelect} onDragStart={onDragStart} onMenu={onMenu} />)}
+      {n.children.map((c) => <NodeView key={c.id} n={c} sel={sel} extra={extra} hot={hot} drag={drag} zoom={zoom} onSelect={onSelect} onDragStart={onDragStart} onMenu={onMenu} />)}
     </El>
   );
 }
@@ -249,14 +271,10 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   );
   const selectNode = (id: string, additive = false) => {
     if (!additive) { setSel(id); setExtra(new Set()); return; }
-    setExtra((cur) => {
-      const next = new Set(cur);
-      if (sel) next.add(sel);
-      if (next.has(id) && id !== sel) next.delete(id); else next.add(id);
-      next.delete(id);
-      return next;
-    });
-    setSel(id);
+    const all = new Set(selIds);
+    if (all.has(id)) all.delete(id); else all.add(id);
+    const arr = [...all];
+    setSel(arr[arr.length - 1]); setExtra(new Set(arr.slice(0, -1)));
   };
 
   const snap = useCallback((v: number) => snapValue(v, snapOn), [snapOn]);
@@ -369,7 +387,8 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   const onDragStart = (e: PointerEvent, n: SceneNode) => {
     if (tool !== "select" || spaceDown || e.button !== 0) return;
     e.stopPropagation();
-    setSel(n.id);
+    if (e.shiftKey) { selectNode(n.id, true); return; }
+    if (!selIds.includes(n.id)) { setSel(n.id); setExtra(new Set()); }
     setDrag({ id: n.id, startX: e.clientX, startY: e.clientY, baseX: n.x, baseY: n.y, dx: 0, dy: 0 });
   };
   useEffect(() => {
@@ -567,6 +586,10 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
     setTimeout(() => setExported(false), 1500);
   };
 
+  const isTop = !!selected && hist.doc.frames.some((f) => f.id === selected.id);
+  const handleBox = selIds.length === 1 && selected && isTop
+    ? (xfPreview ?? { x: selected.x, y: selected.y, w: selected.w, h: selected.h, rotation: selected.rotation })
+    : null;
   const ly = selected?.layout;
   const cursor = panning ? "cursor-grabbing" : tool === "hand" || spaceDown ? "cursor-grab" : tool !== "select" ? "cursor-crosshair" : "cursor-default";
 
@@ -665,7 +688,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
                 style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />
             )}
             {handleBox && !drag && tool === "select" && (
-              <div className="pointer-events-none absolute"
+              <div className="pointer-events-none absolute outline outline-1 outline-st-accent"
                 style={{ left: handleBox.x, top: handleBox.y, width: handleBox.w, height: handleBox.h, transform: handleBox.rotation ? `rotate(${handleBox.rotation}deg)` : undefined }}>
                 {HANDLES.map((h) => (
                   <span key={h} role="presentation" data-handle={h}
