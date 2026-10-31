@@ -265,7 +265,7 @@ export default function Studio() {
     dispatch({ type: "PHASE", phase: "thinking" });
     think({
       variant: "Steps",
-      next: "design",
+      next: "mutate",
       override: { done: "Edited the design", rows: [{ primary: "Reading canvas" }, { primary: "Planning edit" }, { primary: "Applying batch" }] },
     });
     log("Reading canvas", "design_get_tree");
