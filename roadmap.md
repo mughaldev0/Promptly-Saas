@@ -24,4 +24,4 @@
 - [x] Kill-AI-Slop skill (design/NO-SLOP.md) wired as advisory slop warnings + one-click fixes in the Token Editor (slop.ts)
 - [x] Real agent tools: design_get_tree + design_apply on a shared canvas session (canvas-session.ts), registered behind the canvas flag; tool calls flow into the Thinking trace like any other tool
 - [x] Chat handoff: builder "Send to chat" snapshots the scene and opens /studio?design=canvas with a Design reference chip (DesignChip)
-- [ ] Live Studio↔canvas co-editing demo (agent-driven design_apply visible on the open builder)
+- [x] Live Studio↔canvas co-editing demo (agent-driven design_apply visible on the open builder)
