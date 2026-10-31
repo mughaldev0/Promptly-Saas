@@ -270,7 +270,8 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
         const s = op.set;
         if (s.name !== undefined) f.node.name = s.name;
         if (s.text !== undefined) f.node.text = s.text;
-        if (s.fill !== undefined) f.node.fill = ctx.paint(s.fill, `${f.node.name}.fill`);
+        if (s.fill !== undefined) f.node.fill = ctx.fillPaint(s.fill, `${f.node.name}.fill`);
+        if (s.widget !== undefined) f.node.widget = s.widget;
         if (s.stroke !== undefined) f.node.stroke = ctx.paint(s.stroke, `${f.node.name}.stroke`);
         if (s.radius !== undefined) f.node.radius = ctx.radius(s.radius);
         if (s.shadow !== undefined) f.node.shadow = ctx.shadow(s.shadow);
@@ -299,6 +300,7 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
   }
   next.revision = doc.revision + 1;
   if (ctx.snapped.length) warnings.push(`${ctx.snapped.length} value(s) snapped to tokens`);
+  warnings.push(...ctx.warnings0);
   return { doc: next, result: { ok: true, revision: next.revision, touched, idMap, snapped: ctx.snapped, warnings } };
 }
 
