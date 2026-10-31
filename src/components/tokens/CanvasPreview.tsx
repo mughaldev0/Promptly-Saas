@@ -488,7 +488,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
       if (!x) return null;
       const p = canvasPoint(e.clientX, e.clientY);
       if (x.handle === "rotate") return { ...x.base, rotation: rotationAt(x.base.x + x.base.w / 2, x.base.y + x.base.h / 2, p.x, p.y, e.shiftKey) };
-      const r = resizeRect(x.base, x.handle, p.x - x.startX, p.y - x.startY, { keepRatio: e.shiftKey, fromCenter: e.altKey });
+      const r: Rect & { rotation?: number } = resizeRect(x.base, x.handle, p.x - x.startX, p.y - x.startY, { keepRatio: e.shiftKey, fromCenter: e.altKey });
       return snapOn ? { x: snap(r.x), y: snap(r.y), w: Math.max(GRID, snap(r.w)), h: Math.max(GRID, snap(r.h)) } : r;
     };
     const move = (e: globalThis.PointerEvent) => { const r = compute(e); if (r) setXfPreview(r); };
