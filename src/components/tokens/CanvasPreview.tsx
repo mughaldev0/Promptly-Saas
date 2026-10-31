@@ -662,7 +662,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
           <aside className="flex w-52 shrink-0 flex-col gap-1 overflow-y-auto rounded-control bg-st-surface p-2 shadow-st-hairline" aria-label="Layers">
             <span className="text-micro font-medium text-ink-2">Layers</span>
             {hist.doc.frames.length
-              ? hist.doc.frames.map((f) => <LayerRow key={f.id} n={f} depth={0} sel={sel} open={open} onToggle={(id) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }))} onSelect={setSel} />)
+              ? hist.doc.frames.map((f) => <LayerRow key={f.id} n={f} depth={0} sel={sel} open={open} onToggle={(id) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }))} onSelect={(id) => selectNode(id)} />)
               : <span className="text-micro text-ink-3">Empty</span>}
           </aside>
         )}
