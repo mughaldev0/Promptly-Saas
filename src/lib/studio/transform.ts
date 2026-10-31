@@ -47,10 +47,10 @@ export function rotationAt(cx: number, cy: number, px: number, py: number, snap1
 
 const intersects = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-/** Top-level frames touched by a marquee rect (world space). Hidden/locked nodes are skipped. */
+/** Top-level frames touched by a marquee rect (world space). */
 export function marqueeHits(frames: SceneNode[], m: Rect): string[] {
   if (m.w < 2 && m.h < 2) return [];
-  return frames.filter((f) => f.visible !== false && !f.locked && intersects(f, m)).map((f) => f.id);
+  return frames.filter((f) => intersects(f, m)).map((f) => f.id);
 }
 
 export function boundsOf(nodes: Rect[]): Rect {
