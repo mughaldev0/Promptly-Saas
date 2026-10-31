@@ -2,6 +2,15 @@
 
 export type ModeValue = { light: string; dark: string };
 export type ColorTokenDef = { value: ModeValue | string; description?: string };
+/** Gradient token: stops reference color tokens ("{color.accent}") or raw hex; alpha 0..1 per stop. */
+export type GradientStopDef = { color: string; at: number; alpha?: number };
+export type GradientValueDef = {
+  kind: "linear" | "radial" | "conic";
+  angle?: number;
+  stops: GradientStopDef[];
+  interpolation?: "oklch" | "srgb";
+};
+export type GradientTokenDef = { value: { light: GradientValueDef; dark: GradientValueDef }; description?: string };
 export type ShadowTokenDef = { value: ModeValue; description?: string };
 export type NumberTokenDef = { value: number; description?: string };
 export type TypeSizeDef = { value: { size: number; lineHeight: number; tracking: number }; description?: string };
@@ -9,6 +18,7 @@ export type TypeSizeDef = { value: { size: number; lineHeight: number; tracking:
 export interface TokenDoc {
   $description?: string;
   color: Record<string, ColorTokenDef>;
+  gradient?: Record<string, GradientTokenDef>;
   radius: Record<string, NumberTokenDef>;
   shadow: Record<string, ShadowTokenDef>;
   space: Record<string, NumberTokenDef>;
@@ -46,4 +56,4 @@ export interface TokenSet {
   version: number;
 }
 
-export type Category = "color" | "type" | "radius" | "shadow" | "space" | "motion" | "z" | "meta";
+export type Category = "color" | "gradient" | "type" | "radius" | "shadow" | "space" | "motion" | "z" | "meta";

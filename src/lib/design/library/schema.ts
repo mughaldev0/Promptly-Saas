@@ -4,10 +4,30 @@ import { defaultDoc } from "./builtins";
 
 const modeValue = z.object({ light: z.string(), dark: z.string() });
 const num = z.object({ value: z.number(), description: z.string().optional() });
+const gradientValue = z.object({
+  kind: z.enum(["linear", "radial", "conic"]),
+  angle: z.number().optional(),
+  stops: z
+    .array(z.object({ color: z.string(), at: z.number().min(0).max(100), alpha: z.number().min(0).max(1).optional() }))
+    .min(2)
+    .max(5),
+  interpolation: z.enum(["oklch", "srgb"]).optional(),
+});
 
 export const tokenDocSchema = z.object({
   $description: z.string().optional(),
   color: z.record(z.object({ value: z.union([modeValue, z.string()]), description: z.string().optional() })),
+  gradient: z
+    .record(
+      z.object({
+        value: z.object({
+          light: gradientValue,
+          dark: gradientValue,
+        }),
+        description: z.string().optional(),
+      }),
+    )
+    .optional(),
   radius: z.record(num),
   shadow: z.record(z.object({ value: modeValue, description: z.string().optional() })),
   space: z.record(num),
