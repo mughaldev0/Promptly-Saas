@@ -127,6 +127,22 @@ export function validateSet(input: TokenDoc): ValidationResult {
     if (t.value.length !== 4 || t.value.some((n) => !Number.isFinite(n)) || t.value[0] < 0 || t.value[0] > 1 || t.value[2] < 0 || t.value[2] > 1) errors.push(`motion.ease.${k} is not a valid cubic-bezier`);
   }
 
+  // Gradient tokens: stops must reference known color tokens or valid hex.
+  for (const [name, tok] of Object.entries(doc.gradient ?? {})) {
+    for (const mode of ["light", "dark"] as const) {
+      const def = tok.value?.[mode];
+      if (!def || def.stops.length < 2 || def.stops.length > 5) {
+        errors.push(`gradient.${name} (${mode}) needs 2 to 5 stops`);
+        continue;
+      }
+      for (const stop of def.stops) {
+        const alias = /^\{color\.([\w-]+)\}$/.exec(stop.color);
+        if (alias && !doc.color[alias[1]]) errors.push(`gradient.${name} (${mode}) references unknown color.${alias[1]}`);
+        else if (!alias && !isValidHex(stop.color)) errors.push(`gradient.${name} (${mode}) stop "${stop.color}" is not a color token alias or hex`);
+      }
+    }
+  }
+
   // Duplicate names across categories that compile to the same CSS variable.
   const seen = new Map<string, string>();
   for (const key of requiredKeys(doc).concat(Object.keys(doc.color).map((k) => `color.${k}`))) {
