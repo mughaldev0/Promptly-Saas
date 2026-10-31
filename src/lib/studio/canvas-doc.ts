@@ -196,10 +196,11 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
         margin: input.margin !== undefined ? space(input.margin, `${input.name}.margin`) : input.layout?.margin,
       };
     }
-    node.children = (input.children ?? []).map((c) => build(c, idMap, touched));
+    node.children = input.type === "widget" ? [] : (input.children ?? []).map((c) => build(c, idMap, touched));
+    if (input.type === "widget" && !input.widget) throw new BatchError({ code: "WIDGET_UNKNOWN", message: `Widget node "${input.name}" needs a widget { widgetId, widgetVersion } payload.` });
     return node;
   };
-  return { snapped, build, paint, space, radius, shadow };
+  return { snapped, warnings0, build, paint, fillPaint, space, radius, shadow };
 }
 
 const count = (n: NodeInput): number => 1 + (n.children ?? []).reduce((s, c) => s + count(c), 0);
