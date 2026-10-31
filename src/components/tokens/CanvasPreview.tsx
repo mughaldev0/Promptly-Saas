@@ -471,8 +471,8 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Btn variant="icon" onClick={() => setLayersOpen((v) => !v)} aria-label={layersOpen ? "Hide layers panel" : "Show layers panel"} aria-pressed={layersOpen}><PanelLeft className="size-4" /></Btn>
             <Btn variant="icon" onClick={() => setPropsOpen((v) => !v)} aria-label={propsOpen ? "Hide properties panel" : "Show properties panel"} aria-pressed={propsOpen}><PanelRight className="size-4" /></Btn>
-            <Btn variant="outline" onClick={() => setHist(undo)} disabled={!hist.past.length} aria-label="Undo"><Undo2 className="size-4" /></Btn>
-            <Btn variant="outline" onClick={() => setHist(redo)} disabled={!hist.future.length} aria-label="Redo"><Redo2 className="size-4" /></Btn>
+            <Btn variant="outline" onClick={() => setHist(undo(getCanvasHistory()))} disabled={!hist.past.length} aria-label="Undo"><Undo2 className="size-4" /></Btn>
+            <Btn variant="outline" onClick={() => setHist(redo(getCanvasHistory()))} disabled={!hist.future.length} aria-label="Redo"><Redo2 className="size-4" /></Btn>
             <Btn variant="outline" onClick={() => { setHist(EMPTY()); setLog([]); setSel(undefined); }} disabled={running} aria-label="Reset canvas"><RotateCcw className="size-4" /></Btn>
             <Btn variant="outline" onClick={doExport} aria-label="Export scene JSON"><Download className="size-4" aria-hidden />{exported ? "Exported" : "Export"}</Btn>
             {running
