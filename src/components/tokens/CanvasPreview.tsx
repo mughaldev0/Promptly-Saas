@@ -545,7 +545,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
             ))}
             {draw && draw.w + draw.h > 0 && (
               <div aria-hidden className="pointer-events-none absolute outline outline-2 outline-st-accent"
-                style={{ left: draw.x, top: draw.y, width: draw.w, height: draw.h }} />
+                style={{ left: draw.x, top: draw.y, width: draw.w, height: draw.h, borderRadius: tool === "ellipse" ? "50%" : 0 }} />
             )}
           </div>
           <div className="pointer-events-none absolute left-2 top-2 z-sticky flex flex-col gap-1" aria-live="polite">
