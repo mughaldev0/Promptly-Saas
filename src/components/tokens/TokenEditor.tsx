@@ -309,6 +309,24 @@ function MetaPanel({ meta, edit, readOnly }: { meta: Meta; edit: Edit; readOnly:
   );
 }
 
+function GradientPanel({ doc }: { doc: TokenDoc }) {
+  const entries = Object.entries(doc.gradient ?? {});
+  if (!entries.length) return <p className="text-ui text-ink-2">No gradient tokens in this set.</p>;
+  return (
+    <div className="flex flex-col gap-3">
+      {entries.map(([name, tok]) => (
+        <div key={name} className="flex items-center gap-3">
+          <div className="h-10 w-16 shrink-0 rounded-control shadow-st-hairline" style={{ backgroundImage: `var(--st-gradient-${name})` }} aria-hidden />
+          <div className="min-w-0">
+            <div className="text-ui text-ink">{name}</div>
+            <div className="truncate text-micro text-ink-3">{tok.description ?? `${tok.value.light.kind}, ${tok.value.light.stops.length} stops`}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function TokenEditor({ doc, meta, edit, wide, readOnly }: { doc: TokenDoc; meta: Meta; edit: Edit; wide: boolean; readOnly: boolean }) {
   const [cat, setCat] = useState<Category>("color");
   const reduce = useReducedMotion();
