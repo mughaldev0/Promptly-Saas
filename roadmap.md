@@ -27,7 +27,7 @@
 - [x] Live Studio↔canvas co-editing demo (agent-driven design_apply visible on the open builder)
 
 ## Canvas v2 spec (docs/CANVAS_SPEC.md, phases in order)
-- [ ] Phase 0: spec docs (docs/ + design/ copies), schemaVersion 1→2 + migration, ColorRef alpha, RawColor/GradientRef fills, widget node, style presets, apply_preset + tidy macros, meta.ignores, gradient token group, no-gradient-slop rule update, validate() update, tests
+- [x] Phase 0: spec docs (docs/ + design/ copies), schemaVersion 1→2 + migration, ColorRef alpha, RawColor/GradientRef fills, widget node + registry stub, style presets, apply_preset + tidy macros, meta.ignores, gradient token group, no-gradient-slop rule update, validateDocument, tests (281 pass)
 - [ ] Phase 1: toolbar cleanup + View menu, select/marquee, free transform (resize/rotate/align), text tool rewrite, TokenPicker in Properties
 - [ ] Phase 2: shared sidebar primitives, full Layers tree (rename, drag reorder, search, context menu)
 - [ ] Phase 3: src/lib/color, color popover, card palettes, gradient model + editor + Guard, design_gradient tool
