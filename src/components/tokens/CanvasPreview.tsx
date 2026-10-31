@@ -447,6 +447,16 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
     setView((v) => zoomTo(v, v.zoom * factor, r.width / 2, r.height / 2));
   };
 
+  const navigate = useNavigate();
+
+  /* Chat handoff: snapshot the canvas into the scene registry, enable the
+     canvas tools, then open Studio with the scene attached. */
+  const sendToChat = () => {
+    exportCanvasScene();
+    setStudioEnabled(true);
+    navigate(`/studio?design=${CANVAS_SCENE_ID}`);
+  };
+
   const doExport = async () => {
     const out = await exportForAI({ id: "canvas", frames: hist.doc.frames, tokensSetId: "current" }, tokens);
     const blob = new Blob([out.sceneJson], { type: "application/json" });
