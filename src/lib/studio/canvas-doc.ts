@@ -108,6 +108,7 @@ class BatchError extends Error { constructor(public err: NonNullable<BatchResult
 
 function makeCtx(tokens: TokenDoc, existing: Set<string>) {
   const snapped: string[] = [];
+  const warnings0: string[] = [];
   let n = 0;
   const newId = () => { let id: string; do { id = `n${Date.now().toString(36)}${(n++).toString(36)}`; } while (existing.has(id)); existing.add(id); return id; };
 
@@ -184,8 +185,8 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
     touched.push(id);
     const node: SceneNode = {
       id, type: input.type, name: input.name, x: input.x ?? 0, y: input.y ?? 0, w: input.w ?? 0, h: input.h ?? 0, rotation: 0,
-      fill: paint(input.fill, `${input.name}.fill`), stroke: paint(input.stroke, `${input.name}.stroke`), radius: radius(input.radius), shadow: shadow(input.shadow),
-      text: input.text, children: [],
+      fill: fillPaint(input.fill, `${input.name}.fill`), stroke: paint(input.stroke, `${input.name}.stroke`), radius: radius(input.radius), shadow: shadow(input.shadow),
+      text: input.text, widget: input.widget, children: [],
     };
     if (input.layout || input.gap !== undefined || input.padding !== undefined || input.margin !== undefined) {
       node.layout = {
