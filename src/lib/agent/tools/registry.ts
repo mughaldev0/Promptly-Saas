@@ -6,6 +6,7 @@ import { checkDesignTool } from "./design-tools";
 import { tokenTools } from "./token-tools";
 import { studioFlags } from "@/lib/studio/flags";
 import { viewDesignTool } from "@/lib/studio/view-design-tool";
+import { designCanvasTools } from "@/lib/studio/design-tools";
 
 /** Canonical tool names — tests compare these against the system instruction. */
 export const TOOL_NAMES = [
@@ -51,8 +52,9 @@ export const ASK_TOOLS: ReadonlySet<string> = new Set(["delete_file"]);
 /** Returns the enabled tool set. Browsing tools are gated by the toggle. */
 export function getTools({ browsing = false }: { browsing?: boolean } = {}): StructuredToolInterface[] {
   const tools: StructuredToolInterface[] = [...fileTools, checkDesignTool, ...tokenTools, askUserQuestionsTool];
-  // view_design is registered but disabled (hidden from router and tool list) until the canvas ships.
-  if (studioFlags.enabled) tools.push(viewDesignTool);
+  // Design-canvas tools are registered but disabled (hidden from router and
+  // tool list) until the canvas flag is on; the builder preview turns it on.
+  if (studioFlags.enabled) tools.push(viewDesignTool, ...designCanvasTools);
   return browsing ? [...tools, ...browsingTools] : tools;
 }
 
