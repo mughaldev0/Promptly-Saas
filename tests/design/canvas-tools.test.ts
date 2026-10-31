@@ -12,14 +12,12 @@ beforeEach(() => { resetCanvas(); setStudioEnabled(true); });
 afterEach(() => setStudioEnabled(false));
 
 describe("canvas session", () => {
-  it("notifies subscribers on commit", () => {
+  it("notifies subscribers on commit", async () => {
     let n = 0;
     const off = subscribeCanvas(() => n++);
-    designApplyTool.invoke({ label: "t", ops: [{ op: "create_tree", node: { type: "rect", name: "R" } }] });
-    return Promise.resolve().then(() => {
-      expect(n).toBe(1);
-      off();
-    });
+    await designApplyTool.invoke({ label: "t", ops: [{ op: "create_tree", node: { type: "rect", name: "R" } }] });
+    expect(n).toBe(1);
+    off();
   });
 
   it("keeps one shared document across tool calls", async () => {
