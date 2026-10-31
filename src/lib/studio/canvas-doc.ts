@@ -290,7 +290,7 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
         }
         for (const k of ["x", "y", "w", "h"] as const) if (s[k] !== undefined) f.node[k] = s[k]!;
         touched.push(id);
-      } else {
+      } else if (op.op === "delete") {
         const id = idMap[op.id] ?? op.id;
         const f = findIn(next.frames, id);
         if (!f) throw new BatchError({ code: "NOT_FOUND", message: `Node "${op.id}" not found.` });
