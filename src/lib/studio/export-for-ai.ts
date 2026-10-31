@@ -4,6 +4,7 @@
  * tokens used, and a token-only HTML/Tailwind sketch.
  */
 import { sceneSchema, walk, type Scene, type SceneNode, type TokenRef } from "./scene";
+import { fillName, isColorRef, paintColor } from "./paint";
 import type { TokenDoc } from "@/lib/design/library/types";
 import { defaultDoc } from "@/lib/design/library/builtins";
 import { colorOf } from "@/lib/design/library/validate";
@@ -21,12 +22,15 @@ export interface AIExport {
 }
 
 const refs = (n: SceneNode): TokenRef[] => [
-  n.fill, n.stroke, n.radius, n.shadow, n.text?.fontToken, n.text?.sizeToken, n.layout?.gap, n.layout?.padding,
-].filter((r): r is TokenRef => !!r && typeof r === "object");
+  isColorRef(n.fill) ? n.fill : undefined, n.stroke, n.radius, n.shadow, n.text?.fontToken, n.text?.sizeToken, n.layout?.gap, n.layout?.padding,
+].filter((r): r is TokenRef => !!r && typeof r === "object" && "token" in r);
 
 export function tokensUsed(scene: Scene): string[] {
   const set = new Set<string>();
-  walk(scene.frames, (n) => refs(n).forEach((r) => set.add(r.token)));
+  walk(scene.frames, (n) => {
+    refs(n).forEach((r) => set.add(r.token));
+    if (typeof n.fill === "object" && "gradient" in n.fill) set.add(`gradient.${n.fill.gradient}`);
+  });
   return [...set].sort();
 }
 

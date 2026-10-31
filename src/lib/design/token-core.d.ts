@@ -4,6 +4,8 @@ type AnyDoc = any;
 export const REQUIRED_COLORS: string[];
 export function colorVar(name: string): string;
 export function shadowVar(name: string): string;
+export function gradientVar(name: string): string;
+export function gradientToCss(doc: AnyDoc, def: unknown, mode: "light" | "dark"): string;
 export function resolveValue(doc: AnyDoc, value: unknown): unknown;
 export function modeValue(doc: AnyDoc, value: unknown, mode: "light" | "dark"): string;
 export function docToCssVars(doc: AnyDoc): { light: CssVars; dark: CssVars };
