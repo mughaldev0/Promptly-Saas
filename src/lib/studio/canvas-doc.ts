@@ -148,14 +148,15 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
       warnings0.push(`${field} uses a raw gradient (off-system)`);
       return { rawGradient: parsed.data };
     }
-    const ref = colorName(v.token, field);
-    if (v.alpha === undefined) return ref;
+    const cv = v as { token: string; alpha?: number };
+    const ref = colorName(cv.token, field);
+    if (cv.alpha === undefined) return ref;
     // Human steps are 0.05; the agent's coarser steps (0.04, 0.12, ...) also pass through.
-    const onHumanStep = Math.abs(v.alpha / 0.05 - Math.round(v.alpha / 0.05)) < 1e-9;
-    const onAgentStep = AGENT_ALPHA_STEPS.some((a) => Math.abs(a - v.alpha) < 1e-9);
-    if (onHumanStep || onAgentStep) return { ...ref, alpha: v.alpha };
-    const step = Math.round(v.alpha / 0.05) * 0.05;
-    snapped.push(`${field} alpha ${v.alpha} → ${step.toFixed(2)}`);
+    const onHumanStep = Math.abs(cv.alpha / 0.05 - Math.round(cv.alpha / 0.05)) < 1e-9;
+    const onAgentStep = AGENT_ALPHA_STEPS.some((a) => Math.abs(a - cv.alpha!) < 1e-9);
+    if (onHumanStep || onAgentStep) return { ...ref, alpha: cv.alpha };
+    const step = Math.round(cv.alpha / 0.05) * 0.05;
+    snapped.push(`${field} alpha ${cv.alpha} → ${step.toFixed(2)}`);
     return { ...ref, alpha: Number(step.toFixed(2)) };
   };
   const space = (v: string | number | undefined, field: string): TokenRef => {
