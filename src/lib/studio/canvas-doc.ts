@@ -5,10 +5,10 @@
  * fail with TOKEN_UNKNOWN; a stale `ifRevision` fails with CONFLICT.
  */
 import type { Fill, SceneNode, TokenRef } from "./scene";
-import { gradientDefSchema } from "./scene";
+import { AGENT_ALPHA_STEPS, gradientDefSchema } from "./scene";
 import type { TokenDoc } from "@/lib/design/library/types";
-import { colorOf, isValidHex } from "@/lib/design/library/validate";
-import { normalizeColor } from "@/lib/design/library/color";
+import { colorOf } from "@/lib/design/library/validate";
+import { isValidHex, normalizeColor } from "@/lib/design/library/color";
 import { MacroError, expandApplyPreset, expandTidy, type TidyDensity, type TidyMode } from "./presets";
 
 export interface CanvasDoc {
@@ -150,8 +150,12 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
     }
     const ref = colorName(v.token, field);
     if (v.alpha === undefined) return ref;
+    // Human steps are 0.05; the agent's coarser steps (0.04, 0.12, ...) also pass through.
+    const onHumanStep = Math.abs(v.alpha / 0.05 - Math.round(v.alpha / 0.05)) < 1e-9;
+    const onAgentStep = AGENT_ALPHA_STEPS.some((a) => Math.abs(a - v.alpha) < 1e-9);
+    if (onHumanStep || onAgentStep) return { ...ref, alpha: v.alpha };
     const step = Math.round(v.alpha / 0.05) * 0.05;
-    if (Math.abs(step - v.alpha) > 1e-9) snapped.push(`${field} alpha ${v.alpha} → ${step.toFixed(2)}`);
+    snapped.push(`${field} alpha ${v.alpha} → ${step.toFixed(2)}`);
     return { ...ref, alpha: Number(step.toFixed(2)) };
   };
   const space = (v: string | number | undefined, field: string): TokenRef => {

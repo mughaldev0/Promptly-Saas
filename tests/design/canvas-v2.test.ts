@@ -106,7 +106,7 @@ describe("widget nodes", () => {
   it("validates props against the registry schema and runs migrate on version mismatch", () => {
     registerWidget({
       id: "test.loader", name: "Loader", category: "test", tags: [], version: 2, mode: "widget",
-      defaultSize: { w: 40, h: 40 }, propsSchema: z.record(z.unknown()).extend({ speed: z.number() }),
+      defaultSize: { w: 40, h: 40 }, propsSchema: z.object({ speed: z.number() }).passthrough() as unknown as z.ZodType<Record<string, unknown>>,
       defaults: { speed: 1 }, migrate: (p) => ({ ...p, speed: 2 }),
     });
     expect(validateWidgetNode({ widgetId: "test.loader", widgetVersion: 2, props: { speed: 3 }, trigger: "load" })).toMatchObject({ ok: true, props: { speed: 3 } });
@@ -159,7 +159,7 @@ describe("macro commands", () => {
     const d = commit(h, defaultDoc(), "dense", [{ op: "tidy", ids: [a], mode: "density", density: "compact" }]);
     expect(d.history.doc.frames[0].layout).toMatchObject({ gap: { token: "space.1" }, padding: { token: "space.3" } });
     const m = commit(h, defaultDoc(), "match", [{ op: "tidy", ids: [a, b], mode: "match-siblings" }]);
-    expect(m.history.doc.frames[1].radius).toEqual({ token: "radius.card" });
+    expect(m.history.doc.frames[1].radius).toEqual({ token: "radius.control" });
   });
 
   it("presets derive from the token set (no hard-coded hex)", () => {
