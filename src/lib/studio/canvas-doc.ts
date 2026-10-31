@@ -4,15 +4,51 @@
  * pixel spacing are snapped to the nearest token and reported; unknown tokens
  * fail with TOKEN_UNKNOWN; a stale `ifRevision` fails with CONFLICT.
  */
-import type { SceneNode, TokenRef } from "./scene";
+import type { Fill, SceneNode, TokenRef } from "./scene";
+import { gradientDefSchema } from "./scene";
 import type { TokenDoc } from "@/lib/design/library/types";
-import { colorOf } from "@/lib/design/library/validate";
+import { colorOf, isValidHex } from "@/lib/design/library/validate";
+import { normalizeColor } from "@/lib/design/library/color";
+import { MacroError, expandApplyPreset, expandTidy, type TidyDensity, type TidyMode } from "./presets";
 
-export interface CanvasDoc { name: string; revision: number; frames: SceneNode[] }
+export interface CanvasDoc {
+  name: string;
+  revision: number;
+  frames: SceneNode[];
+  /** Current schema version is 2; v1 documents (absent) migrate on commit. */
+  schemaVersion?: number;
+  meta?: { ignores: { rule: string; nodeId: string }[] };
+}
+
+export const SCHEMA_VERSION = 2;
+
+/** Migrates a v1 document to v2 in place-free form; no data loss. */
+export function migrateDocument(doc: CanvasDoc): CanvasDoc {
+  if (doc.schemaVersion === SCHEMA_VERSION && doc.meta) return doc;
+  return {
+    ...doc,
+    schemaVersion: SCHEMA_VERSION,
+    meta: { ignores: doc.meta?.ignores ?? [] },
+    frames: doc.frames.map(migrateNode),
+  };
+}
+
+const migrateNode = (n: SceneNode): SceneNode => ({
+  ...n,
+  fill: (n.fill as Fill | null) ?? "none",
+  children: n.children.map(migrateNode),
+});
+
+/** Records a dismissed advisor suggestion in meta.ignores. */
+export function addIgnore(doc: CanvasDoc, rule: string, nodeId: string): CanvasDoc {
+  const d = migrateDocument(doc);
+  if (d.meta!.ignores.some((i) => i.rule === rule && i.nodeId === nodeId)) return d;
+  return { ...d, meta: { ignores: [...d.meta!.ignores, { rule, nodeId }] } };
+}
 
 export type NodeInput = Partial<Omit<SceneNode, "children" | "fill" | "stroke" | "radius" | "shadow">> & {
   type: SceneNode["type"]; name: string;
-  fill?: TokenRef | "none" | string; stroke?: TokenRef | "none" | string; radius?: TokenRef | string; shadow?: TokenRef | "none" | string;
+  fill?: Fill | string; stroke?: TokenRef | "none" | string; radius?: TokenRef | string; shadow?: TokenRef | "none" | string;
   gap?: string | number; padding?: string | number; margin?: string | number;
   children?: NodeInput[];
 };
@@ -20,12 +56,14 @@ export type NodeInput = Partial<Omit<SceneNode, "children" | "fill" | "stroke" |
 export type Command =
   | { op: "create_tree"; parent?: string; node: NodeInput }
   | { op: "update"; id: string; set: Partial<NodeInput> }
-  | { op: "delete"; id: string };
+  | { op: "delete"; id: string }
+  | { op: "apply_preset"; ids: string[]; presetId: string }
+  | { op: "tidy"; ids: string[]; mode: TidyMode; density?: TidyDensity };
 
 export interface BatchResult {
   ok: boolean; revision: number; touched: string[]; idMap: Record<string, string>;
   snapped: string[]; warnings: string[];
-  error?: { code: "CONFLICT" | "TOKEN_UNKNOWN" | "NOT_FOUND" | "LIMIT"; message: string; hint?: string; changedIds?: string[] };
+  error?: { code: "CONFLICT" | "TOKEN_UNKNOWN" | "NOT_FOUND" | "LIMIT" | "PRESET_UNKNOWN" | "WIDGET_UNKNOWN"; message: string; hint?: string; changedIds?: string[] };
 }
 
 export interface History { doc: CanvasDoc; past: { label: string; doc: CanvasDoc; touched: string[] }[]; future: { label: string; doc: CanvasDoc }[] }
