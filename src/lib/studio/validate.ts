@@ -32,11 +32,13 @@ function checkFill(fill: Fill, node: SceneNode, tokens: TokenDoc, issues: DocIss
       issues.push({ code: "TOKEN_UNKNOWN", message: `${node.name}.fill references unknown gradient token "${fill.gradient}"`, nodeId: node.id, severity: "error" });
     return;
   }
-  const name = fill.token.replace(/^color\./, "");
+  if (!("token" in fill) || !fill.token) return;
+  const ref = fill as { token: string; alpha?: number };
+  const name = ref.token.replace(/^color\./, "");
   if (!tokens.color[name])
-    issues.push({ code: "TOKEN_UNKNOWN", message: `${node.name}.fill references unknown color token "${fill.token}"`, nodeId: node.id, severity: "error" });
-  if (fill.alpha !== undefined && Math.abs(fill.alpha / ALPHA_STEP - Math.round(fill.alpha / ALPHA_STEP)) > 1e-9)
-    issues.push({ code: "ALPHA_STEP", message: `${node.name}.fill alpha ${fill.alpha} is not a 0.05 step`, nodeId: node.id, severity: "error" });
+    issues.push({ code: "TOKEN_UNKNOWN", message: `${node.name}.fill references unknown color token "${ref.token}"`, nodeId: node.id, severity: "error" });
+  if (ref.alpha !== undefined && Math.abs(ref.alpha / ALPHA_STEP - Math.round(ref.alpha / ALPHA_STEP)) > 1e-9)
+    issues.push({ code: "ALPHA_STEP", message: `${node.name}.fill alpha ${ref.alpha} is not a 0.05 step`, nodeId: node.id, severity: "error" });
 }
 
 /** Validates a document against the token set and the widget registry. */
