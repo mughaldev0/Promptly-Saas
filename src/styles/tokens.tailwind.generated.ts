@@ -74,5 +74,9 @@ export const tokenExtend = {
     "popover": "var(--st-z-popover)",
     "modal": "var(--st-z-modal)",
     "toast": "var(--st-z-toast)"
+  },
+  "backgroundImage": {
+    "st-gradient-soft-surface": "var(--st-gradient-soft-surface)",
+    "st-gradient-accent-glow": "var(--st-gradient-accent-glow)"
   }
 };

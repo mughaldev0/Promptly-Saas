@@ -89,6 +89,8 @@
   --st-z-popover: 40;
   --st-z-modal: 50;
   --st-z-toast: 60;
+  --st-gradient-soft-surface: linear-gradient(180deg in oklch, #ffffff 0%, #f7f8f9 100%);
+  --st-gradient-accent-glow: radial-gradient(in oklch, #0285ff1f 0%, #ffffff 100%);
 }
 .dark {
   --page: #17181a;
@@ -118,4 +120,12 @@
   --st-shadow-btn: 0 0 0 1px var(--line-strong), 0 1px 2px #0000004d;
   --st-shadow-card: 0 0 0 1px var(--line), 0 1px 2px #0003, 0 2px 6px #0003;
   --st-shadow-popover: 0 0 0 1px var(--line), 0 8px 24px #00000066;
+  --st-gradient-soft-surface: linear-gradient(180deg in oklch, #232427 0%, #1f2022 100%);
+  --st-gradient-accent-glow: radial-gradient(in oklch, #3d9aff29 0%, #232427 100%);
+}
+.bg-st-gradient-soft-surface {
+  background-image: var(--st-gradient-soft-surface);
+}
+.bg-st-gradient-accent-glow {
+  background-image: var(--st-gradient-accent-glow);
 }
