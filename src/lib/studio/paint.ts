@@ -42,5 +42,6 @@ export function fillName(fill: Fill): string {
   if (isRawColor(fill)) return `raw ${fill.raw}`;
   if ("gradient" in fill) return `gradient ${fill.gradient}`;
   if ("rawGradient" in fill) return "raw gradient";
-  return fill.token.split(".").pop()! + (fill.alpha !== undefined ? ` @${fill.alpha}` : "");
+  const ref = fill as { token: string; alpha?: number };
+  return ref.token.split(".").pop()! + (ref.alpha !== undefined ? ` @${ref.alpha}` : "");
 }
