@@ -9,7 +9,7 @@ import { defaultDoc } from "@/lib/design/library/builtins";
 import { colorOf } from "@/lib/design/library/validate";
 import { motion as motionTokens } from "@/lib/design/tokens";
 import type { SceneNode, TokenRef } from "@/lib/studio/scene";
-import { commit, createHistory, redo, undo, type BatchResult, type Command, type History, type NodeInput } from "@/lib/studio/canvas-doc";
+import { createHistory, redo, undo, type BatchResult, type Command, type NodeInput } from "@/lib/studio/canvas-doc";
 import { pricingScript } from "@/lib/studio/mock-design-agent";
 import { exportForAI } from "@/lib/studio/export-for-ai";
 import { commitCanvas, getCanvasHistory, resetCanvas, setCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
@@ -238,8 +238,8 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   const snap = useCallback((v: number) => snapValue(v, snapOn), [snapOn]);
 
   const apply = (label: string, ops: Command[], ifRevision?: number) => {
-    const { history, result } = commit(histRef.current, tokens, label, ops, ifRevision);
-    histRef.current = history; setHist(history);
+    const result = commitCanvas(label, ops, ifRevision);
+    histRef.current = getCanvasHistory();
     if (result.ok) setHot(new Set(result.touched));
     return result;
   };
