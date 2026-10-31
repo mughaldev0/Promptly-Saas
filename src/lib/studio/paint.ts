@@ -32,8 +32,8 @@ export function paintBackground(tokens: TokenDoc, fill: Fill, mode: "light" | "d
   const flat = paintColor(tokens, fill, mode);
   if (flat) return flat;
   if (fill === "none" || typeof fill !== "object") return null;
-  if ("gradient" in fill) return `var(${gradientVar(fill.gradient)})`;
-  return gradientToCss(tokens, fill.rawGradient, mode) || null;
+  if ("gradient" in fill) return `var(${gradientVar((fill as { gradient: string }).gradient)})`;
+  return gradientToCss(tokens, (fill as { rawGradient: GradientDef }).rawGradient, mode) || null;
 }
 
 /** Short human/agent-readable name for a fill. */
