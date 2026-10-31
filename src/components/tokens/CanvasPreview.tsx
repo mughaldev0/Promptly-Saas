@@ -487,6 +487,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
             <Btn variant="outline" onClick={() => setHist(redo(getCanvasHistory()))} disabled={!hist.future.length} aria-label="Redo"><Redo2 className="size-4" /></Btn>
             <Btn variant="outline" onClick={() => { setHist(EMPTY()); setLog([]); setSel(undefined); }} disabled={running} aria-label="Reset canvas"><RotateCcw className="size-4" /></Btn>
             <Btn variant="outline" onClick={doExport} aria-label="Export scene JSON"><Download className="size-4" aria-hidden />{exported ? "Exported" : "Export"}</Btn>
+            <Btn variant="outline" onClick={sendToChat} aria-label="Send canvas to Studio chat"><Send className="size-4" aria-hidden />Send to chat</Btn>
             {running
               ? <Btn variant="outline" onClick={() => { stopRef.current = true; }}><Square className="size-4" aria-hidden />Stop</Btn>
               : <Btn variant="primary" onClick={runAgent}><Bot className="size-4" aria-hidden />Design a pricing section</Btn>}
