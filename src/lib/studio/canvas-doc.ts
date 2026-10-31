@@ -70,6 +70,8 @@ export interface History { doc: CanvasDoc; past: { label: string; doc: CanvasDoc
 
 export const MAX_OPS = 40;
 export const MAX_TREE = 120;
+export const MAX_NODES = 500;
+export const MAX_WIDGETS = 60;
 
 const hexToRgb = (h: string) => {
   const m = h.replace("#", "");
@@ -109,9 +111,7 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
   let n = 0;
   const newId = () => { let id: string; do { id = `n${Date.now().toString(36)}${(n++).toString(36)}`; } while (existing.has(id)); existing.add(id); return id; };
 
-  const paint = (v: NodeInput["fill"], field: string): TokenRef | "none" => {
-    if (v === undefined || v === "none") return "none";
-    if (typeof v === "object") v = v.token;
+  const colorName = (v: string, field: string): TokenRef => {
     if (v.startsWith("#")) {
       const name = nearestColor(tokens, v);
       snapped.push(`${field} ${v} → color.${name}`);
@@ -120,6 +120,38 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
     const name = v.replace(/^color\./, "");
     if (!tokens.color[name]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown color token "${v}"`, hint: `Did you mean color.${nearestName(Object.keys(tokens.color), name)}?` });
     return { token: `color.${name}` };
+  };
+
+  const paint = (v: NodeInput["stroke"], field: string): TokenRef | "none" => {
+    if (v === undefined || v === "none") return "none";
+    return colorName(typeof v === "object" ? v.token : v, field);
+  };
+
+  /** fill accepts token colors (with alpha), raw colors and gradient refs. */
+  const fillPaint = (v: NodeInput["fill"], field: string): Fill => {
+    if (v === undefined || v === null || v === "none") return "none";
+    if (typeof v === "string") return colorName(v, field);
+    if ("raw" in v) {
+      const hex = normalizeColor(v.raw);
+      if (!hex || !isValidHex(hex)) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unparseable raw color "${v.raw}" in ${field}` });
+      warnings0.push(`${field} uses a raw color (off-system)`);
+      return { raw: hex };
+    }
+    if ("gradient" in v) {
+      if (!tokens.gradient?.[v.gradient]) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Unknown gradient token "${v.gradient}"`, hint: `Use one of ${Object.keys(tokens.gradient ?? {}).join(", ")}` });
+      return { gradient: v.gradient };
+    }
+    if ("rawGradient" in v) {
+      const parsed = gradientDefSchema.safeParse(v.rawGradient);
+      if (!parsed.success) throw new BatchError({ code: "TOKEN_UNKNOWN", message: `Invalid raw gradient in ${field}: ${parsed.error.issues[0]?.message ?? "invalid"}` });
+      warnings0.push(`${field} uses a raw gradient (off-system)`);
+      return { rawGradient: parsed.data };
+    }
+    const ref = colorName(v.token, field);
+    if (v.alpha === undefined) return ref;
+    const step = Math.round(v.alpha / 0.05) * 0.05;
+    if (Math.abs(step - v.alpha) > 1e-9) snapped.push(`${field} alpha ${v.alpha} → ${step.toFixed(2)}`);
+    return { ...ref, alpha: Number(step.toFixed(2)) };
   };
   const space = (v: string | number | undefined, field: string): TokenRef => {
     if (v === undefined) return { token: "space.0" };
