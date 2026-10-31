@@ -49,6 +49,29 @@ export function modeValue(doc, value, mode) {
 const px = (n) => `${n}px`;
 const bezier = (a) => `cubic-bezier(${a.join(", ")})`;
 
+export function gradientVar(name) {
+  return `--st-gradient-${name}`;
+}
+
+/** Resolves a gradient definition ({kind, angle, stops:[{color, at, alpha?}]}) to CSS for one mode. Stop colors may alias "{color.<name>}". */
+export function gradientToCss(doc, def, mode) {
+  if (!def || !Array.isArray(def.stops)) return "";
+  const stops = def.stops
+    .map((s) => {
+      let c = resolveValue(doc, s.color);
+      if (c && typeof c === "object") c = modeValue(doc, c, mode);
+      if (s.alpha !== undefined && typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) {
+        c += Math.round(s.alpha * 255).toString(16).padStart(2, "0");
+      }
+      return `${c} ${s.at}%`;
+    })
+    .join(", ");
+  const space = def.interpolation === "srgb" ? "in srgb" : "in oklch";
+  if (def.kind === "radial") return `radial-gradient(${space}, ${stops})`;
+  if (def.kind === "conic") return `conic-gradient(from ${def.angle ?? 0}deg ${space}, ${stops})`;
+  return `linear-gradient(${def.angle ?? 180}deg ${space}, ${stops})`;
+}
+
 /** All CSS variables for a token doc, split by mode. */
 export function docToCssVars(doc) {
   const light = {};
@@ -76,6 +99,10 @@ export function docToCssVars(doc) {
   for (const [name, tok] of Object.entries(motion.ease ?? {})) light[`--st-ease-${name}`] = bezier(tok.value);
   if (motion.ease?.["out-expo"]) light["--ease-out-studio"] = bezier(motion.ease["out-expo"].value);
   for (const [name, tok] of Object.entries(doc.z ?? {})) light[`--st-z-${name}`] = String(tok.value);
+  for (const [name, tok] of Object.entries(doc.gradient ?? {})) {
+    light[gradientVar(name)] = gradientToCss(doc, modeValue(doc, tok.value, "light"), "light");
+    dark[gradientVar(name)] = gradientToCss(doc, modeValue(doc, tok.value, "dark"), "dark");
+  }
   return { light, dark };
 }
 
