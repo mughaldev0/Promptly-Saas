@@ -6,6 +6,7 @@ import { ChatPane, type ChatHandlers } from "@/components/studio/ChatPane";
 import { DesignChip } from "@/components/studio/DesignChip";
 import { sceneRegistry } from "@/lib/studio/import-ready";
 import { setStudioEnabled } from "@/lib/studio/flags";
+import { designApplyTool, designGetTreeTool } from "@/lib/studio/design-tools";
 import { WorkspacePanel, type PanelHandlers } from "@/components/studio/WorkspacePanel";
 import { initialState, isWorking, mkId, studioReducer, voiceDurationFor, type ThinkingSpec, type QueuedMessage } from "@/lib/studio-reducer";
 import { addQAStep, generateChain, makeStricter, shorten, type ChainAnswers } from "@/lib/chain";
@@ -252,7 +253,48 @@ export default function Studio() {
   const send = (m: QueuedMessage) => {
     traceStore.beginTurn(m.text);
     if (browsingRef.current.enabled) runBrowsing(m);
+    else if (designRef) runDesignEdit(m);
     else runMessage(m);
+  };
+
+  /* Design attached: the mock agent reads the live canvas and applies one
+     scripted batch through the real design tools, so the edits render on the
+     open builder and every step lands in the Thinking trace. */
+  const runDesignEdit = async (m: QueuedMessage) => {
+    dispatch({ type: "ADD_MESSAGE", message: { id: m.id, kind: "user", text: m.text } });
+    dispatch({ type: "PHASE", phase: "thinking" });
+    think({
+      variant: "Steps",
+      next: "design",
+      override: { done: "Edited the design", rows: [{ primary: "Reading canvas" }, { primary: "Planning edit" }, { primary: "Applying batch" }] },
+    });
+    log("Reading canvas", "design_get_tree");
+    const tree = JSON.parse(String(await designGetTreeTool.invoke({}))) as { ok: boolean; revision?: number; frames?: number };
+    if (!tree.ok) { dispatch({ type: "PHASE", phase: "done" }); return; }
+    log("Applying batch", "design_apply");
+    const title = m.text.trim().slice(0, 40) || "Note";
+    const res = JSON.parse(String(await designApplyTool.invoke({
+      label: `Chat: ${title}`,
+      ifRevision: tree.revision,
+      ops: [{ op: "create_tree", node: {
+        type: "frame", name: `Chat / ${title}`, w: 320, fill: "surface", stroke: "line", radius: "card", gap: "2", padding: "4",
+        children: [{ type: "text", name: "Chat / Text", fill: "ink", text: { value: m.text.trim().slice(0, 120) || title, fontToken: { token: "type.family.sans" }, sizeToken: { token: "type.size.ui" } } }],
+      } }],
+    }))) as { ok: boolean; revision?: number; code?: string; message?: string; snapped?: string[] };
+    if (res.ok) {
+      if (res.snapped?.length) log("Snapped to tokens", `${res.snapped.length} value(s)`);
+      dispatch({
+        type: "ADD_MESSAGE",
+        message: { id: mkId("m"), kind: "assistant", text: `Done — I added a “${title}” frame to the canvas (revision ${res.revision}). Open the builder to see it, or keep describing changes here.` },
+      });
+    } else {
+      log("Design edit failed", res.code);
+      dispatch({
+        type: "ADD_MESSAGE",
+        message: { id: mkId("m"), kind: "assistant", text: `I couldn't apply that edit (${res.code ?? "error"}): ${res.message ?? "unknown error"}` },
+      });
+    }
+    dispatch({ type: "PHASE", phase: "done" });
   };
   const runMessage = (m: QueuedMessage) => {
     if (m.action) { chat.onAction(m.action); return; }
