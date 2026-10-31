@@ -204,6 +204,10 @@ function makeCtx(tokens: TokenDoc, existing: Set<string>) {
 }
 
 const count = (n: NodeInput): number => 1 + (n.children ?? []).reduce((s, c) => s + count(c), 0);
+const countWhere = (n: NodeInput, pred: (n: NodeInput) => boolean): number =>
+  (pred(n) ? 1 : 0) + (n.children ?? []).reduce((s, c) => s + countWhere(c, pred), 0);
+const countNodes = (nodes: SceneNode[], pred: (n: SceneNode) => boolean): number =>
+  nodes.reduce((s, n) => s + (pred(n) ? 1 : 0) + countNodes(n.children, pred), 0);
 
 function findIn(nodes: SceneNode[], id: string): { node: SceneNode; list: SceneNode[] } | null {
   for (const n of nodes) {
@@ -226,13 +230,31 @@ export function applyBatch(doc: CanvasDoc, tokens: TokenDoc, ops: Command[], ifR
     return fail({ code: "CONFLICT", message: `Document changed (revision ${ifRevision} → ${doc.revision}).`, hint: "Re-read the changed nodes, adapt, then retry with the new revision.", changedIds: changedSince });
   if (ops.length > MAX_OPS) return fail({ code: "LIMIT", message: `Max ${MAX_OPS} ops per batch.` });
 
-  const next: CanvasDoc = structuredClone(doc);
+  const next: CanvasDoc = structuredClone(migrateDocument(doc));
   const ctx = makeCtx(tokens, allIds(next.frames));
   const touched: string[] = [], idMap: Record<string, string> = {}, warnings: string[] = [];
+
+  // Macro commands expand into plain update ops (still one atomic batch).
+  let expanded: Command[];
   try {
-    for (const op of ops) {
+    expanded = ops.flatMap((op): Command[] => {
+      if (op.op === "apply_preset") return expandApplyPreset(op.ids, op.presetId, tokens);
+      if (op.op === "tidy") return expandTidy(op.ids, op.mode, op.density, next.frames);
+      return [op];
+    });
+  } catch (e) {
+    if (e instanceof MacroError) return fail({ code: e.code, message: e.message });
+    throw e;
+  }
+
+  try {
+    for (const op of expanded) {
       if (op.op === "create_tree") {
         if (count(op.node) > MAX_TREE) throw new BatchError({ code: "LIMIT", message: `create_tree is capped at ${MAX_TREE} nodes.` });
+        if (allIds(next.frames).size + count(op.node) > MAX_NODES) throw new BatchError({ code: "LIMIT", message: `Documents are capped at ${MAX_NODES} nodes.` });
+        const widgetsIn = countWhere(op.node, (nd) => nd.type === "widget");
+        if (widgetsIn && countNodes(next.frames, (nd) => nd.type === "widget") + widgetsIn > MAX_WIDGETS)
+          throw new BatchError({ code: "LIMIT", message: `Documents are capped at ${MAX_WIDGETS} widgets.` });
         const node = ctx.build(op.node, idMap, touched);
         const parentId = op.parent && (idMap[op.parent] ?? op.parent);
         if (!parentId) next.frames.push(node);
