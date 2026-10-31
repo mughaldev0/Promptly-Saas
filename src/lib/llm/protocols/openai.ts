@@ -5,7 +5,6 @@
  */
 
 import { jsonRepair, safeJsonParse } from "@/lib/utils/ai";
-import { LlmError } from "../normalize-errors";
 import type { SseEvent } from "../sse";
 import type {
   LlmContentPart,
