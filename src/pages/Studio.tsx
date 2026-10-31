@@ -414,8 +414,17 @@ export default function Studio() {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <motion.div layout transition={{ type: "spring", stiffness: 420, damping: 38 }} className="min-w-0 flex-1">
-          <ChatPane state={state} h={chat} initialIdea={initialIdea} browsing={browsing} />
+        <motion.div layout transition={{ type: "spring", stiffness: 420, damping: 38 }} className="flex min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1">
+            <ChatPane state={state} h={chat} initialIdea={initialIdea} browsing={browsing} />
+          </div>
+          {designRef && (
+            <DesignChip
+              sceneId={designRef}
+              frames={sceneRegistry.get(designRef)?.frames.length ?? 0}
+              onRemove={() => setDesignRef(null)}
+            />
+          )}
         </motion.div>
 
         {/* Desktop workspace */}
