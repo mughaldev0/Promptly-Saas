@@ -173,6 +173,22 @@ const META: Record<string, Meta> = {
     requires: ["design"],
     examples: [{ input: { sceneId: "scene_fixture" }, output: { ok: true, summary: "..." } }],
   },
+  design_get_tree: {
+    tags: ["design", "canvas", "scene", "tree", "read"],
+    sideEffects: "read",
+    costHint: "low",
+    idempotent: true,
+    requires: ["design"],
+    examples: [{ input: {}, output: { ok: true, revision: 3, summary: "..." } }],
+  },
+  design_apply: {
+    tags: ["design", "canvas", "scene", "edit", "write"],
+    sideEffects: "write",
+    costHint: "med",
+    idempotent: false,
+    requires: ["design"],
+    examples: [{ input: { label: "Add header", ops: [{ op: "create_tree", node: { type: "frame", name: "Header" } }], ifRevision: 0 }, output: { ok: true, revision: 1 } }],
+  },
   ask_user_questions: {
     tags: ["ask", "question", "clarify", "user"],
     sideEffects: "none",

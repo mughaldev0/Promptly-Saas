@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type PointerEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, Bot, ChevronRight, Circle, Copy, Download, Frame, Grid3X3, Hand, Magnet, Maximize, Minus,
-  MousePointer2, PanelLeft, PanelRight, Plus, Redo2, RotateCcw, Square, Trash2, Type, Undo2,
+  MousePointer2, PanelLeft, PanelRight, Plus, Redo2, RotateCcw, Send, Square, Trash2, Type, Undo2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { defaultDoc } from "@/lib/design/library/builtins";
 import { colorOf } from "@/lib/design/library/validate";
 import { motion as motionTokens } from "@/lib/design/tokens";
 import type { SceneNode, TokenRef } from "@/lib/studio/scene";
-import { commit, createHistory, redo, undo, type BatchResult, type Command, type History, type NodeInput } from "@/lib/studio/canvas-doc";
+import { createHistory, redo, undo, type BatchResult, type Command, type NodeInput } from "@/lib/studio/canvas-doc";
 import { pricingScript } from "@/lib/studio/mock-design-agent";
 import { exportForAI } from "@/lib/studio/export-for-ai";
+import { CANVAS_SCENE_ID, commitCanvas, exportCanvasScene, getCanvasHistory, setCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
+import { setStudioEnabled } from "@/lib/studio/flags";
 import { DEFAULT_VIEW, GRID, MAX_ZOOM, MIN_ZOOM, normalizeRect, screenToWorld, snapValue, zoomAtPoint, zoomTo, type View } from "@/lib/studio/canvas-view";
 import { Btn, Pill, inputClass } from "./parts";
 
@@ -204,8 +207,10 @@ const CREATE_ITEMS: { tool: ShapeTool; label: string }[] = [
 
 /** Internal builder preview of the design canvas. Not public. */
 export function CanvasPreview({ onBack }: { onBack?: () => void }) {
-  const [hist, setHist] = useState<History>(EMPTY);
+  /* Shared canvas session: the design agent tools edit the same document. */
+  const hist = useSyncExternalStore(subscribeCanvas, getCanvasHistory);
   const histRef = useRef(hist); histRef.current = hist;
+  const setHist = setCanvasHistory;
   const [sel, setSel] = useState<string>();
   const [hot, setHot] = useState<Set<string>>(new Set());
   const [log, setLog] = useState<{ label: string; note: string; result: BatchResult }[]>([]);
@@ -235,8 +240,8 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   const snap = useCallback((v: number) => snapValue(v, snapOn), [snapOn]);
 
   const apply = (label: string, ops: Command[], ifRevision?: number) => {
-    const { history, result } = commit(histRef.current, tokens, label, ops, ifRevision);
-    histRef.current = history; setHist(history);
+    const result = commitCanvas(label, ops, ifRevision);
+    histRef.current = getCanvasHistory();
     if (result.ok) setHot(new Set(result.touched));
     return result;
   };
@@ -314,7 +319,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
       if (e.key === "Escape") { setMenu(null); setSel(undefined); setTool("select"); return; }
       if (e.key === " " && !e.repeat) { e.preventDefault(); setSpaceDown(true); return; }
       if (!(e.metaKey || e.ctrlKey)) return;
-      if (e.key.toLowerCase() === "z") { e.preventDefault(); setHist((h) => (e.shiftKey ? redo(h) : undo(h))); }
+      if (e.key.toLowerCase() === "z") { e.preventDefault(); setHist(e.shiftKey ? redo(getCanvasHistory()) : undo(getCanvasHistory())); }
       if (e.key.toLowerCase() === "d" && selected) { e.preventDefault(); apply("Duplicate", [{ op: "create_tree", node: toInput(selected) }]); }
     };
     const onUp = (e: KeyboardEvent) => { if (e.key === " ") setSpaceDown(false); };
@@ -442,6 +447,16 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
     setView((v) => zoomTo(v, v.zoom * factor, r.width / 2, r.height / 2));
   };
 
+  const navigate = useNavigate();
+
+  /* Chat handoff: snapshot the canvas into the scene registry, enable the
+     canvas tools, then open Studio with the scene attached. */
+  const sendToChat = () => {
+    exportCanvasScene();
+    setStudioEnabled(true);
+    navigate(`/studio?design=${CANVAS_SCENE_ID}`);
+  };
+
   const doExport = async () => {
     const out = await exportForAI({ id: "canvas", frames: hist.doc.frames, tokensSetId: "current" }, tokens);
     const blob = new Blob([out.sceneJson], { type: "application/json" });
@@ -468,10 +483,11 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Btn variant="icon" onClick={() => setLayersOpen((v) => !v)} aria-label={layersOpen ? "Hide layers panel" : "Show layers panel"} aria-pressed={layersOpen}><PanelLeft className="size-4" /></Btn>
             <Btn variant="icon" onClick={() => setPropsOpen((v) => !v)} aria-label={propsOpen ? "Hide properties panel" : "Show properties panel"} aria-pressed={propsOpen}><PanelRight className="size-4" /></Btn>
-            <Btn variant="outline" onClick={() => setHist(undo)} disabled={!hist.past.length} aria-label="Undo"><Undo2 className="size-4" /></Btn>
-            <Btn variant="outline" onClick={() => setHist(redo)} disabled={!hist.future.length} aria-label="Redo"><Redo2 className="size-4" /></Btn>
+            <Btn variant="outline" onClick={() => setHist(undo(getCanvasHistory()))} disabled={!hist.past.length} aria-label="Undo"><Undo2 className="size-4" /></Btn>
+            <Btn variant="outline" onClick={() => setHist(redo(getCanvasHistory()))} disabled={!hist.future.length} aria-label="Redo"><Redo2 className="size-4" /></Btn>
             <Btn variant="outline" onClick={() => { setHist(EMPTY()); setLog([]); setSel(undefined); }} disabled={running} aria-label="Reset canvas"><RotateCcw className="size-4" /></Btn>
             <Btn variant="outline" onClick={doExport} aria-label="Export scene JSON"><Download className="size-4" aria-hidden />{exported ? "Exported" : "Export"}</Btn>
+            <Btn variant="outline" onClick={sendToChat} aria-label="Send canvas to Studio chat"><Send className="size-4" aria-hidden />Send to chat</Btn>
             {running
               ? <Btn variant="outline" onClick={() => { stopRef.current = true; }}><Square className="size-4" aria-hidden />Stop</Btn>
               : <Btn variant="primary" onClick={runAgent}><Bot className="size-4" aria-hidden />Design a pricing section</Btn>}
@@ -545,7 +561,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
             ))}
             {draw && draw.w + draw.h > 0 && (
               <div aria-hidden className="pointer-events-none absolute outline outline-2 outline-st-accent"
-                style={{ left: draw.x, top: draw.y, width: draw.w, height: draw.h }} />
+                style={{ left: draw.x, top: draw.y, width: draw.w, height: draw.h, borderRadius: tool === "ellipse" ? "50%" : 0 }} />
             )}
           </div>
           <div className="pointer-events-none absolute left-2 top-2 z-sticky flex flex-col gap-1" aria-live="polite">
