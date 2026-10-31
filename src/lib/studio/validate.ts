@@ -4,7 +4,7 @@
  * off-system warnings, not errors.
  */
 import type { TokenDoc } from "@/lib/design/library/types";
-import { walk, type Fill, type SceneNode } from "./scene";
+import { AGENT_ALPHA_STEPS, walk, type Fill, type SceneNode } from "./scene";
 import { MAX_NODES, MAX_WIDGETS, type CanvasDoc } from "./canvas-doc";
 import { validateWidgetNode } from "@/lib/canvas/widgets/registry";
 
@@ -37,7 +37,11 @@ function checkFill(fill: Fill, node: SceneNode, tokens: TokenDoc, issues: DocIss
   const name = ref.token.replace(/^color\./, "");
   if (!tokens.color[name])
     issues.push({ code: "TOKEN_UNKNOWN", message: `${node.name}.fill references unknown color token "${ref.token}"`, nodeId: node.id, severity: "error" });
-  if (ref.alpha !== undefined && Math.abs(ref.alpha / ALPHA_STEP - Math.round(ref.alpha / ALPHA_STEP)) > 1e-9)
+  if (
+    ref.alpha !== undefined &&
+    Math.abs(ref.alpha / ALPHA_STEP - Math.round(ref.alpha / ALPHA_STEP)) > 1e-9 &&
+    !AGENT_ALPHA_STEPS.some((a) => Math.abs(a - ref.alpha!) < 1e-9)
+  )
     issues.push({ code: "ALPHA_STEP", message: `${node.name}.fill alpha ${ref.alpha} is not a 0.05 step`, nodeId: node.id, severity: "error" });
 }
 
