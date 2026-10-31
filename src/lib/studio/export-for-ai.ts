@@ -85,9 +85,10 @@ export function sceneToHtmlSketch(scene: Scene): string {
 function resolve(doc: TokenDoc, ref: SceneNode["fill"] | TokenRef | "none", mode: "light" | "dark"): string | null {
   if (ref === "none" || typeof ref !== "object") return null;
   if ("gradient" in ref || "rawGradient" in ref) return null; // canvas 2D has no CSS gradients; the summary carries them
-  if ("raw" in ref) return ref.raw;
-  if (!ref.token.startsWith("color.")) return null;
-  return paintColor(doc, ref, mode);
+  if ("raw" in ref) return (ref as { raw: string }).raw;
+  const cr = ref as TokenRef;
+  if (!cr.token.startsWith("color.")) return null;
+  return paintColor(doc, cr, mode);
 }
 
 async function renderFrame(frame: SceneNode, doc: TokenDoc): Promise<Blob | null> {
