@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
+  AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd, AlignHorizontalJustifyStart, AlignHorizontalSpaceAround,
+  AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, AlignVerticalSpaceAround,
   ArrowLeft, Bot, ChevronRight, Circle, Copy, Download, Frame, Grid3X3, Hand, Magnet, Maximize, Minus,
   MousePointer2, PanelLeft, PanelRight, Plus, Redo2, RotateCcw, Send, Square, Trash2, Type, Undo2,
 } from "lucide-react";
@@ -17,7 +19,27 @@ import { CANVAS_SCENE_ID, commitCanvas, exportCanvasScene, getCanvasHistory, set
 import { isColorRef, paintBackground, paintColor } from "@/lib/studio/paint";
 import { setStudioEnabled } from "@/lib/studio/flags";
 import { DEFAULT_VIEW, GRID, MAX_ZOOM, MIN_ZOOM, normalizeRect, screenToWorld, snapValue, zoomAtPoint, zoomTo, type View } from "@/lib/studio/canvas-view";
+import { HANDLES, alignOps, marqueeHits, nudgeOps, resizeRect, rotationAt, type Align, type Handle, type Rect } from "@/lib/studio/transform";
 import { Btn, Pill, inputClass } from "./parts";
+
+const ALIGN_BUTTONS: [Align, typeof AlignHorizontalJustifyStart, string][] = [
+  ["left", AlignHorizontalJustifyStart, "Align left"],
+  ["hcenter", AlignHorizontalJustifyCenter, "Align horizontal centers"],
+  ["right", AlignHorizontalJustifyEnd, "Align right"],
+  ["top", AlignVerticalJustifyStart, "Align top"],
+  ["vcenter", AlignVerticalJustifyCenter, "Align vertical centers"],
+  ["bottom", AlignVerticalJustifyEnd, "Align bottom"],
+  ["hdistribute", AlignHorizontalSpaceAround, "Distribute horizontally"],
+  ["vdistribute", AlignVerticalSpaceAround, "Distribute vertically"],
+];
+
+/** Handle anchor inside the selection box, as percentage offsets. */
+function handlePos(h: Handle): CSSProperties {
+  return {
+    left: h.includes("w") ? "0%" : h.includes("e") ? "100%" : "50%",
+    top: h.includes("n") ? "0%" : h.includes("s") ? "100%" : "50%",
+  };
+}
 
 const tokens = defaultDoc();
 const leaf = (r: TokenRef) => r.token.split(".").slice(r.token.startsWith("type.") ? 2 : 1).join(".");
@@ -140,22 +162,22 @@ function LayerRow({ n, depth, sel, open, onToggle, onSelect }: {
 
 interface DragState { id: string; startX: number; startY: number; baseX: number; baseY: number; dx: number; dy: number }
 
-function NodeView({ n, sel, hot, drag, zoom, top, onSelect, onDragStart, onMenu }: {
-  n: SceneNode; sel?: string; hot: Set<string>; drag: DragState | null; zoom: number; top?: boolean;
-  onSelect: (id: string) => void; onDragStart: (e: PointerEvent, n: SceneNode) => void;
+function NodeView({ n, sel, extra, hot, drag, zoom, top, onSelect, onDragStart, onMenu }: {
+  n: SceneNode; sel?: string; extra: Set<string>; hot: Set<string>; drag: DragState | null; zoom: number; top?: boolean;
+  onSelect: (id: string, additive?: boolean) => void; onDragStart: (e: PointerEvent, n: SceneNode) => void;
   onMenu: (e: React.MouseEvent, n: SceneNode) => void;
 }) {
   const El = n.type === "text" ? "p" : "div";
   const style = nodeStyle(n);
   if (drag?.id === n.id) style.transform = `translate(${drag.baseX + drag.dx / zoom}px, ${drag.baseY + drag.dy / zoom}px)`;
   return (
-    <El style={style} onClick={(e) => { e.stopPropagation(); onSelect(n.id); }}
+    <El style={style} onClick={(e) => { e.stopPropagation(); if (!e.shiftKey) onSelect(n.id); }}
       onPointerDown={(e) => onDragStart(e, n)}
       onContextMenu={(e) => onMenu(e, n)}
       className={cn("cursor-default outline-offset-2 transition-colors duration-micro", top && "absolute left-0 top-0",
-        sel === n.id ? "outline outline-2 outline-st-accent" : hot.has(n.id) ? "outline outline-1 outline-green" : "outline-none")}>
+        sel === n.id ? "outline outline-2 outline-st-accent" : extra.has(n.id) ? "outline outline-1 outline-st-accent" : hot.has(n.id) ? "outline outline-1 outline-green" : "outline-none")}>
       {n.text?.value}
-      {n.children.map((c) => <NodeView key={c.id} n={c} sel={sel} hot={hot} drag={drag} zoom={zoom} onSelect={onSelect} onDragStart={onDragStart} onMenu={onMenu} />)}
+      {n.children.map((c) => <NodeView key={c.id} n={c} sel={sel} extra={extra} hot={hot} drag={drag} zoom={zoom} onSelect={onSelect} onDragStart={onDragStart} onMenu={onMenu} />)}
     </El>
   );
 }
@@ -239,6 +261,21 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLCanvasElement>(null);
   const selected = useMemo(() => find(hist.doc.frames, sel), [hist, sel]);
+  /* Multi-selection: `sel` is the primary node, `extra` holds the rest (Shift-click / marquee / Ctrl+A). */
+  const [extra, setExtra] = useState<Set<string>>(new Set());
+  const [marquee, setMarquee] = useState<Rect | null>(null);
+  const selIds = useMemo(() => (sel ? [sel, ...[...extra].filter((id) => id !== sel)] : [...extra]), [sel, extra]);
+  const selRects = useMemo(
+    () => selIds.map((id) => find(hist.doc.frames, id)).filter((n): n is SceneNode => !!n).map((n) => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h })),
+    [hist, selIds],
+  );
+  const selectNode = (id: string, additive = false) => {
+    if (!additive) { setSel(id); setExtra(new Set()); return; }
+    const all = new Set(selIds);
+    if (all.has(id)) all.delete(id); else all.add(id);
+    const arr = [...all];
+    setSel(arr[arr.length - 1]); setExtra(new Set(arr.slice(0, -1)));
+  };
 
   const snap = useCallback((v: number) => snapValue(v, snapOn), [snapOn]);
 
@@ -319,17 +356,26 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.key === "Escape") { setMenu(null); setSel(undefined); setTool("select"); return; }
+      if (e.key === "Escape") { setMenu(null); setSel(undefined); setExtra(new Set()); setTool("select"); return; }
       if (e.key === " " && !e.repeat) { e.preventDefault(); setSpaceDown(true); return; }
+      if (e.key.startsWith("Arrow") && selRects.length) { e.preventDefault(); apply("Nudge", nudgeOps(selRects, e.key, e.shiftKey, GRID)); return; }
+      if ((e.key === "Delete" || e.key === "Backspace") && selIds.length) {
+        e.preventDefault(); apply("Delete", selIds.map((id) => ({ op: "delete", id }))); setSel(undefined); setExtra(new Set()); return;
+      }
       if (!(e.metaKey || e.ctrlKey)) return;
       if (e.key.toLowerCase() === "z") { e.preventDefault(); setHist(e.shiftKey ? redo(getCanvasHistory()) : undo(getCanvasHistory())); }
       if (e.key.toLowerCase() === "d" && selected) { e.preventDefault(); apply("Duplicate", [{ op: "create_tree", node: toInput(selected) }]); }
+      if (e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        const [first, ...rest] = histRef.current.doc.frames.map((f) => f.id);
+        setSel(first); setExtra(new Set(rest));
+      }
     };
     const onUp = (e: KeyboardEvent) => { if (e.key === " ") setSpaceDown(false); };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onUp);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onUp); };
-  }, [selected]);
+  }, [selected, selIds, selRects]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canvasPoint = (clientX: number, clientY: number) => {
     const r = canvasRef.current?.getBoundingClientRect();
@@ -341,7 +387,8 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   const onDragStart = (e: PointerEvent, n: SceneNode) => {
     if (tool !== "select" || spaceDown || e.button !== 0) return;
     e.stopPropagation();
-    setSel(n.id);
+    if (e.shiftKey) { selectNode(n.id, true); return; }
+    if (!selIds.includes(n.id)) { setSel(n.id); setExtra(new Set()); }
     setDrag({ id: n.id, startX: e.clientX, startY: e.clientY, baseX: n.x, baseY: n.y, dx: 0, dy: 0 });
   };
   useEffect(() => {
@@ -382,12 +429,79 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
   const onCanvasPointerDown = (e: PointerEvent) => {
     if (e.button === 1 || tool === "hand" || (spaceDown && tool === "select")) { e.preventDefault(); startPan(e); return; }
     if (e.button !== 0) return;
+    const p = canvasPoint(e.clientX, e.clientY);
     if (tool !== "select") {
-      const p = canvasPoint(e.clientX, e.clientY);
       drawRef.current = { x0: p.x, y0: p.y };
       setDraw({ x: snap(p.x), y: snap(p.y), w: 0, h: 0 });
+      return;
     }
+    // Empty-canvas drag in select mode: marquee (Shift adds to the selection).
+    marqueeRef.current = { x0: p.x, y0: p.y, additive: e.shiftKey };
+    if (!e.shiftKey) { setSel(undefined); setExtra(new Set()); }
+    setMarquee({ x: p.x, y: p.y, w: 0, h: 0 });
   };
+
+  /* Marquee selection over top-level frames. */
+  const marqueeRef = useRef<{ x0: number; y0: number; additive: boolean } | null>(null);
+  useEffect(() => {
+    if (!marquee) return;
+    const move = (e: globalThis.PointerEvent) => {
+      const m0 = marqueeRef.current;
+      if (!m0) return;
+      const p = canvasPoint(e.clientX, e.clientY);
+      setMarquee(normalizeRect(m0.x0, m0.y0, p.x, p.y));
+    };
+    const up = () => {
+      const m0 = marqueeRef.current;
+      marqueeRef.current = null;
+      setMarquee((m) => {
+        if (m && m0) {
+          const ids = marqueeHits(histRef.current.doc.frames, m);
+          if (ids.length) {
+            const all = new Set([...(m0.additive ? [...extra, ...(sel ? [sel] : [])] : []), ...ids]);
+            const [primary, ...rest] = [...all].reverse();
+            setSel(primary); setExtra(new Set(rest));
+          }
+        }
+        return null;
+      });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+  }, [marquee !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* Free transform: 8 resize handles (Shift = ratio, Alt = from center) and a rotate knob (Shift = 15°). */
+  const xfRef = useRef<{ handle: Handle | "rotate"; id: string; base: Rect; startX: number; startY: number } | null>(null);
+  const [xfPreview, setXfPreview] = useState<(Rect & { rotation?: number }) | null>(null);
+  const startTransform = (e: PointerEvent, handle: Handle | "rotate") => {
+    if (!selected || e.button !== 0) return;
+    e.stopPropagation(); e.preventDefault();
+    const p = canvasPoint(e.clientX, e.clientY);
+    xfRef.current = { handle, id: selected.id, base: { x: selected.x, y: selected.y, w: selected.w, h: selected.h }, startX: p.x, startY: p.y };
+    setXfPreview({ ...xfRef.current.base, rotation: selected.rotation });
+  };
+  useEffect(() => {
+    if (!xfPreview) return;
+    const compute = (e: globalThis.PointerEvent) => {
+      const x = xfRef.current;
+      if (!x) return null;
+      const p = canvasPoint(e.clientX, e.clientY);
+      if (x.handle === "rotate") return { ...x.base, rotation: rotationAt(x.base.x + x.base.w / 2, x.base.y + x.base.h / 2, p.x, p.y, e.shiftKey) };
+      const r: Rect & { rotation?: number } = resizeRect(x.base, x.handle, p.x - x.startX, p.y - x.startY, { keepRatio: e.shiftKey, fromCenter: e.altKey });
+      return snapOn ? { x: snap(r.x), y: snap(r.y), w: Math.max(GRID, snap(r.w)), h: Math.max(GRID, snap(r.h)) } : r;
+    };
+    const move = (e: globalThis.PointerEvent) => { const r = compute(e); if (r) setXfPreview(r); };
+    const up = (e: globalThis.PointerEvent) => {
+      const x = xfRef.current, r = compute(e);
+      xfRef.current = null;
+      setXfPreview(null);
+      if (x && r) apply(x.handle === "rotate" ? "Rotate" : "Resize", [{ op: "update", id: x.id, set: x.handle === "rotate" ? { rotation: r.rotation ?? 0 } : { x: r.x, y: r.y, w: r.w, h: r.h } }]);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+  }, [xfPreview !== null, snapOn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!draw) return;
     const move = (e: globalThis.PointerEvent) => {
@@ -472,6 +586,10 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
     setTimeout(() => setExported(false), 1500);
   };
 
+  const isTop = !!selected && hist.doc.frames.some((f) => f.id === selected.id);
+  const handleBox = selIds.length === 1 && selected && isTop
+    ? (xfPreview ?? { x: selected.x, y: selected.y, w: selected.w, h: selected.h, rotation: selected.rotation })
+    : null;
   const ly = selected?.layout;
   const cursor = panning ? "cursor-grabbing" : tool === "hand" || spaceDown ? "cursor-grab" : tool !== "select" ? "cursor-crosshair" : "cursor-default";
 
@@ -544,7 +662,7 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
           <aside className="flex w-52 shrink-0 flex-col gap-1 overflow-y-auto rounded-control bg-st-surface p-2 shadow-st-hairline" aria-label="Layers">
             <span className="text-micro font-medium text-ink-2">Layers</span>
             {hist.doc.frames.length
-              ? hist.doc.frames.map((f) => <LayerRow key={f.id} n={f} depth={0} sel={sel} open={open} onToggle={(id) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }))} onSelect={setSel} />)
+              ? hist.doc.frames.map((f) => <LayerRow key={f.id} n={f} depth={0} sel={sel} open={open} onToggle={(id) => setOpen((o) => ({ ...o, [id]: !(o[id] ?? true) }))} onSelect={(id) => selectNode(id)} />)
               : <span className="text-micro text-ink-3">Empty</span>}
           </aside>
         )}
@@ -554,17 +672,35 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
           className={cn("relative min-h-0 flex-1 select-none overflow-hidden rounded-control shadow-st-hairline", cursor)}
           style={{ background: colorOf(tokens, canvasBg, isDark() ? "dark" : "light") }}
           onPointerDown={onCanvasPointerDown}
-          onClick={() => { if (tool === "select") setSel(undefined); }}
           onContextMenu={(e) => openMenu(e)}
           onDragOver={(e) => e.preventDefault()} onDrop={onCanvasDrop}>
           <canvas ref={gridRef} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
           <div className="absolute left-0 top-0" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`, transformOrigin: "0 0" }}>
             {hist.doc.frames.map((f) => (
-              <NodeView key={f.id} n={f} sel={sel} hot={hot} drag={drag} zoom={view.zoom} top onSelect={setSel} onDragStart={onDragStart} onMenu={(e, n) => openMenu(e, n.id)} />
+              <NodeView key={f.id} n={f} sel={sel} extra={extra} hot={hot} drag={drag} zoom={view.zoom} top onSelect={selectNode} onDragStart={onDragStart} onMenu={(e, n) => openMenu(e, n.id)} />
             ))}
             {draw && draw.w + draw.h > 0 && (
               <div aria-hidden className="pointer-events-none absolute outline outline-2 outline-st-accent"
                 style={{ left: draw.x, top: draw.y, width: draw.w, height: draw.h, borderRadius: tool === "ellipse" ? "50%" : 0 }} />
+            )}
+            {marquee && (
+              <div aria-hidden data-testid="marquee" className="pointer-events-none absolute bg-st-accent/10 outline outline-1 outline-st-accent"
+                style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} />
+            )}
+            {handleBox && !drag && tool === "select" && (
+              <div className="pointer-events-none absolute outline outline-1 outline-st-accent"
+                style={{ left: handleBox.x, top: handleBox.y, width: handleBox.w, height: handleBox.h, transform: handleBox.rotation ? `rotate(${handleBox.rotation}deg)` : undefined }}>
+                {HANDLES.map((h) => (
+                  <span key={h} role="presentation" data-handle={h}
+                    onPointerDown={(e) => startTransform(e, h)}
+                    className="pointer-events-auto absolute rounded-chip bg-st-surface outline outline-1 outline-st-accent"
+                    style={{ ...handlePos(h), width: 8 / view.zoom, height: 8 / view.zoom, margin: -4 / view.zoom, cursor: `${h}-resize` }} />
+                ))}
+                <span role="presentation" data-handle="rotate" title="Rotate (Shift snaps 15°)"
+                  onPointerDown={(e) => startTransform(e, "rotate")}
+                  className="pointer-events-auto absolute left-1/2 cursor-grab rounded-chip bg-st-accent"
+                  style={{ top: -24 / view.zoom, width: 8 / view.zoom, height: 8 / view.zoom, marginLeft: -4 / view.zoom }} />
+              </div>
             )}
           </div>
           <div className="pointer-events-none absolute left-2 top-2 z-sticky flex flex-col gap-1" aria-live="polite">
@@ -610,6 +746,18 @@ export function CanvasPreview({ onBack }: { onBack?: () => void }) {
         {propsOpen && (
           <aside className="flex w-64 shrink-0 flex-col gap-3 overflow-y-auto rounded-control bg-st-surface p-3 shadow-st-hairline" aria-label="Properties">
             <span className="text-micro font-medium text-ink-2">Properties</span>
+            {selRects.length > 1 && (
+              <div className="flex flex-col gap-1" role="toolbar" aria-label="Align selection">
+                <span className="text-micro text-ink-3">{selRects.length} selected · Align</span>
+                <div className="flex flex-wrap gap-1">
+                  {ALIGN_BUTTONS.map(([mode, Icon, label]) => (
+                    <Btn key={mode} variant="icon" aria-label={label} title={label}
+                      disabled={(mode === "hdistribute" || mode === "vdistribute") && selRects.length < 3}
+                      onClick={() => apply(label, alignOps(selRects, mode))}><Icon className="size-4" aria-hidden /></Btn>
+                  ))}
+                </div>
+              </div>
+            )}
             {selected ? (
               <div className="flex flex-col gap-3 text-micro text-ink-2">
                 <label className="flex flex-col gap-1"><span className="text-micro text-ink-3">Name</span>

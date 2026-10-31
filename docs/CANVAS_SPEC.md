@@ -44,3 +44,9 @@ Gradients exist ONLY as (a) gradient tokens (the `gradient` group in `design/tok
 ## Non-goals (unchanged)
 
 Skew, flip, scale-children (creates off-scale values), boolean ops, components and variants, keyframe timelines. Gradient **text** stays banned.
+
+## Phase 1 — Free transform (implemented)
+
+- `src/lib/studio/transform.ts` (pure): `resizeRect` (8 handles, Shift keeps ratio, Alt from center, 8px minimum), `rotationAt` (Shift snaps 15°), `marqueeHits`, `alignOps` (left/center/right/top/middle/bottom, distribute ≥3), `nudgeOps` (1px / Shift = grid step).
+- Editor: Shift-click toggles multi-selection, empty-canvas drag draws a marquee, Ctrl/Cmd+A selects all frames, arrows nudge, Delete removes the selection, top-level frames get resize handles and a rotate knob. Every gesture commits one atomic batch (one undo step) through the existing session.
+- Properties shows an Align toolbar when two or more frames are selected.
