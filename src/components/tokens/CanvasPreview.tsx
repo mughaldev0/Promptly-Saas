@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type PointerEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, Bot, ChevronRight, Circle, Copy, Download, Frame, Grid3X3, Hand, Magnet, Maximize, Minus,
-  MousePointer2, PanelLeft, PanelRight, Plus, Redo2, RotateCcw, Square, Trash2, Type, Undo2,
+  MousePointer2, PanelLeft, PanelRight, Plus, Redo2, RotateCcw, Send, Square, Trash2, Type, Undo2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { defaultDoc } from "@/lib/design/library/builtins";
@@ -12,7 +13,8 @@ import type { SceneNode, TokenRef } from "@/lib/studio/scene";
 import { createHistory, redo, undo, type BatchResult, type Command, type NodeInput } from "@/lib/studio/canvas-doc";
 import { pricingScript } from "@/lib/studio/mock-design-agent";
 import { exportForAI } from "@/lib/studio/export-for-ai";
-import { commitCanvas, getCanvasHistory, setCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
+import { CANVAS_SCENE_ID, commitCanvas, exportCanvasScene, getCanvasHistory, setCanvasHistory, subscribeCanvas } from "@/lib/studio/canvas-session";
+import { setStudioEnabled } from "@/lib/studio/flags";
 import { DEFAULT_VIEW, GRID, MAX_ZOOM, MIN_ZOOM, normalizeRect, screenToWorld, snapValue, zoomAtPoint, zoomTo, type View } from "@/lib/studio/canvas-view";
 import { Btn, Pill, inputClass } from "./parts";
 
