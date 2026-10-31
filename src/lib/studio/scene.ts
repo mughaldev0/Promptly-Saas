@@ -94,8 +94,9 @@ export const sceneNodeSchema: z.ZodType<SceneNode> = z.lazy(() =>
     w: z.number().nonnegative(),
     h: z.number().nonnegative(),
     rotation: z.number(),
-    fill: paint,
+    fill: fillSchema,
     stroke: paint,
+    widget: widgetSchema.optional(),
     radius: tokenRefSchema,
     shadow: paint.optional(),
     text: z.object({ value: z.string().max(2000), fontToken: tokenRefSchema, sizeToken: tokenRefSchema }).optional(),
@@ -119,6 +120,7 @@ export type Frame = SceneNode;
 
 export const sceneSchema = z.object({
   id: z.string().min(1),
+  schemaVersion: z.literal(2).default(2),
   frames: z.array(frameSchema),
   tokensSetId: z.string().min(1),
 });
