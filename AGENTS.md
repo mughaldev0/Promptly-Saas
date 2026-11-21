@@ -1,5 +1,7 @@
 # Agent rules
 
+- `ai-instructions/` is the backend/agent and external Next.js migration handoff; its proposed contracts do not enable production features. Why: documentation must not be mistaken for deployed functionality.
+
 - The app is frontend-only: prompt generation, ideas and AI-stack search run client-side from `src/lib/prompts.ts`; login/signup use browser-only demo accounts in `src/contexts/AuthContext.tsx`. Why: the user asked to remove the backend entirely.
 - Keep the original Cloudly visual design (colours, hero, layout); only change text/content unless asked. Why: the user explicitly rejected redesigns.
 - /studio is a standalone full-height app (outside PublicLayout): chat flow driven by `src/lib/studio-reducer.ts`, mock chain content in `src/lib/chain.ts`, UI in `src/components/studio/`. Why: the spec requires a mock-only, single-reducer state machine.
