@@ -308,6 +308,7 @@ export interface ChatResult {
 /** Non-streaming convenience: collects streamChat into one result. */
 export async function chat(req: LlmRequest, options: LlmClientOptions): Promise<ChatResult> {
   const result: ChatResult = { text: "", reasoning: "", toolCalls: [] };
+  const toolNames = new Map<string, string>();
   for await (const ev of streamChat(req, options)) {
     switch (ev.type) {
       case "text_delta":
@@ -316,8 +317,11 @@ export async function chat(req: LlmRequest, options: LlmClientOptions): Promise<
       case "reasoning_delta":
         result.reasoning += ev.text;
         break;
+      case "tool_call_start":
+        toolNames.set(ev.id, ev.name);
+        break;
       case "tool_call_end":
-        result.toolCalls.push({ id: ev.id, name: ev.name, args: ev.args, rawArgs: ev.rawArgs });
+        result.toolCalls.push({ id: ev.id, name: toolNames.get(ev.id) ?? "", args: ev.args, rawArgs: ev.rawArgs });
         break;
       case "usage":
         result.usage = ev.usage;

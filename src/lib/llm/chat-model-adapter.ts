@@ -77,9 +77,11 @@ export class LlmChatModel implements ChatModel {
   private buildRequest(messages: BaseMessage[], signal?: AbortSignal) {
     const { system, messages: llmMessages } = toLlmMessages(messages);
     const ownSystem = this.options.system;
-    const systemBlocks = [
-      ...(typeof ownSystem === "string" ? (ownSystem ? [{ text: ownSystem }] : []) : (ownSystem ?? [])),
-      ...system,
+    const own: Array<string | { text: string; cacheable?: boolean }> =
+      typeof ownSystem === "string" ? (ownSystem ? [ownSystem] : []) : ((ownSystem ?? []) as Array<string | { text: string; cacheable?: boolean }>);
+    const systemBlocks: { text: string; cacheable?: boolean }[] = [
+      ...own.map((b) => (typeof b === "string" ? { text: b } : b)),
+      ...(Array.isArray(system) ? system : system ? [system] : []).map((b) => (typeof b === "string" ? { text: b } : b)),
     ];
     return {
       providerId: this.options.providerId,

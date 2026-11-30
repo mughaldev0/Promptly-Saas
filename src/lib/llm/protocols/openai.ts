@@ -251,13 +251,16 @@ export function closeToolCalls(calls: Map<number, ToolCallAcc>): LlmEvent[] {
 /** Full SSE stream -> LlmEvent generator for the OpenAI protocol. */
 export async function* parseOpenAiStream(sse: AsyncIterable<SseEvent>): AsyncGenerator<LlmEvent> {
   const calls = new Map<number, ToolCallAcc>();
-  let sawFinish = false;
+  let finishEv: LlmEvent | null = null;
   for await (const ev of sse) {
     if (ev.data === "[DONE]") break;
     const parsed = safeJsonParse<Record<string, unknown>>(ev.data);
     if (!parsed.ok || !parsed.value) continue; // ignore non-JSON keep-alives
     for (const e of openAiChunkToEvents(parsed.value, calls)) {
-      if (e.type === "finish") sawFinish = true;
+      if (e.type === "finish") {
+        finishEv = e;
+        continue;
+      }
       if (e.type === "error") {
         yield e;
         return;
@@ -266,7 +269,7 @@ export async function* parseOpenAiStream(sse: AsyncIterable<SseEvent>): AsyncGen
     }
   }
   for (const e of closeToolCalls(calls)) yield e;
-  if (!sawFinish) yield { type: "finish", reason: "stop" };
+  yield finishEv ?? { type: "finish", reason: "stop" };
 }
 
 /** Non-streaming fallback: maps a complete response JSON to the same events. */
@@ -307,4 +310,4 @@ export function isStreamOptionsRejection(status: number, bodyText: string | unde
   return status === 400 && typeof bodyText === "string" && bodyText.includes("stream_options");
 }
 
-export { LlmError };
+export { LlmError } from "../normalize-errors";
